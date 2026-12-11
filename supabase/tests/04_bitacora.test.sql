@@ -1,0 +1,15 @@
+begin;
+select plan(7);
+insert into equipos(clues,nombre_original,cnis_clave,estado,serie) values ('SLTEST000001','Monitor','531.002','funcional','M-1');
+select is((select count(*)::int from bitacora where tabla='equipos' and accion='alta'), 1, 'alta queda en bitácora');
+select login_como('unidad.a@test');
+update equipos set estado='no_funcional' where serie='M-1';
+reset role;
+select is((select count(*)::int from bitacora where tabla='equipos' and accion='modificacion' and dato='estado'), 1, 'una fila por dato cambiado');
+select is((select antes->>'estado' from bitacora where dato='estado'), 'funcional', 'guarda valor anterior');
+select is((select despues->>'estado' from bitacora where dato='estado'), 'no_funcional', 'guarda valor nuevo');
+select is((select user_id from bitacora where dato='estado'), '00000000-0000-0000-0000-0000000000a1'::uuid, 'guarda quién');
+select throws_ok($$update bitacora set accion='x'$$, 'P0001', 'La bitácora no se puede modificar ni borrar', 'bitácora inmutable (update)');
+select throws_ok($$delete from bitacora$$, 'P0001', 'La bitácora no se puede modificar ni borrar', 'bitácora inmutable (delete)');
+select * from finish();
+rollback;
