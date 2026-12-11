@@ -59,16 +59,22 @@ export async function todosLosEquipos(filtros) {
   }
 }
 
+// En bloques de 200 para no rebasar el largo de URL ni el máximo de renglones por respuesta.
 export async function costos(ids) {
-  if (!ids.length) return {};
-  const filas = ok(await sb.from('equipo_costos').select('equipo_id,costo').in('equipo_id', ids));
-  return Object.fromEntries(filas.map(r => [r.equipo_id, r.costo]));
+  const res = {};
+  for (let i = 0; i < ids.length; i += 200) {
+    const filas = ok(await sb.from('equipo_costos').select('equipo_id,costo').in('equipo_id', ids.slice(i, i + 200)));
+    for (const r of filas) res[r.equipo_id] = r.costo;
+  }
+  return res;
 }
 
 export async function actualizarEquipo(id, cambios) {
   const permitido = {};
   for (const k of ['area_id', 'estado']) if (k in cambios) permitido[k] = cambios[k];
-  return ok(await sb.from('equipos').update(permitido).eq('id', id).select('id'));
+  const filas = ok(await sb.from('equipos').update(permitido).eq('id', id).select('id'));
+  if (!filas.length) throw new Error('No se pudo guardar: el equipo ya no está disponible para su usuario');
+  return filas;
 }
 
 const rpc = async (fn, args) => ok(await sb.rpc(fn, args));

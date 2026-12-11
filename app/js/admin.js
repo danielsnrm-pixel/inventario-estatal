@@ -44,10 +44,11 @@ export async function montarAdmin(raiz, ctx) {
     const filas = window.XLSX.utils.sheet_to_json(libro.Sheets[libro.SheetNames[0]], { defval: null, raw: false });
     const faltan = COLUMNAS_CARGA.slice(0, 1).concat(['nombre_original', 'estado']).filter(c => filas.length && !(c in filas[0]));
     if (!filas.length || faltan.length) { avisar(`El archivo no tiene el formato de carga${faltan.length ? ': faltan ' + faltan.join(', ') : ''}`); return; }
+    const renglones = filas.map(r => r.__rowNum__ + 1); // número real de renglón en Excel
     const limpias = filas.map(r => Object.fromEntries(COLUMNAS_CARGA.filter(c => r[c] !== null && r[c] !== '').map(c => [c, c === 'costo' ? String(r[c]).replace(/[$,\s]/g, '') : String(r[c]).trim()])));
     const r = await intentar(() => api.importarEquipos(f.name, limpias));
     $('#resultado-imp', raiz).innerHTML = `${r.aceptados} aceptado(s), ${r.rechazados} rechazado(s)` +
-      (r.rechazos.length ? '<ul>' + r.rechazos.map(x => `<li>Renglón ${x.fila + 1}: ${esc(x.motivo)}</li>`).join('') + '</ul>' : '');
+      (r.rechazos.length ? '<ul>' + r.rechazos.map(x => `<li>Renglón ${renglones[x.fila - 1]}: ${esc(x.motivo)}</li>`).join('') + '</ul>' : '');
     archivo.value = '';
   };
 }

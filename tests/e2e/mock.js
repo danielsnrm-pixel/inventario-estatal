@@ -54,6 +54,7 @@ async function instalarMock(page) {
   const jwt = (u) => ['e30', Buffer.from(JSON.stringify({ sub: u.id, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated' })).toString('base64url'), 'x'].join('.');
   const json = (route, body, status = 200, headers = {}) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', ...headers }, body: JSON.stringify(body) });
 
+  await page.route('https://cdn.sheetjs.com/**', (r) => r.fulfill({ path: require('path').join(__dirname, 'vendor/xlsx.full.min.js'), contentType: 'application/javascript' }));
   await page.addInitScript((url) => { window.__SUPABASE_URL__ = url; window.__SUPABASE_ANON_KEY__ = 'anon'; }, URL_MOCK);
   await page.route(`${URL_MOCK}/**`, async (route) => {
     const req = route.request();

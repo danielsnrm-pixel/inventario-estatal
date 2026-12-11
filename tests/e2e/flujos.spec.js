@@ -53,11 +53,14 @@ test('la unidad A presta un equipo y la unidad B lo ve en préstamo', async ({ p
   await page.getByLabel('Motivo').fill('Contingencia');
   await page.getByRole('button', { name: 'Registrar préstamo' }).click();
   await expect(page.locator('#aviso')).toHaveText('Préstamo registrado');
+  const propia = page.locator('#tabla tr', { hasText: 'A-MON-1' });
+  await expect(propia).toContainText('Prestado a Centro de Salud Prueba B');
+  await expect(propia.getByRole('button', { name: 'Prestar' })).toHaveCount(0);
   await salir(page);
 
   await entrar(page, 'unidad.b@test');
   const fila = page.locator('#tabla tr', { hasText: 'A-MON-1' });
-  await expect(fila).toContainText('En préstamo');
+  await expect(fila).toContainText('En préstamo de Hospital de Prueba A');
   await expect(fila.getByLabel('Estado')).toHaveCount(0);
 });
 
@@ -77,5 +80,6 @@ test('el administrador importa un archivo y ve aceptados y rechazados', async ({
   await page.locator('#archivo').setInputFiles(archivo);
   await expect(page.locator('#resultado-imp')).toContainText('1 aceptado(s), 3 rechazado(s)');
   await expect(page.locator('#resultado-imp')).toContainText('Renglón 3: CLUES inexistente');
+  await expect(page.locator('#resultado-imp')).toContainText('Renglón 5: Estado inválido');
   fs.unlinkSync(archivo);
 });

@@ -6,7 +6,8 @@
 <title>Inventario Estatal de Equipo Médico — SLP</title>
 <link rel="stylesheet" href="css/app.css">
 <script src="vendor/supabase.js"></script>
-<script src="vendor/xlsx.full.min.js"></script>
+<!-- SheetJS 0.20.3 (la versión de npm 0.18.5 tiene vulnerabilidades conocidas) -->
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
 <section id="login" hidden>

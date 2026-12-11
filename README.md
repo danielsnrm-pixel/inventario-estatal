@@ -13,6 +13,7 @@ altas habilitables por unidad, préstamos entre unidades e importación del inve
 ```
 supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 bitácora · 0005 permisos
                        0006 solicitudes · 0007 altas y bajas · 0008 préstamos · 0009 importación
+                       0010 endurecimiento (permisos explícitos, bitácora completa)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
 app/                   index.html, css, js (api.js es lo único que habla con Supabase), vendor
@@ -25,7 +26,7 @@ Requisitos: PostgreSQL 16 con pgTAP (`apt install postgresql-16-pgtap`) y Node 2
 
 ```bash
 npm install
-PGPASSWORD=postgres npm run test:db      # 87 pruebas de permisos, bitácora, solicitudes, préstamos, importación
+PGPASSWORD=postgres npm run test:db      # 100 pruebas de permisos, bitácora, solicitudes, préstamos, importación
 npm run test:app                        # 9 pruebas de la app
 ```
 
@@ -49,7 +50,7 @@ npm run test:app                        # 9 pruebas de la app
    -- nivel: unidad (con clues) · oficina_regional (con oficina_id) · coordinacion · admin
    ```
    Para desactivar a alguien: `update perfiles set activo = false where ...` (su historial se conserva).
-   En *Authentication › Sign In / Providers* desactivar "Allow new users to sign up" para que nadie se registre solo.
+   **Obligatorio:** en *Authentication › Sign In / Providers* desactivar "Allow new users to sign up" para que nadie se registre solo.
 5. **Configurar la app**: en `app/js/config.js` poner la *Project URL* y la *anon public key*
    (*Project Settings › API*). La anon key es pública por diseño; lo que protege los datos son los permisos de la base.
 6. **Publicar `app/`** en GitHub Pages (Settings › Pages, carpeta `/app` o copiarla a `/docs`) o en el dominio propio.
