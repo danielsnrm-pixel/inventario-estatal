@@ -1,7 +1,7 @@
 begin;
 select plan(7);
 insert into equipos(clues,nombre_original,cnis_clave,estado,serie) values ('SLTEST000001','Monitor','531.002','funcional','M-1');
-select is((select count(*)::int from bitacora where tabla='equipos' and accion='alta'), 1, 'alta queda en bitácora');
+select is((select count(*)::int from bitacora where tabla='equipos' and accion='alta' and despues->>'serie'='M-1'), 1, 'alta queda en bitácora');
 select login_como('unidad.a@test');
 update equipos set estado='no_funcional' where serie='M-1';
 reset role;

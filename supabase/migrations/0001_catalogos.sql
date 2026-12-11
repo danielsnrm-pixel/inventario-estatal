@@ -21,8 +21,13 @@ create table cat_cnis (
   nombre text not null,
   tipo_bien text,
   nivel_tecnologico nivel_tec not null,
-  criticidad smallint not null check (criticidad between 1 and 3),
-  costo_referencia numeric
+  criticidad smallint not null check (criticidad between 1 and 3)
+);
+
+-- Costo de referencia por clave CNIS: tabla aparte, solo visible para Coordinación y administrador.
+create table cnis_costos (
+  clave text primary key references cat_cnis(clave),
+  costo_referencia numeric not null
 );
 
 create table areas (

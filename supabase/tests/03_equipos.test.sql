@@ -1,7 +1,7 @@
 begin;
 select plan(6);
 insert into equipos(clues,nombre_original,cnis_clave,estado,serie) values ('SLTEST000001','Ventilador Hamilton','531.001','funcional','V-1');
-select is((select folio from equipos where serie='V-1'), 'EM-000001', 'primer folio EM-000001');
+select is((select folio from equipos where serie='A-VENT-1'), 'EM-000001', 'primer folio EM-000001');
 select is((select criticidad from equipos where serie='V-1'), 1::smallint, 'hereda criticidad del CNIS');
 select is((select nivel_tecnologico from equipos where serie='V-1'), 'alta'::nivel_tec, 'hereda nivel tecnológico');
 insert into equipos(clues,nombre_original,cnis_clave,estado,serie,criticidad,clasificacion_ajustada)
