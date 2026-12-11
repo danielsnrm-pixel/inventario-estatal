@@ -57,7 +57,7 @@ export async function montarInventario(raiz, ctx) {
         return `<tr data-id="${e.id}">
         <td>${esc(e.folio)}</td>${verUnidad ? `<td>${esc(e.unidades?.nombre)}</td>` : ''}
         <td>${editable ? `<select data-campo="area_id" aria-label="Área">${opciones(mapaAreas, e.area_id, '—')}</select>` : esc(e.areas?.nombre)}</td>
-        <td>${esc(e.cat_cnis?.nombre || e.nombre_original)}${e.cnis_clave ? '' : '<span class="etiqueta">Pendiente CNIS</span>'}${prestamo ? `<span class="etiqueta">${esc(prestamo)}</span>` : ''}</td>
+        <td class="equipo">${esc(e.cat_cnis?.nombre || e.nombre_original)}${e.cnis_clave ? '' : '<span class="etiqueta">Pendiente CNIS</span>'}${prestamo ? `<span class="etiqueta">${esc(prestamo)}</span>` : ''}</td>
         <td>${esc(e.marca)}</td><td>${esc(e.modelo)}</td><td>${esc(e.serie)}</td><td>${esc(e.num_inventario)}</td>
         <td>${editable ? `<select data-campo="estado" aria-label="Estado">${opciones(ESTADOS, e.estado)}</select>` : esc(ESTADOS[e.estado])}</td>
         <td>${esc(NIVELES[e.nivel_tecnologico])}</td><td>${esc(e.criticidad)}</td>

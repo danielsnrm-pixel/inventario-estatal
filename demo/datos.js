@@ -1,0 +1,73 @@
+// Datos de ejemplo para las capturas de presentación (ficticios).
+const U = (clues, nombre, oficina_id, altas = false) => ({ clues, nombre, oficina_id, puede_dar_altas: altas });
+const unidades = [
+  U('SPDEMO000001', 'Hospital General Rioverde', 1, true), U('SPDEMO000002', 'Hospital General Soledad', 2),
+  U('SPDEMO000003', 'Hospital General Ciudad Valles', 3), U('SPDEMO000004', 'Centro de Salud Cerritos', 1),
+  U('SPDEMO000005', 'Centro de Salud Rayón', 1), U('SPDEMO000006', 'Hospital Comunitario Matehuala', 4),
+];
+const areas = ['Urgencias', 'Terapia intensiva', 'Quirófano', 'Tococirugía', 'Hospitalización', 'Consulta externa', 'Imagenología', 'Inmunizaciones', 'CEyE', 'Laboratorio']
+  .map((nombre, i) => ({ id: i + 1, nombre }));
+const A = Object.fromEntries(areas.map(a => [a.nombre, a.id]));
+const cnis = {
+  '531.034.0028': 'Ventilador volumétrico adulto/pediátrico', '531.619.0403': 'Monitor de signos vitales',
+  '531.234.0019': 'Desfibrilador con monitor', '531.341.0120': 'Unidad de electrocirugía',
+  '531.562.0015': 'Máquina de anestesia', '531.829.0023': 'Unidad de rayos X fija', '531.105.0011': 'Cuna de calor radiante',
+  '531.787.0012': 'Refrigerador para biológicos', '531.302.0010': 'Esterilizador de vapor', '531.020.0050': 'Báscula con estadímetro',
+  '531.461.0080': 'Ultrasonido diagnóstico', '531.676.0030': 'Bomba de infusión',
+};
+const nivel = { '531.034.0028': ['alta', 1], '531.619.0403': ['mediana', 2], '531.234.0019': ['mediana', 1], '531.341.0120': ['mediana', 2],
+  '531.562.0015': ['alta', 1], '531.829.0023': ['alta', 2], '531.105.0011': ['mediana', 1], '531.787.0012': ['mediana', 1],
+  '531.302.0010': ['mediana', 2], '531.020.0050': ['baja', 3], '531.461.0080': ['alta', 2], '531.676.0030': ['mediana', 1] };
+const costo = { '531.034.0028': 865000, '531.619.0403': 118000, '531.234.0019': 176000, '531.341.0120': 210000, '531.562.0015': 1450000,
+  '531.829.0023': 2300000, '531.105.0011': 145000, '531.787.0012': 96000, '531.302.0010': 640000, '531.020.0050': 8900, '531.461.0080': 980000, '531.676.0030': 42000 };
+let id = 0;
+const equipos = [];
+const E = (clues, area, cnis_clave, nombre_original, marca, modelo, serie, estado, extra = {}) => {
+  id++;
+  const [nt, cr] = cnis_clave ? nivel[cnis_clave] : [null, null];
+  equipos.push({ id, folio: `EM-${String(id).padStart(6, '0')}`, clues, area_id: A[area], nombre_original, cnis_clave, marca, modelo, serie,
+    num_inventario: extra.inv ?? `AF-${String(1000 + id)}`, estado, nivel_tecnologico: nt, criticidad: cr, estado_registro: 'activo',
+    tipo_mantenimiento: nt === 'alta' ? 'Contrato AT' : 'Contrato EMyBT', contrato: nt === 'alta' ? 'IB-522-2026' : 'EMyBT-SLP-2027' });
+};
+const R = 'SPDEMO000001';
+E(R, 'Terapia intensiva', '531.034.0028', 'VENTILADOR MECANICO', 'Hamilton', 'C3', 'HC3-20418', 'funcional');
+E(R, 'Terapia intensiva', '531.034.0028', 'VENTILADOR', 'Dräger', 'Savina 300', 'ASFK-0192', 'no_funcional');
+E(R, 'Terapia intensiva', '531.619.0403', 'MONITOR MULTIPARAMETRO', 'Mindray', 'uMEC12', 'EB-87410', 'funcional');
+E(R, 'Urgencias', '531.619.0403', 'MONITOR S.V.', 'Mindray', 'uMEC10', 'EB-66102', 'funcional');
+E(R, 'Urgencias', '531.234.0019', 'DESFIBRILADOR', 'Zoll', 'R Series', 'AF14C-0331', 'funcional');
+E(R, 'Urgencias', '531.676.0030', 'BOMBA DE INFUSION', 'B. Braun', 'Infusomat Space', 'BB-55120', 'espera_baja');
+E(R, 'Quirófano', '531.562.0015', 'MAQUINA DE ANESTESIA', 'Dräger', 'Fabius Plus', 'ARYK-0057', 'funcional');
+E(R, 'Quirófano', '531.341.0120', 'ELECTROCAUTERIO', 'Valleylab', 'FT10', 'T3G-21877', 'funcional');
+E(R, 'Quirófano', '531.619.0403', 'MONITOR', 'Philips', 'IntelliVue MX450', 'DE6120-551', 'no_funcional');
+E(R, 'Tococirugía', '531.105.0011', 'CUNA CALOR RADIANTE', 'GE', 'Panda iRes', 'SDJ-41022', 'funcional');
+E(R, 'Imagenología', '531.829.0023', 'EQUIPO RAYOS X', 'Siemens', 'Multix Select DR', 'SM-11873', 'funcional');
+E(R, 'Imagenología', '531.461.0080', 'ULTRASONIDO', 'Mindray', 'DC-40', 'UL-70045', 'funcional');
+E(R, 'CEyE', '531.302.0010', 'AUTOCLAVE', 'Matachana', 'S1000', 'MT-30981', 'funcional');
+E(R, 'Hospitalización', '531.020.0050', 'BASCULA C/ESTADIMETRO', 'Bame', '420', '', 'funcional', { inv: '' });
+E(R, 'Urgencias', null, 'ASPIRADOR DE SECRECIONES PORTATIL', 'Thomas', '1130', 'TH-2201', 'funcional');
+E('SPDEMO000002', 'Terapia intensiva', '531.034.0028', 'VENTILADOR', 'Puritan Bennett', '840', 'PB-35512', 'funcional');
+E('SPDEMO000002', 'Urgencias', '531.234.0019', 'DESFIBRILADOR', 'Philips', 'HeartStart XL+', 'US-9921', 'no_funcional');
+E('SPDEMO000003', 'Quirófano', '531.562.0015', 'MAQUINA ANESTESIA', 'Mindray', 'WATO EX-35', 'WT-1188', 'funcional');
+E('SPDEMO000004', 'Inmunizaciones', '531.787.0012', 'REFRIGERADOR BIOLOGICO', 'Vestfrost', 'MK 204', 'VF-55871', 'funcional');
+E('SPDEMO000005', 'Consulta externa', '531.020.0050', 'BASCULA', 'Seca', '700', 'SC-1209', 'funcional');
+E('SPDEMO000006', 'Urgencias', '531.619.0403', 'MONITOR', 'Edan', 'iM8', 'ED-4410', 'funcional');
+const costos = Object.fromEntries(equipos.filter(e => e.cnis_clave).map(e => [e.id, costo[e.cnis_clave]]));
+
+module.exports = () => ({
+  usuarios: {
+    'biomedica.rioverde@demo': { id: 'u1', nombre: 'Daniel Sánchez', nivel: 'unidad', clues: R, oficina_id: null, activo: true },
+    'regional.media@demo': { id: 'u2', nombre: 'Oficina Regional Zona Media', nivel: 'oficina_regional', clues: null, oficina_id: 1, activo: true },
+    'coordinacion@demo': { id: 'u3', nombre: 'Coordinación Estatal', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true },
+    'admin@demo': { id: 'u4', nombre: 'Administrador', nivel: 'admin', clues: null, oficina_id: null, activo: true },
+  },
+  areas, unidades, cnis, equipos, costos,
+  solicitudes: [
+    { id: 501, equipo_id: 3, clues: R, campo: 'serie', valor_actual: 'EB-87410', valor_nuevo: 'EB-87416', motivo: 'Placa de serie verificada en sitio; error de captura', estado: 'pendiente', solicitada_en: '2026-12-10T16:00:00Z' },
+    { id: 502, equipo_id: 17, clues: 'SPDEMO000002', campo: 'modelo', valor_actual: 'HeartStart XL+', valor_nuevo: 'HeartStart MRx', motivo: 'Modelo incorrecto en padrón', estado: 'pendiente', solicitada_en: '2026-12-11T09:30:00Z' },
+  ],
+  prestamos: [
+    { id: 601, equipo_id: 4, clues_origen: R, clues_destino: 'SPDEMO000004', motivo: 'Apoyo por contingencia en traslado', prestado_en: '2026-12-08', devuelto_en: null },
+    { id: 602, equipo_id: 16, clues_origen: 'SPDEMO000002', clues_destino: R, motivo: 'Ventilador en mantenimiento correctivo', prestado_en: '2026-12-09', devuelto_en: null },
+  ],
+  sig: 900,
+});

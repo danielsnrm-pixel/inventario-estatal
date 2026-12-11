@@ -31,7 +31,8 @@ function estadoInicial() {
 
 const central = (u) => ['coordinacion', 'admin'].includes(u.nivel);
 function visibles(s, u) {
-  return s.equipos.filter(e => central(u) || e.clues === u.clues ||
+  const deOficina = (c) => u.nivel === 'oficina_regional' && s.unidades.some(x => x.clues === c && x.oficina_id === u.oficina_id);
+  return s.equipos.filter(e => central(u) || e.clues === u.clues || deOficina(e.clues) ||
     s.prestamos.some(p => p.equipo_id === e.id && p.clues_destino === u.clues && !p.devuelto_en));
 }
 
@@ -48,8 +49,8 @@ function filtrar(filas, params) {
   return filas;
 }
 
-async function instalarMock(page) {
-  const s = estadoInicial();
+async function instalarMock(page, estado) {
+  const s = estado || estadoInicial();
   let yo = null;
   const jwt = (u) => ['e30', Buffer.from(JSON.stringify({ sub: u.id, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated' })).toString('base64url'), 'x'].join('.');
   const json = (route, body, status = 200, headers = {}) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', ...headers }, body: JSON.stringify(body) });

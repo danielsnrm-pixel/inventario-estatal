@@ -12,7 +12,7 @@ export async function montarSolicitudes(raiz, ctx) {
     $('#tabla-sol', raiz).innerHTML = filas.length === 0 ? '<tr><td class="sutil">No hay solicitudes.</td></tr>' :
       `<thead><tr><th>Equipo</th><th>Dato</th><th>Actual</th><th>Nuevo</th><th>Motivo</th><th>Fecha</th><th>${estado === 'pendiente' ? '' : 'Comentario'}</th></tr></thead><tbody>` +
       filas.map(s => `<tr data-id="${s.id}"><td>${esc(s.equipos?.folio)} · ${esc(s.equipos?.nombre_original)}</td><td>${esc(s.campo)}</td>
-        <td>${esc(s.valor_actual)}</td><td>${esc(s.valor_nuevo)}</td><td>${esc(s.motivo)}</td><td>${esc(s.solicitada_en?.slice(0, 10))}</td>
+        <td>${esc(s.valor_actual)}</td><td>${esc(s.valor_nuevo)}</td><td class="motivo">${esc(s.motivo)}</td><td>${esc(s.solicitada_en?.slice(0, 10))}</td>
         <td class="acciones">${estado === 'pendiente' && ctx.central
           ? '<button data-accion="autorizar">Autorizar</button><button data-accion="rechazar" class="peligro">Rechazar</button>'
           : esc(s.comentario)}</td></tr>`).join('') + '</tbody>';

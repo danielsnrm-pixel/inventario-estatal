@@ -9,7 +9,7 @@ export async function montarPrestamos(raiz, ctx) {
     $('#tabla-pre', raiz).innerHTML = filas.length === 0 ? '<tr><td class="sutil">No hay préstamos abiertos.</td></tr>' :
       '<thead><tr><th>Equipo</th><th>Presta</th><th>Recibe</th><th>Desde</th><th>Motivo</th><th></th></tr></thead><tbody>' +
       filas.map(p => `<tr data-id="${p.id}"><td>${esc(p.equipos?.folio)} · ${esc(p.equipos?.nombre_original)}</td>
-        <td>${esc(nombre[p.clues_origen])}</td><td>${esc(nombre[p.clues_destino])}</td><td>${esc(p.prestado_en)}</td><td>${esc(p.motivo)}</td>
+        <td>${esc(nombre[p.clues_origen])}</td><td>${esc(nombre[p.clues_destino])}</td><td>${esc(p.prestado_en)}</td><td class="motivo">${esc(p.motivo)}</td>
         <td>${ctx.central || p.clues_origen === ctx.perfil.clues ? '<button data-accion="devolver" class="secundario">Registrar devolución</button>' : ''}</td></tr>`).join('') + '</tbody>';
   }
   $('#tabla-pre', raiz).onclick = async (ev) => {
