@@ -147,4 +147,9 @@ async function entrar(page, email) {
   await page.locator('#tabla tbody tr').first().waitFor();
 }
 
-module.exports = { instalarMock, entrar };
+async function salir(page) {
+  await page.getByRole('button', { name: 'Salir' }).click();
+  await page.locator('#form-login').waitFor();
+}
+
+module.exports = { instalarMock, entrar, salir };
