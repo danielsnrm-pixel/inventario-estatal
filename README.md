@@ -1,0 +1,64 @@
+# Plataforma de Inventario Estatal de Equipo Médico — SLP (etapa 1)
+
+Base de datos estatal del equipo médico de IMSS-Bienestar San Luis Potosí, con permisos por jerarquía
+(unidad, oficina regional, Coordinación, administrador), bitácora inmutable, solicitudes de cambio,
+altas habilitables por unidad, préstamos entre unidades e importación del inventario.
+
+- Diseño: `docs/diseno-etapa1.md` · Plan: `docs/plan-etapa1.md` · Formato de carga: `docs/formato_carga.md`
+- Base de datos: `supabase/migrations/` (PostgreSQL en Supabase). Toda la seguridad vive aquí.
+- App web: `app/` (página estática, sin compilación).
+
+## Estructura
+
+```
+supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 bitácora · 0005 permisos
+                       0006 solicitudes · 0007 altas y bajas · 0008 préstamos · 0009 importación
+supabase/seed.sql      datos de prueba (NO se sube a producción)
+supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
+app/                   index.html, css, js (api.js es lo único que habla con Supabase), vendor
+tests/e2e/             pruebas de la app (Playwright, con un backend simulado)
+```
+
+## Pruebas
+
+Requisitos: PostgreSQL 16 con pgTAP (`apt install postgresql-16-pgtap`) y Node 20+.
+
+```bash
+npm install
+PGPASSWORD=postgres npm run test:db      # 87 pruebas de permisos, bitácora, solicitudes, préstamos, importación
+npm run test:app                        # 9 pruebas de la app
+```
+
+## Publicar (lo hace Daniel con su cuenta)
+
+1. **Crear el proyecto** en https://supabase.com (plan Pro recomendado para producción: no se pausa y tiene respaldos diarios).
+   Región sugerida: la más cercana a México. Guardar la contraseña de la base en un lugar seguro.
+2. **Subir la base** desde esta carpeta:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <ID_DEL_PROYECTO>
+   npx supabase db push          # aplica supabase/migrations; NO sube seed.sql
+   ```
+3. **Cargar catálogos** (oficinas regionales, 342 unidades, CAT_CNIS, costos de referencia, áreas estándar).
+   Claude puede preparar el SQL a partir de CAT_UNIDADES y CAT_CNIS del formato INV2026; se pega en *SQL Editor*.
+4. **Crear usuarios**: en *Authentication › Users › Add user* (correo + contraseña, marcar "Auto confirm").
+   Luego, en *SQL Editor*, darle su perfil:
+   ```sql
+   insert into perfiles(user_id, nombre, nivel, clues, oficina_id)
+   select id, 'Nombre de la persona', 'unidad', 'SPIMB000585', null from auth.users where email = 'correo@dominio';
+   -- nivel: unidad (con clues) · oficina_regional (con oficina_id) · coordinacion · admin
+   ```
+   Para desactivar a alguien: `update perfiles set activo = false where ...` (su historial se conserva).
+   En *Authentication › Sign In / Providers* desactivar "Allow new users to sign up" para que nadie se registre solo.
+5. **Configurar la app**: en `app/js/config.js` poner la *Project URL* y la *anon public key*
+   (*Project Settings › API*). La anon key es pública por diseño; lo que protege los datos son los permisos de la base.
+6. **Publicar `app/`** en GitHub Pages (Settings › Pages, carpeta `/app` o copiarla a `/docs`) o en el dominio propio.
+7. **Importar inventarios**: el administrador entra a *Administración › Importar inventario* con el archivo de carga
+   (ver `docs/formato_carga.md`).
+
+## Reglas que la base garantiza
+
+- Unidad y oficina regional nunca ven costos; cada unidad ve solo su CLUES (y lo que tenga en préstamo).
+- La unidad cambia directo solo área y estado; serie, marca, modelo, inventario y año van por solicitud.
+- Solo Coordinación y administrador autorizan solicitudes, dan bajas, reasignan y habilitan altas.
+- Nada se borra: los equipos se dan de baja y la bitácora no se puede editar ni borrar.

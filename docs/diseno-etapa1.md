@@ -1,0 +1,212 @@
+# Diseño: Plataforma de Inventario Estatal de Equipo Médico SLP — Etapa 1
+
+11 dic 2026 · Daniel
+
+## Propósito
+
+La etapa 1 construye la base de datos estatal del equipo médico de IMSS-Bienestar San Luis Potosí: un solo inventario confiable de todas las unidades, con permisos por jerarquía y un historial completo de cambios. Las herramientas (visitas de validación, solicitudes, contratos, consumibles) se construyen encima en etapas posteriores.
+
+**Por qué.** Hoy el inventario se maneja en archivos Excel por unidad (formato INV2026). Esto genera cuatro problemas:
+
+- las unidades capturan con errores y les cuesta identificar la clave CNIS;
+- consolidar los archivos toma mucho tiempo;
+- la Coordinación no tiene una vista del estado completo;
+- con más de 216 unidades con equipo, el equipo de trabajo no alcanza a revisar y validar todo.
+
+**Para qué se usarán los datos.** Gestión de contratos de mantenimiento, necesidades de consumibles y accesorios, y proyectos de sustitución y actualización de equipo. Por eso cada equipo necesita datos confiables de identificación, estado, clasificación y mantenimiento.
+
+## Objetivos, no objetivos y anti-objetivos
+
+**Objetivos de la etapa 1**
+
+- Una base única con todo el equipo médico de las unidades de SLP, ligado a su CLUES y a su clave CNIS.
+- Permisos por jerarquía: cada usuario ve y cambia solo lo que le corresponde.
+- Historial completo de cada cambio: quién, cuándo, valor anterior y valor nuevo, incluyendo eliminaciones.
+- Flujo de autorización para cambios sensibles (serie, marca, modelo).
+- Importar el inventario ya limpio que se prepara a partir de los Excel de las unidades.
+- Consulta y descarga del inventario según los permisos de cada usuario.
+
+**No objetivos (etapas posteriores)**
+
+- Visitas de validación escalonadas con foto y trabajo sin conexión.
+- Solicitudes de sustitución y fortalecimiento, gestión de contratos, consumibles y accesorios.
+- Cruces automáticos con la gestión federal, el PIMEP y los contratos de mantenimiento.
+- Clasificación de criticidad de los centros de salud.
+- Mobiliario e instrumental: el alcance es solo equipo médico.
+
+**Anti-objetivos (fallaría aunque funcione)**
+
+- Que una unidad pueda ver información de otra unidad o ver costos.
+- Que un cambio no deje rastro o que se pierda un registro al eliminarse.
+- Que la plataforma obligue a las unidades a capturar de nuevo lo que ya tienen.
+
+## Usuarios, jerarquía y permisos
+
+Hay cuatro niveles: **unidad → oficina regional → Coordinación Estatal → administrador**. Cada nivel ve todo lo que está debajo de él; los costos solo se ven desde la Coordinación hacia arriba. Se estiman de 300 a 500 usuarios.
+
+| Acción | Unidad | Oficina regional | Coordinación | Administrador |
+| --- | --- | --- | --- | --- |
+| Ver, filtrar y buscar en el inventario | Solo su unidad | Sus unidades | Todo el estado | Todo el estado |
+| Ver costos | No | No | Sí | Sí |
+| Cambiar área o estado de un equipo | Sí, directo | Por definir | Sí | Sí |
+| Validar equipo | Sí | Por definir | Sí | Sí |
+| Cambiar serie, marca o modelo | Solo por solicitud | Solo por solicitud | Sí, y autoriza | Sí, y autoriza |
+| Dar de alta equipo nuevo | Solo si la Coordinación le habilita el permiso | No | Sí, y habilita o retira el permiso a cada unidad | Sí |
+| Registrar préstamo de equipo a otra unidad | Sí | No | Sí | Sí |
+| Dar de baja un equipo de la lista | No; puede ponerlo en estado "en espera de baja" | No | Sí | Sí |
+| Descargar inventario (Excel) | Solo su unidad, con los filtros aplicados | Sus unidades | Todo | Todo |
+| Importar datos, administrar catálogos y usuarios | No | No | Por definir | Sí |
+| Ver la bitácora | De su unidad | De sus unidades | Toda | Toda |
+
+- **Autorizan cambios:** solo la Coordinación y el administrador (Daniel).
+- **Baja (propuesta de Claude):** la unidad avisa poniendo el estado "en espera de baja"; solo la Coordinación o el administrador dan de baja el registro, y pueden revertirlo.
+- **Nada se borra físicamente:** un equipo dado de baja sale de la lista, pero el registro y su historial se conservan.
+- **Otros datos (propuesta de Claude):** número de inventario y año de adquisición siguen la misma regla que serie, marca y modelo (solicitud autorizada). Clave CNIS, clasificación, costo y mantenimiento solo los cambian la Coordinación y el administrador.
+- Un usuario se asigna a una sola unidad u oficina regional. Si una persona atiende varias unidades, es una decisión pendiente.
+
+## Datos: qué se guarda de cada equipo
+
+Cada equipo es un registro ligado a una unidad (CLUES) y a una clave CNIS. Sus datos vienen de tres orígenes: lo que entrega la unidad, lo que agrega el equipo de trabajo al procesar y lo que genera la plataforma con el uso.
+
+| Dato | Origen | Notas |
+| --- | --- | --- |
+| Folio interno | Plataforma | Identificador único y permanente, por ejemplo `EM-000001` |
+| Unidad (CLUES) | Equipo de trabajo | De CAT_UNIDADES; la oficina regional sale de la unidad |
+| Área | Unidad, normalizada | Catálogo de áreas estándar; se guarda también el texto original |
+| Nombre como lo llama la unidad | Unidad | Se conserva tal cual, para rastrear el origen |
+| Nombre y clave CNIS | Equipo de trabajo | De CAT_CNIS (752 equipos); trae tipo de bien y nivel de atención |
+| Marca, modelo, número de serie | Unidad | Cambios posteriores solo por solicitud autorizada |
+| Número de inventario o activo fijo | Unidad | No todos los equipos lo tienen |
+| Estado | Unidad | Funcional, no funcional o en espera de baja |
+| Año de adquisición | Unidad, si lo tiene | Opcional |
+| Nivel tecnológico | Equipo de trabajo | Alta, mediana o baja |
+| Criticidad | Equipo de trabajo | 1, 2 o 3 |
+| Costo de referencia | Equipo de trabajo | Por clave CNIS, con ajuste por equipo; en tabla aparte, visible solo desde la Coordinación |
+| Tipo de mantenimiento y contrato | Equipo de trabajo | Cruce con los listados de AT y EMyBT |
+| Estado del registro | Plataforma | Activo o dado de baja (distinto del estado funcional) |
+| Validación | Plataforma | Fecha, quién y cómo se validó; se usará en la etapa de visitas |
+| Archivo de origen | Plataforma | De qué Excel e importación vino |
+
+**Catálogos y tablas de apoyo**
+
+- **Oficinas regionales** y **unidades** (342 de SLP, con CLUES, tipo, nivel y oficina regional).
+- **CAT_CNIS** con los 752 equipos, su nivel tecnológico y su criticidad por defecto.
+- **Áreas estándar**, para que "UCI", "Terapia intensiva" y "T.I." queden como una sola.
+- **Usuarios**, con su nivel y la unidad u oficina que tienen asignada.
+- **Bitácora** y **solicitudes de cambio** (sección de bitácora y autorizaciones).
+- **Importaciones**: registro de cada carga, con su archivo y su resultado.
+
+## Clasificación tecnológica y de criticidad
+
+La clasificación se asigna una vez por clave CNIS y cada equipo la hereda; así es pareja en todo el estado. Cada equipo guarda si su clasificación es heredada o ajustada: si cambia la clasificación de una clave CNIS, se actualizan los equipos heredados y los ajustados se respetan (propuesta de Claude).
+
+- **Nivel tecnológico:** alta, mediana o baja. Lo que está en el listado de contratos de alta tecnología es alta; lo del listado de EMyBT se separa en mediana o baja.
+- **Criticidad:** 1 = soporte de vida (ventilador, desfibrilador, máquina de anestesia); 2 = diagnóstico o tratamiento (monitores, rayos X, electrocauterio); 3 = apoyo (básculas y similares).
+- **Hospitales:** basta el tipo de equipo; el área donde está no cambia la criticidad.
+- **Centros de salud:** usarán otros criterios, según el tamaño del centro y su cartera de servicios. Se definen más adelante; la base ya permite asignar una clasificación distinta por unidad.
+- Esta clasificación es la que después decidirá qué porcentaje del inventario se valida en cada visita.
+
+## Carga inicial desde Excel de formato libre
+
+Las unidades entregan su inventario en el Excel que ya manejan; la limpieza se hace fuera de la plataforma, con Claude, y a la base entra un archivo ya estándar. Así no se les carga trabajo a las unidades y la plataforma no necesita una herramienta de limpieza.
+
+**Datos que se piden a la unidad** (en su formato, con los nombres de columna que usen)
+
+1. Nombre del equipo, como ellos lo llaman
+2. Marca
+3. Modelo
+4. Número de serie
+5. Número de inventario o activo fijo
+6. Área donde está
+7. Estado: funcional, no funcional o en espera de baja
+8. Año de adquisición, si lo tienen
+
+**Proceso**
+
+1. Se juntan los Excel de las unidades.
+2. Se procesan con Claude: reconocer columnas, normalizar áreas, asignar clave CNIS con la coincidencia más probable, detectar duplicados y agregar clasificación, costo y mantenimiento.
+3. El equipo de trabajo revisa lo que quedó marcado como dudoso.
+4. Se genera un archivo de carga con el formato de la base.
+5. La plataforma lo importa: valida que cada CLUES y clave CNIS existan, rechaza lo que no cumpla y registra la importación en la bitácora.
+
+Cada equipo conserva el texto original que mandó la unidad (nombre, área) y el archivo del que vino, para poder rastrear cualquier dato a su origen. La carga desde Excel se hace una sola vez por unidad: después, la unidad mantiene su inventario dentro de la plataforma.
+
+## Bitácora y autorizaciones
+
+Todo cambio queda registrado y nada se borra: la bitácora la escribe la propia base de datos, así que no depende de que la app lo recuerde.
+
+**Qué guarda la bitácora en cada cambio**
+
+- Quién lo hizo y desde qué nivel.
+- Cuándo, con fecha y hora.
+- Qué equipo, qué dato, el valor anterior y el valor nuevo.
+- El tipo de cambio: alta, modificación, marcado para baja, baja, importación o cambio autorizado.
+- Si vino de una solicitud, quién la pidió y quién la autorizó.
+
+Nadie puede editar ni borrar la bitácora, ni siquiera el administrador.
+
+**Cambios que requieren autorización** (serie, marca y modelo)
+
+1. El usuario de unidad u oficina regional captura el cambio y el motivo. El equipo no cambia todavía.
+2. La solicitud queda pendiente y aparece a la Coordinación y al administrador.
+3. Uno de ellos la autoriza o la rechaza, con un comentario.
+4. Si se autoriza, el dato se actualiza y la bitácora guarda la solicitud y la autorización. Si se rechaza, el equipo queda igual y el solicitante ve el motivo.
+
+Cambiar área o estado no requiere autorización, pero también queda en la bitácora.
+
+**Altas de equipo nuevo**
+
+La Coordinación habilita el permiso de altas en el perfil de una unidad y lo retira cuando ya no convenga; el cambio de permiso también queda en la bitácora. Propuesta de Claude: la unidad captura el equipo con los mismos datos que se piden en la carga inicial, y queda como "pendiente de clave CNIS" hasta que la Coordinación le asigna clave y clasificación.
+
+**Préstamos entre unidades**
+
+Las unidades se prestan equipo. Propuesta de Claude:
+
+1. La unidad dueña registra el préstamo: equipo, unidad que lo recibe, fecha y motivo.
+2. Mientras dure, el equipo sigue perteneciendo a la unidad dueña, y la unidad que lo recibe también lo ve en su inventario como "en préstamo".
+3. La unidad dueña registra la devolución; el historial completo se queda siempre con el equipo y con la unidad dueña.
+4. Un cambio definitivo de unidad (reasignación) solo lo hacen la Coordinación o el administrador.
+
+## Enfoques considerados y arquitectura elegida
+
+Se eligió **Supabase** (PostgreSQL administrado), porque los permisos por jerarquía y la bitácora quedan dentro de la base y no dependen del código de la app.
+
+| Enfoque | A favor | En contra | Decisión |
+| --- | --- | --- | --- |
+| Google Sheets + Apps Script (como activo fijo) | Ya conocido, sin costo | Atiende ~30 peticiones a la vez; permisos y bitácora programados a mano; un error expone datos de otras unidades | Descartado |
+| **Supabase (PostgreSQL)** | Permisos por fila en la base; bitácora automática; aguanta el volumen; guarda fotos | Tecnología nueva para el proyecto; costo mensual en producción | **Elegido** |
+| SharePoint / Power Apps | Cuentas institucionales; la Coordinación ya usa SharePoint | Licencias premium; depende de sistemas; poco control | Descartado |
+
+**Piezas**
+
+- **Base de datos (PostgreSQL en Supabase):** tablas del inventario, catálogos, usuarios, bitácora y solicitudes. Los permisos se aplican con reglas por fila (*row level security*): la base solo entrega a cada usuario los registros de su unidad u oficina, y los costos van en una tabla aparte que solo leen Coordinación y administrador.
+- **Bitácora:** disparadores (*triggers*) en la base que copian cada cambio a la tabla de bitácora.
+- **Inicio de sesión:** Supabase Auth, con correo y contraseña.
+- **App web:** página estática (como la de activo fijo) publicada en GitHub Pages o en el dominio propio.
+- **Archivos y fotos:** Supabase Storage, para las etapas de validación.
+
+**Costo.** El plan gratuito sirve para desarrollo, pero pausa el proyecto tras una semana sin uso y no incluye respaldos. Para producción se recomienda el plan Pro, desde 25 USD al mes: 8 GB de base, 100 GB de archivos, respaldos diarios y sin pausas ([precios de Supabase](https://supabase.com/pricing), consultados el 11 dic 2026).
+
+## Restricciones y pendientes
+
+**Restricciones**
+
+- Las unidades no ven costos, y cada unidad solo ve su propia información.
+- Los datos oficiales no se corrigen sin validación: los errores de las fuentes se reportan, no se corrigen por cuenta propia.
+- Alcance: solo equipo médico (electromédico, imagenología, electromecánico y red de frío).
+- Volumen estimado: de 15 a 40 mil equipos y de 300 a 500 usuarios.
+
+**Decisiones pendientes**
+
+- [ ] Quién hace el primer levantamiento: la unidad con su personal o el equipo de trabajo en la visita. La base sirve para los dos casos.
+- [ ] Qué puede cambiar y validar la oficina regional.
+- [ ] Si la Coordinación también administra usuarios e importa datos.
+- [ ] Criterios de criticidad para centros de salud.
+- [ ] Si la institución permite guardar estos datos en un servicio externo como Supabase.
+- [ ] Quién paga el plan de producción y a nombre de qué cuenta queda.
+
+**Decisiones que quedan al constructor**
+
+- Los nombres exactos de tablas y columnas, y el formato del folio interno.
+- El diseño de las pantallas de consulta, solicitudes y descarga.
+- El formato del archivo de carga, siempre que contenga los datos de la sección de datos.
