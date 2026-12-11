@@ -1,0 +1,128 @@
+import * as api from './api.js';
+import { $, esc, ESTADOS, NIVELES, opciones, pedir, intentar, avisar } from './ui.js';
+
+const CAMPOS_SOLICITUD = { serie: 'Número de serie', marca: 'Marca', modelo: 'Modelo', num_inventario: 'Número de inventario', anio_adquisicion: 'Año de adquisición' };
+
+export async function montarInventario(raiz, ctx) {
+  const { perfil, central } = ctx;
+  const mapaAreas = Object.fromEntries(ctx.areas.map(a => [a.id, a.nombre]));
+  const mapaUnidades = Object.fromEntries(ctx.unidades.map(u => [u.clues, u.nombre]));
+  const puedeAltas = central || ctx.unidadPropia?.puede_dar_altas;
+  const verUnidad = perfil.nivel !== 'unidad';
+  const filtros = {};
+
+  raiz.innerHTML = `
+    <form class="filtros" id="filtros">
+      ${verUnidad ? `<label>Unidad <select name="clues">${opciones(mapaUnidades, '', 'Todas')}</select></label>` : ''}
+      <label>Área <select name="area_id">${opciones(mapaAreas, '', 'Todas')}</select></label>
+      <label>Estado <select name="estado">${opciones(ESTADOS, '', 'Todos')}</select></label>
+      <label>Nivel tecnológico <select name="nivel_tecnologico">${opciones(NIVELES, '', 'Todos')}</select></label>
+      <label>Criticidad <select name="criticidad">${opciones({ 1: '1', 2: '2', 3: '3' }, '', 'Todas')}</select></label>
+      ${central ? `<label>Registros <select name="estado_registro">${opciones({ activo: 'Activos', baja: 'Dados de baja' }, 'activo')}</select></label>` : ''}
+      <label>Buscar <input name="texto" type="search" placeholder="Folio, equipo, marca, serie…"></label>
+      <button type="button" id="descargar" class="secundario">Descargar Excel</button>
+      ${puedeAltas ? '<button type="button" id="alta">Dar de alta equipo</button>' : ''}
+    </form>
+    <p id="conteo" class="sutil"></p>
+    <div style="overflow:auto"><table id="tabla"></table></div>`;
+
+  const leerFiltros = () => {
+    for (const k of Object.keys(filtros)) delete filtros[k];
+    for (const [k, v] of new FormData($('#filtros', raiz))) if (v) filtros[k] = v;
+  };
+
+  const propio = (e) => central || (perfil.nivel === 'unidad' && e.clues === perfil.clues);
+
+  async function cargar() {
+    leerFiltros();
+    const { data, count } = await intentar(() => api.listarEquipos(filtros));
+    const costos = central ? await api.costos(data.map(e => e.id)) : {};
+    $('#conteo', raiz).textContent = `${count} equipo(s)${count > data.length ? `; se muestran los primeros ${data.length}, use los filtros o descargue el Excel` : ''}`;
+    $('#tabla', raiz).innerHTML = `<thead><tr><th>Folio</th>${verUnidad ? '<th>Unidad</th>' : ''}<th>Área</th><th>Equipo</th><th>Marca</th><th>Modelo</th>
+      <th>Serie</th><th>Inventario</th><th>Estado</th><th>Nivel</th><th>Criticidad</th>${central ? '<th>Costo</th>' : ''}<th></th></tr></thead><tbody>` +
+      data.map(e => {
+        const editable = propio(e) && e.estado_registro === 'activo';
+        const prestado = perfil.nivel === 'unidad' && e.clues !== perfil.clues;
+        return `<tr data-id="${e.id}">
+        <td>${esc(e.folio)}</td>${verUnidad ? `<td>${esc(e.unidades?.nombre)}</td>` : ''}
+        <td>${editable ? `<select data-campo="area_id" aria-label="Área">${opciones(mapaAreas, e.area_id, '—')}</select>` : esc(e.areas?.nombre)}</td>
+        <td>${esc(e.cat_cnis?.nombre || e.nombre_original)}${e.cnis_clave ? '' : '<span class="etiqueta">Pendiente CNIS</span>'}${prestado ? '<span class="etiqueta">En préstamo</span>' : ''}</td>
+        <td>${esc(e.marca)}</td><td>${esc(e.modelo)}</td><td>${esc(e.serie)}</td><td>${esc(e.num_inventario)}</td>
+        <td>${editable ? `<select data-campo="estado" aria-label="Estado">${opciones(ESTADOS, e.estado)}</select>` : esc(ESTADOS[e.estado])}</td>
+        <td>${esc(NIVELES[e.nivel_tecnologico])}</td><td>${esc(e.criticidad)}</td>
+        ${central ? `<td>${costos[e.id] != null ? Number(costos[e.id]).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }) : ''}</td>` : ''}
+        <td class="acciones">${editable ? `
+          ${central ? '' : '<button data-accion="solicitar" class="secundario">Solicitar cambio</button>'}
+          <button data-accion="prestar" class="secundario">Prestar</button>
+          ${central ? '<button data-accion="baja" class="peligro">Dar de baja</button>' : ''}` : ''}
+          ${central && e.estado_registro === 'baja' ? '<button data-accion="revertir" class="secundario">Revertir baja</button>' : ''}</td></tr>`;
+      }).join('') + '</tbody>';
+    raiz._datos = data;
+  }
+
+  $('#filtros', raiz).onchange = cargar;
+  $('#filtros', raiz).onsubmit = (e) => { e.preventDefault(); cargar(); };
+  let espera; $('#filtros', raiz).oninput = (e) => { if (e.target.name === 'texto') { clearTimeout(espera); espera = setTimeout(cargar, 400); } };
+
+  $('#tabla', raiz).onchange = async (ev) => {
+    const campo = ev.target.dataset.campo; if (!campo) return;
+    ev.stopPropagation();
+    const id = Number(ev.target.closest('tr').dataset.id);
+    const valor = campo === 'area_id' ? (ev.target.value ? Number(ev.target.value) : null) : ev.target.value;
+    await intentar(() => api.actualizarEquipo(id, { [campo]: valor }), 'Cambio guardado');
+  };
+
+  $('#tabla', raiz).onclick = async (ev) => {
+    const accion = ev.target.dataset.accion; if (!accion) return;
+    const id = Number(ev.target.closest('tr').dataset.id);
+    const eq = raiz._datos.find(x => x.id === id);
+    if (accion === 'solicitar') {
+      const d = await pedir(`Solicitar cambio · ${eq.folio}`, `
+        <label>Dato <select name="campo">${opciones(CAMPOS_SOLICITUD, 'serie')}</select></label>
+        <label>Valor correcto <input name="valor" required></label>
+        <label>Motivo <textarea name="motivo" required></textarea></label>`, 'Enviar solicitud');
+      if (d) await intentar(() => api.solicitarCambio(id, d.campo, d.valor, d.motivo), 'Solicitud enviada; la revisará Coordinación');
+    } else if (accion === 'prestar') {
+      const otras = Object.fromEntries(ctx.unidades.filter(u => u.clues !== eq.clues).map(u => [u.clues, u.nombre]));
+      const d = await pedir(`Prestar ${eq.folio}`, `
+        <label>Unidad que lo recibe <select name="destino" required>${opciones(otras, '', 'Elegir…')}</select></label>
+        <label>Motivo <textarea name="motivo" required></textarea></label>`, 'Registrar préstamo');
+      if (d) await intentar(() => api.registrarPrestamo(id, d.destino, d.motivo), 'Préstamo registrado');
+    } else if (accion === 'baja' || accion === 'revertir') {
+      const d = await pedir(`${accion === 'baja' ? 'Dar de baja' : 'Revertir baja'} · ${eq.folio}`, '<label>Motivo <textarea name="motivo" required></textarea></label>');
+      if (d) { await intentar(() => (accion === 'baja' ? api.darBaja : api.revertirBaja)(id, d.motivo), 'Hecho'); cargar(); }
+    }
+  };
+
+  $('#descargar', raiz).onclick = async () => {
+    avisar('Preparando archivo…');
+    const filas = await intentar(() => api.todosLosEquipos(filtros));
+    const costos = central ? await api.costos(filas.map(e => e.id)) : {};
+    api.descargarExcel(filas.map(e => ({
+      Folio: e.folio, CLUES: e.clues, Unidad: e.unidades?.nombre, Área: e.areas?.nombre, 'Clave CNIS': e.cnis_clave,
+      'Nombre CNIS': e.cat_cnis?.nombre, 'Nombre en la unidad': e.nombre_original, Marca: e.marca, Modelo: e.modelo,
+      Serie: e.serie, Inventario: e.num_inventario, 'Año adquisición': e.anio_adquisicion, Estado: ESTADOS[e.estado],
+      'Nivel tecnológico': NIVELES[e.nivel_tecnologico], Criticidad: e.criticidad, Mantenimiento: e.tipo_mantenimiento, Contrato: e.contrato,
+      ...(central ? { Costo: costos[e.id] ?? '' } : {}),
+    })), `inventario_${perfil.clues || 'estatal'}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
+
+  const btnAlta = $('#alta', raiz);
+  if (btnAlta) btnAlta.onclick = async () => {
+    const unidadesAlta = central ? mapaUnidades : { [perfil.clues]: mapaUnidades[perfil.clues] };
+    const d = await pedir('Dar de alta equipo', `
+      <label>Unidad <select name="clues" required>${opciones(unidadesAlta, perfil.clues || '', central ? 'Elegir…' : undefined)}</select></label>
+      <label>Nombre del equipo <input name="nombre_original" required></label>
+      <label>Marca <input name="marca"></label><label>Modelo <input name="modelo"></label>
+      <label>Número de serie <input name="serie"></label><label>Número de inventario <input name="num_inventario"></label>
+      <label>Área <select name="area_id">${opciones(mapaAreas, '', '—')}</select></label>
+      <label>Estado <select name="estado">${opciones(ESTADOS, 'funcional')}</select></label>
+      <label>Año de adquisición <input name="anio_adquisicion" type="number" min="1950" max="2100"></label>`, 'Dar de alta');
+    if (d) {
+      const folio = await intentar(() => api.darAlta({ ...d, area_id: d.area_id ? Number(d.area_id) : null, anio_adquisicion: d.anio_adquisicion ? Number(d.anio_adquisicion) : null }));
+      avisar(`Equipo dado de alta con folio ${folio}; queda pendiente de clave CNIS`); cargar();
+    }
+  };
+
+  await cargar();
+}

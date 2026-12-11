@@ -1,0 +1,102 @@
+// Única capa que habla con Supabase. Los permisos los aplica la base de datos.
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
+
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const PAGINA = 1000;
+const COLUMNAS = 'id,folio,clues,area_id,area_original,nombre_original,cnis_clave,marca,modelo,serie,num_inventario,' +
+  'anio_adquisicion,estado,nivel_tecnologico,criticidad,tipo_mantenimiento,contrato,estado_registro,' +
+  'unidades(nombre),cat_cnis(nombre),areas(nombre)';
+
+function ok({ data, error }) {
+  if (error) throw new Error(error.message);
+  return data;
+}
+
+export async function login(email, password) {
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error) throw new Error('Correo o contraseña incorrectos');
+}
+export async function logout() { await sb.auth.signOut(); }
+export async function sesionActiva() { return (await sb.auth.getSession()).data.session; }
+
+export async function miPerfil() {
+  const { data: { user } } = await sb.auth.getUser();
+  const perfil = ok(await sb.from('perfiles').select('user_id,nombre,nivel,clues,oficina_id,activo').eq('user_id', user.id).maybeSingle());
+  if (!perfil || !perfil.activo) throw new Error('Su usuario no está activo. Contacte a la Coordinación.');
+  return perfil;
+}
+
+export const catalogos = async () => ({
+  areas: ok(await sb.from('areas').select('id,nombre').order('nombre')),
+  unidades: ok(await sb.from('unidades').select('clues,nombre,oficina_id,puede_dar_altas').order('nombre')),
+});
+
+function aplicarFiltros(q, f) {
+  if (f.clues) q = q.eq('clues', f.clues);
+  if (f.area_id) q = q.eq('area_id', f.area_id);
+  if (f.estado) q = q.eq('estado', f.estado);
+  if (f.nivel_tecnologico) q = q.eq('nivel_tecnologico', f.nivel_tecnologico);
+  if (f.criticidad) q = q.eq('criticidad', f.criticidad);
+  q = q.eq('estado_registro', f.estado_registro || 'activo');
+  if (f.texto) {
+    const t = f.texto.replace(/[,()*%]/g, ' ').trim();
+    if (t) q = q.or(['folio', 'nombre_original', 'marca', 'modelo', 'serie', 'num_inventario'].map(c => `${c}.ilike.*${t}*`).join(','));
+  }
+  return q;
+}
+
+export async function listarEquipos(filtros, { desde = 0, hasta = 499 } = {}) {
+  const r = await aplicarFiltros(sb.from('equipos').select(COLUMNAS, { count: 'exact' }), filtros).order('folio').range(desde, hasta);
+  return { data: ok(r), count: r.count ?? r.data.length };
+}
+
+export async function todosLosEquipos(filtros) {
+  const filas = [];
+  for (let i = 0; ; i += PAGINA) {
+    const pag = ok(await aplicarFiltros(sb.from('equipos').select(COLUMNAS), filtros).order('folio').range(i, i + PAGINA - 1));
+    filas.push(...pag);
+    if (pag.length < PAGINA) return filas;
+  }
+}
+
+export async function costos(ids) {
+  if (!ids.length) return {};
+  const filas = ok(await sb.from('equipo_costos').select('equipo_id,costo').in('equipo_id', ids));
+  return Object.fromEntries(filas.map(r => [r.equipo_id, r.costo]));
+}
+
+export async function actualizarEquipo(id, cambios) {
+  const permitido = {};
+  for (const k of ['area_id', 'estado']) if (k in cambios) permitido[k] = cambios[k];
+  return ok(await sb.from('equipos').update(permitido).eq('id', id).select('id'));
+}
+
+const rpc = async (fn, args) => ok(await sb.rpc(fn, args));
+export const solicitarCambio = (equipoId, campo, valorNuevo, motivo) =>
+  rpc('solicitar_cambio', { p_equipo_id: equipoId, p_campo: campo, p_valor_nuevo: valorNuevo, p_motivo: motivo });
+export const resolverSolicitud = (id, autorizar, comentario) =>
+  rpc('resolver_solicitud', { p_id: id, p_autorizar: autorizar, p_comentario: comentario });
+export const listarSolicitudes = async (estado = 'pendiente') =>
+  ok(await sb.from('solicitudes_cambio').select('*, equipos(folio,nombre_original)').eq('estado', estado).order('solicitada_en'));
+export const habilitarAltas = (clues, habilitar) => rpc('habilitar_altas', { p_clues: clues, p_habilitar: habilitar });
+export const darAlta = (d) => rpc('dar_alta_equipo', {
+  p_clues: d.clues, p_nombre_original: d.nombre_original, p_marca: d.marca || null, p_modelo: d.modelo || null,
+  p_serie: d.serie || null, p_num_inventario: d.num_inventario || null, p_area_id: d.area_id || null,
+  p_estado: d.estado, p_anio: d.anio_adquisicion || null });
+export const darBaja = (id, motivo) => rpc('dar_baja', { p_equipo_id: id, p_motivo: motivo });
+export const revertirBaja = (id, motivo) => rpc('revertir_baja', { p_equipo_id: id, p_motivo: motivo });
+export const registrarPrestamo = (equipoId, destino, motivo) =>
+  rpc('registrar_prestamo', { p_equipo_id: equipoId, p_clues_destino: destino, p_motivo: motivo });
+export const registrarDevolucion = (id) => rpc('registrar_devolucion', { p_prestamo_id: id });
+export const listarPrestamos = async () =>
+  ok(await sb.from('prestamos').select('*, equipos(folio,nombre_original)').is('devuelto_en', null).order('prestado_en'));
+export const pendientesCnis = async () =>
+  ok(await sb.from('equipos_pendientes_cnis').select('id,folio,clues,nombre_original,marca,modelo,serie').order('folio'));
+export const importarEquipos = (archivo, filas) => rpc('importar_equipos', { p_archivo: archivo, p_filas: filas });
+
+export function descargarExcel(filas, nombreArchivo) {
+  const hoja = window.XLSX.utils.json_to_sheet(filas);
+  const libro = window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(libro, hoja, 'Inventario');
+  window.XLSX.writeFile(libro, nombreArchivo);
+}

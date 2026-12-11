@@ -1,15 +1,22 @@
 {
-  "name": "plataforma-inventario",
+  "name": "plataforma-inventario-estatal",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test:db": "scripts/test-db.sh",
+    "test:app": "playwright test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "supabase": "^3.6.0"
-  }
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
+    "xlsx": "^0.18.5"
+  },
+  "private": true
 }
