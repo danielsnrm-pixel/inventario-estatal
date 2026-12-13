@@ -38,7 +38,7 @@ function estadoInicial() {
     personal: [{ id: 1, clues: 'SLTEST000001', nombre: 'Ana Pérez', puesto: 'Jefa de conservación', telefono: '444 100 0001', correo: 'ana@test.mx', activo: true },
       { id: 2, clues: 'SLTEST000003', nombre: 'Luis Gómez', puesto: 'Director', telefono: '481 100 0003', correo: 'luis@test.mx', activo: true }],
     proveedores: [{ id: 1, nombre: 'Biomédica del Centro', contacto: 'Carlos', telefono: '444 200 0000', correo: 'ventas@bio.mx', servicio: 'Mantenimiento de ventiladores', activo: true }],
-    solicitudes: [], prestamos: [], sig: 100,
+    solicitudes: [], prestamos: [], fallas: [], notasFalla: [], sig: 100,
   };
 }
 
@@ -147,6 +147,11 @@ async function instalarMock(page, estado) {
       else if (tabla === 'equipo_costos') filas = central(yo) ? Object.entries(s.costos).map(([id, costo]) => ({ equipo_id: Number(id), costo })) : [];
       else if (tabla === 'solicitudes_cambio') filas = s.solicitudes.filter(x => central(yo) || x.clues === yo.clues).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
       else if (tabla === 'prestamos') filas = s.prestamos.filter(x => central(yo) || [x.clues_origen, x.clues_destino].includes(yo.clues)).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
+      else if (tabla === 'reportes_falla') {
+        filas = s.fallas.filter(r => central(yo) || unidadesVisibles(s, yo).some(u => u.clues === r.clues) && (yo.nivel !== 'unidad' || r.clues === yo.clues))
+          .map(r => ({ ...r, equipos: s.equipos.find(e => e.id === r.equipo_id) }));
+      }
+      else if (tabla === 'reportes_falla_notas') filas = s.notasFalla;
       else if (tabla === 'equipos_pendientes_cnis') filas = s.equipos.filter(e => !e.cnis_clave);
       else filas = [];
       filas = filtrar(filas, prm);
@@ -201,6 +206,23 @@ async function instalarMock(page, estado) {
         const x = s.solicitudes.find(y => y.id === a.p_id);
         x.estado = a.p_autorizar ? 'autorizada' : 'rechazada'; x.comentario = a.p_comentario;
         if (a.p_autorizar) s.equipos.find(e => e.id === x.equipo_id)[x.campo] = x.valor_nuevo;
+        return json(route, null);
+      }
+      if (fn === 'reportar_falla') {
+        const e = s.equipos.find(x => x.id === a.p_equipo_id);
+        if (s.fallas.some(r => r.equipo_id === e.id && r.estado !== 'resuelto')) return json(route, { message: 'Este equipo ya tiene un reporte abierto; agregue una nota a ese reporte' }, 400);
+        const folio = `RF-${String(s.fallas.length + 1).padStart(5, '0')}`;
+        s.fallas.push({ id: ++s.sig, folio, equipo_id: e.id, clues: e.clues, descripcion: a.p_descripcion, fuera_servicio: a.p_fuera_servicio, estado: 'abierto',
+          proveedor: null, reportado_por_nombre: yo.nombre, reportado_en: new Date().toISOString(), resuelto_en: null });
+        return json(route, folio);
+      }
+      if (fn === 'nota_falla') { s.notasFalla.push({ reporte_id: a.p_reporte_id, texto: a.p_texto, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() }); return json(route, null); }
+      if (fn === 'seguimiento_falla') {
+        if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador cambian el estado de un reporte' }, 400);
+        if (a.p_estado === 'resuelto' && !a.p_nota) return json(route, { message: 'Para cerrar el reporte escriba cómo se resolvió' }, 400);
+        const r = s.fallas.find(x => x.id === a.p_reporte_id);
+        Object.assign(r, { estado: a.p_estado, proveedor: a.p_proveedor, resuelto_en: a.p_estado === 'resuelto' ? new Date().toISOString() : null });
+        if (a.p_nota) s.notasFalla.push({ reporte_id: r.id, texto: a.p_nota, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() });
         return json(route, null);
       }
       if (fn === 'habilitar_altas') { s.unidades.find(u => u.clues === a.p_clues).puede_dar_altas = a.p_habilitar; return json(route, null); }

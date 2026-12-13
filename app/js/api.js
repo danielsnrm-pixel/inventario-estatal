@@ -133,6 +133,17 @@ export async function listarCnis() {
 export const costosCnis = async () =>
   Object.fromEntries(ok(await sb.from('cnis_costos').select('clave,costo_referencia')).map(r => [r.clave, r.costo_referencia]));
 
+// Reportes de falla de alta tecnología (la base filtra por unidad o región; se escribe solo por funciones).
+export const listarFallas = async () =>
+  ok(await sb.from('reportes_falla').select('*, equipos(folio,nombre_original,marca,modelo,serie)').order('reportado_en', { ascending: false }));
+export const notasFalla = async (id) =>
+  ok(await sb.from('reportes_falla_notas').select('texto,autor_nombre,escrita_en').eq('reporte_id', id).order('escrita_en'));
+export const reportarFalla = (equipoId, descripcion, fueraServicio) =>
+  rpc('reportar_falla', { p_equipo_id: equipoId, p_descripcion: descripcion, p_fuera_servicio: fueraServicio });
+export const notaFalla = (id, texto) => rpc('nota_falla', { p_reporte_id: id, p_texto: texto });
+export const seguimientoFalla = (id, estado, proveedor, nota) =>
+  rpc('seguimiento_falla', { p_reporte_id: id, p_estado: estado, p_proveedor: proveedor || null, p_nota: nota || null });
+
 // Directorios (oficina regional, Coordinación y administrador; la base filtra por región).
 export const listarPersonal = async () =>
   ok(await sb.from('directorio_personal').select('id,clues,nombre,puesto,telefono,correo,activo').order('nombre'));

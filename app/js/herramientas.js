@@ -1,9 +1,11 @@
 import { $ } from './ui.js';
 import { montarBuscadorCnis } from './cnis.js';
+import { montarFallas } from './fallas.js';
 
 // Pestaña Herramientas: reúne herramientas de apoyo que usan la misma base y los mismos permisos.
 const HERRAMIENTAS = [
   { id: 'cnis', nombre: 'Buscador CNIS', montar: montarBuscadorCnis },
+  { id: 'fallas', nombre: 'Reportes de falla', montar: montarFallas },
 ];
 
 export async function montarHerramientas(raiz, ctx) {

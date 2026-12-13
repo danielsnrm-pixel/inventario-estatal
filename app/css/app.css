@@ -43,3 +43,8 @@ p.version { margin:0; text-align:right; }
 .subnav { display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--borde); padding-bottom:8px; margin-bottom:8px; }
 .subnav button { background:#fff; color:var(--tinta); border-color:var(--borde); }
 .subnav button.activa { border-color:var(--acento); color:var(--acento); font-weight:600; }
+h3 { font-size:14px; margin:8px 0 4px; }
+ul.notas { margin:0; padding-left:18px; max-height:200px; overflow:auto; display:grid; gap:6px; }
+.etiqueta.alerta, .etiqueta.estado-abierto { background:#fef3f2; color:var(--error); }
+.etiqueta.estado-en_atencion { background:#fffaeb; color:#b54708; }
+.etiqueta.estado-resuelto { background:#ecfdf3; color:var(--acento); }
