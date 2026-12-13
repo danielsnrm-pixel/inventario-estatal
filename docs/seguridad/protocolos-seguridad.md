@@ -169,8 +169,8 @@ Mejora futura: activar CAPTCHA (Cloudflare Turnstile) en el inicio de sesión. R
 2. **Respaldo propio (semanal, cada lunes)**: copia completa con la herramienta de Supabase, desde la carpeta del
    proyecto:
    ```bash
-   npx supabase db dump --linked -f respaldo_esquema.sql
-   npx supabase db dump --linked --data-only -f respaldo_datos.sql
+   npx supabase db dump --remote -f respaldo_esquema.sql
+   npx supabase db dump --remote --data-only -f respaldo_datos.sql
    ```
    Comprimir ambos archivos con contraseña (7-Zip, cifrado AES-256), guardar el archivo en el almacenamiento
    institucional (no en una memoria USB ni en el correo) y guardar la contraseña en el gestor de contraseñas.
@@ -184,7 +184,7 @@ Mejora futura: activar CAPTCHA (Cloudflare Turnstile) en el inicio de sesión. R
 |---|---|
 | Cambios equivocados en algunos equipos | Revisar la bitácora (quién, cuándo, valor anterior) y corregir desde la app o con una solicitud autorizada |
 | Daño amplio o borrado de datos | Restaurar el respaldo diario en *Database › Backups* (avisa a todos antes: la plataforma se detiene unos minutos y se pierde lo capturado después del respaldo) |
-| Proyecto de Supabase perdido o inaccesible | Crear un proyecto nuevo, aplicar las migraciones (`npx supabase db push`), cargar `respaldo_datos.sql`, volver a crear las cuentas y actualizar `app/js/config.js` |
+| Proyecto de Supabase perdido o inaccesible | Crear un proyecto nuevo, aplicar las migraciones (`npx supabase db push --remote`), cargar `respaldo_datos.sql`, volver a crear las cuentas y actualizar `app/js/config.js` |
 
 **Prueba de restauración (cada tres meses)**: restaurar el último respaldo propio en un proyecto de prueba, comprobar
 que el número de equipos por unidad coincide y anotar fecha, resultado y tiempo que tomó.

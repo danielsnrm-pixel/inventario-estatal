@@ -81,7 +81,8 @@ y `npx.cmd` en lugar de `npm` y `npx` en todos los comandos de esta guía.
 | `py -m pip install openpyxl` dice que no encuentra `pip` | `py -m ensurepip --upgrade` y repita. |
 | PowerShell marca error con `<` o `>` | Los textos entre `< >` de esta guía (`<ID_DEL_PROYECTO>`, `<usuario>`) se reemplazan **completos, sin los signos**. |
 | `npx supabase login` abre el navegador | Es normal: inicie sesión en Supabase y autorice; vuelva a PowerShell, que sigue solo. Si no se abre, copie la dirección que muestra en el navegador y pegue en PowerShell el código que le dé la página. |
-| `npx supabase link` pide la contraseña de la base y no se ve lo que escribe | Es normal: escríbala (o péguela con clic derecho) y Enter. |
+| `npx supabase db push` falla con *ECONNREFUSED 127.0.0.1:54322* o dice *Target: local stack* | Falta `--remote`: `npx supabase db push --remote` (vea el paso 3). |
+| `npx supabase link` o `db push --remote` piden la contraseña de la base y no se ve lo que escribe | Es normal: escríbala (o péguela con clic derecho) y Enter. |
 | Git dice *"detected dubious ownership in repository"* | `git config --global --add safe.directory "C:/Users/<usuario>/OneDrive/Escritorio/plataforma inventario estatal/plataforma-inventario"` (con diagonales `/`). |
 | `git push` pide usuario y contraseña | Git abre una ventana para iniciar sesión en GitHub en el navegador; no escriba su contraseña en PowerShell. |
 | `npm install` tarda mucho o OneDrive se queda sincronizando | La carpeta `node_modules` tiene miles de archivos. Puede pausar la sincronización de OneDrive mientras instala; `node_modules` no se sube a GitHub. |
@@ -112,10 +113,17 @@ El *Project ID* aparece en *Project Settings › General*.
 ```powershell
 npx supabase login                                  # abre el navegador para autorizar
 npx supabase link --project-ref <ID_DEL_PROYECTO>   # pide la contraseña de la base
-npx supabase db push                                # aplica las migraciones 0001–0018; NO sube seed.sql
+npx supabase db push --remote                       # aplica las migraciones 0001–0018 al proyecto ligado; NO sube seed.sql
+npx supabase migration list --remote                # comprobación: las 18 migraciones con fecha en la columna Remote
 npx supabase secrets set APP_URL=https://<usuario>.github.io/<repositorio>/
 npx supabase functions deploy gestionar-usuario --use-api
 ```
+
+- **Importante: `--remote`.** Desde la versión 3 de la consola, `db push` (igual que `db dump` y `migration list`)
+  trabaja contra una base **local** si no se le dice otra cosa, y sin Docker falla con
+  *ECONNREFUSED 127.0.0.1:54322*. `--remote` lo manda al proyecto ligado con `link`. Pide la contraseña de la base
+  (no se ve al escribirla). `--linked` todavía funciona pero la consola avisa que se quitará; use `--remote`.
+  `secrets set` y `functions deploy` siempre van al proyecto ligado y no necesitan la bandera.
 
 - `db push` crea también la carpeta privada `validacion` de *Storage* (fotos de las visitas de validación).
   Compruebe en *Table Editor* que existen `equipos`, `cat_cnis`, `cat_clues` y `visitas_validacion`, y en

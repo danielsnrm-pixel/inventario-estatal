@@ -25,7 +25,7 @@ Tiempo estimado: una mañana para los pasos 1 a 8, y lo que tarde el correo inst
 npm install
 npx supabase login
 npx supabase link --project-ref <ID_DEL_PROYECTO>
-npx supabase db push        # aplica las migraciones 0001–0016; no sube los datos de prueba
+npx supabase db push --remote   # aplica las migraciones al proyecto ligado; no sube los datos de prueba (sin --remote, la consola v3 intenta una base local y falla)
 ```
 
 - [ ] Revisar en *Table Editor* que existan las tablas `equipos`, `unidades`, `cat_cnis`, `cat_clues` y la vista `tablero_totales`.
