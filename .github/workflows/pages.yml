@@ -55,3 +55,4 @@ jobs:
           path: app
       - id: despliegue
         uses: actions/deploy-pages@v5
+# activar publicacion
