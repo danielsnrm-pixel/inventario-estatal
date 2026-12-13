@@ -102,7 +102,7 @@ Los archivos ya preparados están en la carpeta `carga-inicial/catalogos` (se re
   python3 scripts/carga/procesar_carga.py --cnis catalogo_cnis.xlsx --salida procesados  carpeta_de_archivos_recibidos
   ```
   Por cada unidad sale `carga_<CLUES>.xlsx` con la hoja **Carga** (para importar) y la hoja **Revision** (renglones en
-  amarillo = revisar: estado no reconocido, serie repetida, clave CNIS por asignar con 3 sugerencias).
+  amarillo = revisar: estado no reconocido, serie repetida, costo ilegible, clave CNIS por asignar con 3 sugerencias).
   `resumen_procesamiento.xlsx` dice cuántos equipos y avisos tiene cada archivo.
 - [ ] Corregir en la hoja Carga lo que haga falta y, opcional, anotar en un `equivalencias.xlsx` (columnas *nombre*,
       *cnis_clave*) los nombres que se asignaron a mano: la siguiente unidad sale mejor (`--equivalencias equivalencias.xlsx`).

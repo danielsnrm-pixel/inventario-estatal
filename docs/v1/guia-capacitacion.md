@@ -36,7 +36,7 @@ los asigna el equipo estatal.
 
 ## Unidad médica
 
-**Ve:** solo el inventario de su unidad (sin costos), su tablero, sus solicitudes y préstamos.
+**Ve:** solo el inventario de su unidad (sin costos, aunque los haya anotado en la plantilla), su tablero, sus solicitudes y préstamos.
 
 **Puede:**
 - Cambiar el **área** y el **estado** de sus equipos directamente en la tabla de *Inventario* (queda registrado quién y cuándo).
@@ -52,7 +52,7 @@ los asigna el equipo estatal.
 prestar un equipo y registrar la devolución; descargar el Excel.
 
 **Carga inicial:** la unidad llena la **plantilla de Excel** (nombre del equipo como lo llaman, marca, modelo, serie,
-número de inventario, área, estado y año) o manda su propio archivo de activo fijo a su oficina regional. No necesita
+número de inventario, área, estado, año y, si lo conoce, el costo) o manda su propio archivo de activo fijo a su oficina regional. No necesita
 la clave CNIS.
 
 ## Oficina regional

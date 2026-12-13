@@ -40,12 +40,12 @@ class ProcesarCarga(unittest.TestCase):
     def test_formato_libre(self):
         entrada = libro(self.dir / 'CS_SPIMB001232_activo.xlsx', {'Hoja1': [
             ['INVENTARIO DEL CENTRO DE SALUD'], [],
-            ['No.', 'Descripción del bien', 'Marca', 'Modelo', 'No. de serie', 'No. de inventario', 'Servicio', 'Estatus del equipo', 'Fecha de adquisición'],
-            [1, 'Refri de vacunas', 'Ojeda', 'RVBM-290', 'A-1', 'IB-1', 'Inmunizaciones', 'Bueno', '15/03/2019'],
-            [2, 'Monitor S.V.', 'Mindray', 'uMEC10', 'S/N', 'N/A', 'Urgencias', 'fuera de servicio', None],
-            [3, 'Baumanómetro', 'Riester', None, 'A-1', None, 'Consulta', 'propuesto para baja', 'sin dato'],
-            [4, 'Cosa rara', None, None, None, None, None, 'quién sabe', None],
-            [None, None, None, None, None, None, None, None, None]]})
+            ['No.', 'Descripción del bien', 'Marca', 'Modelo', 'No. de serie', 'No. de inventario', 'Servicio', 'Estatus del equipo', 'Fecha de adquisición', 'Valor'],
+            [1, 'Refri de vacunas', 'Ojeda', 'RVBM-290', 'A-1', 'IB-1', 'Inmunizaciones', 'Bueno', '15/03/2019', '$95,000.50'],
+            [2, 'Monitor S.V.', 'Mindray', 'uMEC10', 'S/N', 'N/A', 'Urgencias', 'fuera de servicio', None, 120000],
+            [3, 'Baumanómetro', 'Riester', None, 'A-1', None, 'Consulta', 'propuesto para baja', 'sin dato', 'N/A'],
+            [4, 'Cosa rara', None, None, None, None, None, 'quién sabe', None, 'mucho'],
+            [None, None, None, None, None, None, None, None, None, None]]})
         r = self.procesar(entrada)[0]
         self.assertEqual(r['clues'], 'SPIMB001232')  # tomada del nombre del archivo
         self.assertEqual(r['renglones'], 4)
@@ -56,6 +56,8 @@ class ProcesarCarga(unittest.TestCase):
         self.assertEqual([x['estado'] for x in d], ['funcional', 'no_funcional', 'espera_baja', None])
         self.assertEqual(d[0]['cnis_clave'], '533.786.0034')  # "refri" = refrigerador
         self.assertEqual(d[0]['anio_adquisicion'], 2019)
+        self.assertEqual([x['costo'] for x in d], [95000.5, 120000, None, None])
+        self.assertIn('Costo no reconocido', list(wb['Revision'].iter_rows(values_only=True))[4][-1])
         self.assertEqual(d[0]['area'], 'Medicina preventiva / Vacunación')
         self.assertIsNone(d[1]['serie'])
         self.assertIsNone(d[1]['num_inventario'])
@@ -72,7 +74,7 @@ class ProcesarCarga(unittest.TestCase):
         wb = load_workbook(plantilla)
         wb['DATOS DE LA UNIDAD']['B1'] = 'spimb000042'
         ws = wb['INVENTARIO']
-        ws['B3'], ws['E3'], ws['H3'] = 'Monitor de cama', 'M-1', 'Funcional'
+        ws['B3'], ws['E3'], ws['H3'], ws['J3'] = 'Monitor de cama', 'M-1', 'Funcional', 85000
         ws['B4'], ws['E4'], ws['H4'] = 'Baumanómetro', 'B-1', 'No funcional'
         wb.save(self.dir / 'unidad.xlsx')
         equiv = libro(self.dir / 'equiv.xlsx', {'E': [['nombre', 'cnis_clave'], ['MONITOR DE CAMA', '531.619.0403']]})
@@ -80,6 +82,8 @@ class ProcesarCarga(unittest.TestCase):
         self.assertEqual((r['clues'], r['renglones'], r['sin_estado']), ('SPIMB000042', 2, 0))
         filas = list(load_workbook(self.dir / 'salida' / 'carga_SPIMB000042.xlsx')['Revision'].iter_rows(values_only=True))
         self.assertEqual((filas[1][6], filas[1][8]), ('531.619.0403', 'equivalencias del equipo'))
+        carga = list(load_workbook(self.dir / 'salida' / 'carga_SPIMB000042.xlsx')['Carga'].iter_rows(values_only=True))
+        self.assertEqual((carga[0][-1], carga[1][-1], carga[2][-1]), ('costo', 85000, None))
 
     def test_archivo_sin_tabla(self):
         entrada = libro(self.dir / 'vacio.xlsx', {'Hoja1': [['nada que ver'], [1, 2, 3]]})

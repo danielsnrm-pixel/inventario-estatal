@@ -59,6 +59,8 @@ SINONIMOS = {
     'estado': ['ESTADO', 'ESTADO FUNCIONAL', 'FUNCIONAL SI NO', 'FUNCIONAL', 'CONDICIONES DEL EQUIPO', 'CONDICION',
                'ESTADO DEL EQUIPO', 'ESTATUS DEL EQUIPO'],
     'anio_adquisicion': ['ANO DE ADQUISICION', 'ANO', 'ANIO', 'FECHA DE ADQUISICION', 'ANO ADQUISICION'],
+    'costo': ['COSTO', 'COSTO DE ADQUISICION', 'VALOR', 'VALOR REGISTRADO', 'VALOR DE ADQUISICION', 'PRECIO',
+              'IMPORTE', 'MONTO', 'COSTO UNITARIO'],
     'clues': ['CLUES'],
     'cnis_clave': ['CLAVE CNIS', 'CNIS'],
     'observaciones': ['OBSERVACIONES', 'COMENTARIOS', 'CAUSA DE NO FUNCIONAMIENTO'],
@@ -143,6 +145,18 @@ def normalizar_anio(v):
     if m:
         return int(m.group(1)), None
     return None, f'Año no reconocido ("{v}")'
+
+
+def normalizar_costo(v):
+    """Número sin signo de pesos ni comas. Vacío o "sin dato" = sin costo."""
+    if vacio(v) or clave_texto(v) in SIN_DATO:
+        return None, None
+    if isinstance(v, (int, float)):
+        return (round(float(v), 2), None) if v >= 0 else (None, f'Costo inválido ("{v}")')
+    t = re.sub(r'(?i)mxn|m\.?n\.?|pesos|[$\s]', '', str(v)).replace(',', '')
+    if re.fullmatch(r'\d+(\.\d+)?', t):
+        return round(float(t), 2), None
+    return None, f'Costo no reconocido ("{v}")'
 
 
 def texto(v, sin_dato=False):
@@ -260,7 +274,7 @@ def sugerir(nombre, catalogo, cache):
 
 # ---------- Procesar un archivo ----------
 COLUMNAS_CARGA = ['clues', 'nombre_original', 'estado', 'area', 'area_original', 'cnis_clave', 'marca', 'modelo',
-                  'serie', 'num_inventario', 'anio_adquisicion']
+                  'serie', 'num_inventario', 'anio_adquisicion', 'costo']
 PATRON_CLUES = re.compile(r'(?<![A-Z0-9])([A-Z]{2}[A-Z0-9]{3}\d{6})(?![0-9])')
 
 
@@ -325,6 +339,9 @@ def procesar_archivo(ruta, catalogo, equivalencias, umbral, salida, cache):
         anio, aviso = normalizar_anio(celda(fila, 'anio_adquisicion'))
         if aviso:
             avisos.append(aviso)
+        costo, aviso = normalizar_costo(celda(fila, 'costo'))
+        if aviso:
+            avisos.append(aviso)
         area_orig = texto(celda(fila, 'area_original'), True)
         area = area_estandar(area_orig)
 
@@ -353,6 +370,7 @@ def procesar_archivo(ruta, catalogo, equivalencias, umbral, salida, cache):
             'nombre_original': nombre, 'estado': estado, 'area': area, 'area_original': area_orig,
             'cnis_clave': cnis, 'marca': texto(celda(fila, 'marca'), True), 'modelo': texto(celda(fila, 'modelo'), True),
             'serie': serie, 'num_inventario': texto(celda(fila, 'num_inventario'), True), 'anio_adquisicion': anio,
+            'costo': costo,
         })
         sug = [f'{catalogo[c]["nombre"]} ({c}) {p:.0%}' for p, c in sugerencias if p > 0.3]
         revision.append([n, nombre, texto(celda(fila, 'estado')), estado, area_orig, area, cnis,

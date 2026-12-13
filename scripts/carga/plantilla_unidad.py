@@ -24,6 +24,7 @@ COLUMNAS = [
     ('Área', 30, 'Elija de la lista o escriba la suya'),
     ('Estado', 20, 'Funcional, No funcional o En espera de baja'),
     ('Año de adquisición', 12, 'Opcional, 4 dígitos'),
+    ('Costo', 14, 'Opcional, si lo conoce: costo de adquisición en pesos, sin signo'),
     ('Observaciones', 34, 'Opcional: falla, si está prestado, etc.'),
 ]
 ESTADOS = ['Funcional', 'No funcional', 'En espera de baja']
@@ -54,7 +55,8 @@ INSTRUCCIONES = [
     ('4. Copie marca, modelo y número de serie tal como aparecen en la placa del equipo.', False),
     ('5. Estado: Funcional (trabaja aunque tenga detalles), No funcional (no se puede usar) o En espera de baja.', False),
     ('6. Si tiene su propio archivo de activo fijo, puede mandarlo tal cual: el equipo estatal lo procesa.', False),
-    ('7. Guarde el archivo con la CLUES en el nombre, por ejemplo SPIMB000042_inventario.xlsx, y envíelo a su oficina regional.', False),
+    ('7. Costo: solo si lo conoce (factura o resguardo). En la plataforma el costo solo lo ven Coordinación y el administrador.', False),
+    ('8. Guarde el archivo con la CLUES en el nombre, por ejemplo SPIMB000042_inventario.xlsx, y envíelo a su oficina regional.', False),
     ('', False),
     ('No cambie los encabezados ni el orden de las columnas.', True),
 ]
@@ -99,6 +101,7 @@ def generar(salida: Path) -> Path:
     inv.freeze_panes = 'B3'
     for r in range(3, FILAS + 3):
         inv.cell(row=r, column=1, value=r - 2)
+        inv.cell(row=r, column=10).number_format = '#,##0.00'
 
     listas = wb.create_sheet('LISTAS')
     for i, v in enumerate(ESTADOS, start=1):
@@ -114,9 +117,11 @@ def generar(salida: Path) -> Path:
     dv_area = DataValidation(type='list', formula1=f'=LISTAS!$B$1:$B${len(AREAS)}', allow_blank=True,
                              showErrorMessage=True, errorStyle='information', errorTitle='Área',
                              error='El área no está en la lista; se aceptará como la escribió.')
+    dv_costo = DataValidation(type='decimal', operator='greaterThanOrEqual', formula1='0', allow_blank=True,
+                              showErrorMessage=True, errorTitle='Costo', error='Escriba solo el número, sin signo de pesos ni comas')
     dv_anio = DataValidation(type='whole', operator='between', formula1='1950', formula2='2030', allow_blank=True,
                              showErrorMessage=True, errorTitle='Año', error='Escriba el año con 4 dígitos (1950 a 2030)')
-    for dv, col in ((dv_estado, 'H'), (dv_area, 'G'), (dv_anio, 'I')):
+    for dv, col in ((dv_estado, 'H'), (dv_area, 'G'), (dv_anio, 'I'), (dv_costo, 'J')):
         inv.add_data_validation(dv)
         dv.add(f'{col}3:{col}{ultima}')
 

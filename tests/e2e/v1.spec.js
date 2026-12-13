@@ -93,7 +93,7 @@ test('la plantilla para las unidades se descarga desde Administración y Coordin
   const libro = XLSX.read(await r.body());
   expect(libro.SheetNames).toEqual(['INSTRUCCIONES', 'DATOS DE LA UNIDAD', 'INVENTARIO', 'LISTAS']);
   expect(XLSX.utils.sheet_to_json(libro.Sheets.INVENTARIO, { header: 1 })[0]).toEqual(['No.', 'Nombre del equipo', 'Marca', 'Modelo',
-    'Número de serie', 'Número de inventario', 'Área', 'Estado', 'Año de adquisición', 'Observaciones']);
+    'Número de serie', 'Número de inventario', 'Área', 'Estado', 'Año de adquisición', 'Costo', 'Observaciones']);
   await salir(page);
   await entrar(page, 'coord@test');
   await page.getByRole('button', { name: 'Administración' }).click();

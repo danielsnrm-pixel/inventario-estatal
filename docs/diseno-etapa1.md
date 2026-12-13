@@ -204,6 +204,7 @@ Las unidades entregan su inventario en el Excel que ya manejan; la limpieza se h
 6. Área donde está
 7. Estado: funcional, no funcional o en espera de baja
 8. Año de adquisición, si lo tienen
+9. Costo, si lo tienen (opcional; agregado el 13 dic 2026)
 
 **Proceso**
 
@@ -257,7 +258,7 @@ Lo que agrega la v1.0 para empezar el piloto:
 
 - **Catálogos desde Excel** (solo administrador, *Administración › Catálogos*): oficinas regionales (con cuántos centros de salud y hospitales supervisan), claves CNIS con tipo de bien, nivel tecnológico, clasificación y criticidad, y el catálogo de CLUES de referencia (nombre, categoría, tipo, municipio y, si se sabe, región). Acepta las hojas CAT_CNIS y CAT_UNIDADES del libro INV2026 tal cual. Cargar de nuevo agrega y actualiza; nunca borra, y un dato vacío no borra el que ya estaba. Cada carga queda en la bitácora. Al registrar una unidad cuya CLUES está en el catálogo, sus datos se llenan solos. El catálogo de CLUES solo lo ven Coordinación y el administrador.
 - **Criticidad por asignar:** ninguna fuente trae la criticidad. Una clave CNIS puede cargarse sin ella y sus equipos quedan "sin criticidad" (el tablero los cuenta). El archivo preparado trae una *criticidad sugerida* por reglas de nombre (40 claves en 1, 505 en 2, 95 en 3) para que el equipo la revise; la plataforma solo toma la columna que el equipo llene.
-- **Plantilla de Excel para las unidades** con los datos acordados, listas de estado y área, y hoja de datos de la unidad. Se descarga desde *Administración*. Las unidades pueden seguir mandando su propio Excel.
+- **Plantilla de Excel para las unidades** con los datos acordados y una columna opcional de costo (pedido de Daniel, 13 dic 2026; el procesamiento lo pasa al archivo de carga y la base lo guarda aparte, visible solo para Coordinación y administrador), listas de estado y área, y hoja de datos de la unidad. Se descarga desde *Administración*. Las unidades pueden seguir mandando su propio Excel.
 - **Procesamiento de la carga inicial** (`scripts/carga/procesar_carga.py`, fuera de la plataforma): reconoce las columnas de la plantilla, del formato INV2026 o de un Excel libre; normaliza estado, serie, año y área; asigna la clave CNIS si viene en el archivo, si el equipo ya la asignó antes (archivo de equivalencias) o si el parecido es alto; y deja una hoja de revisión con tres sugerencias y avisos (estado no reconocido, serie repetida, clave por asignar). Probado con archivos reales de precarga de hospitales.
 - **Tablero** (todas las personas usuarias, cada una con su alcance): equipos activos, funcionando, no funcionales, en espera de baja, críticos sin funcionar, sin clave CNIS y sin criticidad; tablas por región (con unidades registradas contra esperadas) y por nivel tecnológico; lista de equipo de criticidad 1 no funcional o en espera de baja, descargable. Sin costos.
 - **Guía de capacitación por nivel** y **lista de pasos para Supabase real** en `docs/v1/`.
