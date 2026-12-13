@@ -95,5 +95,6 @@ module.exports = () => ({
     { clues: 'SPIMB000042', nombre: 'Hospital Básico Comunitario Aquismón', tipo: null, categoria: 'hospital', nivel_atencion: null, municipio: null, oficina_id: null },
   ],
   nivelCnis: {}, cargas: [],
+  catCnis: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {},
   sig: 900,
 });
