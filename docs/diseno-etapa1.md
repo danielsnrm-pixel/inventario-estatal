@@ -144,7 +144,7 @@ Dos directorios que consultan y cargan la oficina regional, la Coordinación y e
 - Obligatorios: unidad y nombre en personal; nombre y servicio en proveedores. El correo se valida.
 - Nada se borra: una persona o proveedor que ya no está se marca como inactivo (propuesta de Claude). Las altas y cambios quedan en la bitácora.
 - Ambos directorios se filtran, se buscan y se descargan en Excel.
-- Pendiente: si los proveedores deben ligarse a contratos de mantenimiento o a claves CNIS. Hoy el servicio es texto libre.
+- El servicio del proveedor queda como texto libre (decisión del 13 dic 2026). Contratos y servicios que no son de equipo médico se ven en etapas futuras.
 
 ## Clasificación tecnológica y de criticidad
 
@@ -246,6 +246,8 @@ Pedido de Daniel (11 dic 2026): agregar a la plataforma una pestaña **Herramien
 - **Base de reportes de fallas de equipos de alta tecnología:** registro y seguimiento de fallas, tomando como base el sistema de reportes de falla (reportedefallaibm.com).
 
 Por definir: qué usuarios ven cada herramienta y si se integran a esta base de datos o se enlazan a las plataformas existentes.
+
+**Contratos y servicios no médicos (a futuro).** Más adelante la plataforma abarcará contratos y servicios que no son exclusivos de equipo médico; ahí se decidirá si los proveedores se ligan a contratos. Antes, la prioridad es asentar las bases: revisar problemas de implementación y capacitación, y qué partes resultan útiles y cuáles no.
 
 ## Restricciones y pendientes
 
