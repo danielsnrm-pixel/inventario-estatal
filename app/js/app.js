@@ -1,4 +1,6 @@
 import * as api from './api.js';
+import { VERSION } from './version.js';
+import { BUILD } from './config.js';
 import { $, avisar } from './ui.js';
 import { montarInventario } from './inventario.js';
 import { montarSolicitudes } from './solicitudes.js';
@@ -14,6 +16,10 @@ if (window.top !== window.self) {
   document.body.innerHTML = '<p style="padding:24px">Abra la app directamente en su propia pestaña.</p>';
   throw new Error('La app no se muestra dentro de otra página');
 }
+
+// Versión visible en el inicio de sesión y en el encabezado.
+const textoVersion = `v${VERSION}${BUILD ? ' · ' + BUILD : ''}`;
+document.querySelectorAll('[data-version]').forEach(e => { e.textContent = textoVersion; });
 
 // Cierre de sesión automático tras 30 minutos sin usar la app (protocolo de seguridad).
 export const INACTIVIDAD_MS = 30 * 60 * 1000;

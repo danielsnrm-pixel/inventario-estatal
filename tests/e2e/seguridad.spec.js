@@ -148,3 +148,15 @@ test('la app no se muestra dentro de otra página', async ({ page }) => {
   const marco = page.frameLocator('iframe');
   await expect(marco.locator('body')).toContainText('Abra la app directamente');
 });
+
+test('la versión de la plataforma se ve en el inicio de sesión y en el encabezado', async ({ page }) => {
+  const { version } = require('../../package.json');
+  await instalarMock(page);
+  await page.goto('/');
+  await expect(page.locator('#login [data-version]')).toHaveText(`v${version}`);
+  await entrar(page, 'unidad.a@test');
+  await expect(page.locator('header [data-version]')).toHaveText(`v${version}`);
+  // version.js y package.json deben decir lo mismo.
+  const js = require('fs').readFileSync(require('path').join(__dirname, '../../app/js/version.js'), 'utf8');
+  expect(js).toContain(`'${version}'`);
+});

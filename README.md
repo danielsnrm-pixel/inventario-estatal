@@ -89,6 +89,12 @@ npm run test:app                        # 22 pruebas de la app (incluye cierre p
 9. **Importar inventarios**: el administrador entra a *Administración › Importar inventario* con el archivo de carga
    (ver `docs/formato_carga.md`).
 
+## Versión
+
+La versión se cambia en un solo lugar, `app/js/version.js` (y la misma en `package.json`; una prueba revisa que
+coincidan). Se ve en el inicio de sesión y en el encabezado; en GitHub Pages se le agrega el código del cambio
+publicado (p. ej. `v0.9.0-beta · fb19728`). Antes de la 1.0 las versiones son `0.x-beta`.
+
 ## Reglas que la base garantiza
 
 - Unidad y oficina regional nunca ven costos; cada unidad ve solo su CLUES (y lo que tenga en préstamo).
