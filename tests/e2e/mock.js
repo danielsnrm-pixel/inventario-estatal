@@ -38,7 +38,7 @@ function estadoInicial() {
     personal: [{ id: 1, clues: 'SLTEST000001', nombre: 'Ana Pérez', puesto: 'Jefa de conservación', telefono: '444 100 0001', correo: 'ana@test.mx', activo: true },
       { id: 2, clues: 'SLTEST000003', nombre: 'Luis Gómez', puesto: 'Director', telefono: '481 100 0003', correo: 'luis@test.mx', activo: true }],
     proveedores: [{ id: 1, nombre: 'Biomédica del Centro', contacto: 'Carlos', telefono: '444 200 0000', correo: 'ventas@bio.mx', servicio: 'Mantenimiento de ventiladores', activo: true }],
-    solicitudes: [], prestamos: [], fallas: [], notasFalla: [], sig: 100,
+    solicitudes: [], prestamos: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {}, sig: 100,
   };
 }
 
@@ -122,6 +122,12 @@ async function instalarMock(page, estado) {
       if (a.accion === 'reiniciar_2fa') u.factor = null;
       return json(route, { ok: true });
     }
+    if (p.startsWith('/storage/v1/object/')) {
+      const ruta = p.replace(/^\/storage\/v1\/object\/(authenticated\/)?validacion\//, '');
+      if (req.method() === 'POST') { s.fotos[ruta] = true; return json(route, { Key: 'validacion/' + ruta }); }
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+      return route.fulfill({ status: s.fotos[ruta] ? 200 : 404, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: png });
+    }
     const tabla = p.replace('/rest/v1/', '');
     const prm = [...url.searchParams];
     const cuerpo = req.postData() ? req.postDataJSON() : null;
@@ -152,6 +158,11 @@ async function instalarMock(page, estado) {
           .map(r => ({ ...r, equipos: s.equipos.find(e => e.id === r.equipo_id) }));
       }
       else if (tabla === 'reportes_falla_notas') filas = s.notasFalla;
+      else if (tabla === 'visitas_validacion') filas = s.visitas.filter(v => central(yo) || (v.estado === 'cerrada' && unidadesVisibles(s, yo).some(u => u.clues === v.clues) && (yo.nivel !== 'unidad' || v.clues === yo.clues)))
+        .map(v => ({ ...v, visita_equipos: s.muestra.filter(m => m.visita_id === v.id) }));
+      else if (tabla === 'visita_equipos') filas = s.muestra.filter(m => s.visitas.some(v => v.id === m.visita_id && (central(yo) || v.estado === 'cerrada')))
+        .map(m => ({ ...m, equipos: s.equipos.find(e => e.id === m.equipo_id) }));
+      else if (tabla === 'visita_sobrantes') filas = s.sobrantes.filter(x => s.visitas.some(v => v.id === x.visita_id && (central(yo) || v.estado === 'cerrada')));
       else if (tabla === 'equipos_pendientes_cnis') filas = s.equipos.filter(e => !e.cnis_clave);
       else filas = [];
       filas = filtrar(filas, prm);
@@ -224,6 +235,45 @@ async function instalarMock(page, estado) {
         Object.assign(r, { estado: a.p_estado, proveedor: a.p_proveedor, resuelto_en: a.p_estado === 'resuelto' ? new Date().toISOString() : null });
         if (a.p_nota) s.notasFalla.push({ reporte_id: r.id, texto: a.p_nota, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() });
         return json(route, null);
+      }
+      if (fn === 'crear_visita') {
+        if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador planean visitas' }, 400);
+        const eqs = s.equipos.filter(e => e.clues === a.p_clues && e.estado_registro === 'activo');
+        const id = ++s.sig;
+        s.visitas.push({ id, folio: `VV-${String(s.visitas.length + 1).padStart(5, '0')}`, clues: a.p_clues, fecha: a.p_fecha, porcentaje: a.p_porcentaje,
+          estado: 'en_curso', creada_por_nombre: yo.nombre, creada_en: new Date().toISOString(), cerrada_en: null, observaciones: null });
+        // Determinista para la prueba: primero los de mayor peso.
+        const peso = (e) => (4 - (e.criticidad || 3)) * ({ alta: 3, mediana: 2 }[e.nivel_tecnologico] || 1);
+        eqs.sort((x, y) => peso(y) - peso(x)).slice(0, Math.ceil(eqs.length * a.p_porcentaje / 100)).forEach(e => s.muestra.push({
+          visita_id: id, equipo_id: e.id, estado_registrado: e.estado, area_registrada: e.area_id, resultado: 'pendiente', estado_encontrado: null, area_encontrada: null, foto: null, nota: null }));
+        return json(route, id);
+      }
+      if (fn === 'validar_equipo') {
+        const m = s.muestra.find(x => x.visita_id === a.p_visita_id && x.equipo_id === a.p_equipo_id);
+        const enc = a.p_resultado === 'encontrado';
+        Object.assign(m, { resultado: a.p_resultado, estado_encontrado: enc ? a.p_estado : null, area_encontrada: enc ? a.p_area_id : null, foto: enc ? a.p_foto : null, nota: a.p_nota });
+        return json(route, null);
+      }
+      if (fn === 'registrar_sobrante') {
+        s.sobrantes.push({ id: ++s.sig, visita_id: a.p_visita_id, nombre: a.p_nombre, marca: a.p_marca, modelo: a.p_modelo, serie: a.p_serie, area_id: a.p_area_id,
+          estado: a.p_estado, foto: a.p_foto, nota: a.p_nota, registrado_por_nombre: yo.nombre, folio_alta: null });
+        return json(route, s.sig);
+      }
+      if (fn === 'cerrar_visita') {
+        const v = s.visitas.find(x => x.id === a.p_visita_id);
+        s.muestra.filter(m => m.visita_id === v.id).forEach(m => {
+          if (m.resultado === 'pendiente') m.resultado = 'no_localizado';
+          if (m.resultado === 'encontrado') { const e = s.equipos.find(x => x.id === m.equipo_id); e.estado = m.estado_encontrado; if (m.area_encontrada) e.area_id = m.area_encontrada; }
+        });
+        Object.assign(v, { estado: 'cerrada', cerrada_en: new Date().toISOString(), observaciones: a.p_observaciones });
+        return json(route, null);
+      }
+      if (fn === 'alta_de_sobrante') {
+        const x = s.sobrantes.find(y => y.id === a.p_sobrante_id), v = s.visitas.find(y => y.id === x.visita_id);
+        const id = ++s.sig, folio = `EM-${String(id).padStart(6, '0')}`;
+        s.equipos.push({ id, folio, clues: v.clues, nombre_original: x.nombre, marca: x.marca, modelo: x.modelo, serie: x.serie, area_id: x.area_id, estado: x.estado, cnis_clave: null, estado_registro: 'activo' });
+        x.folio_alta = folio;
+        return json(route, folio);
       }
       if (fn === 'habilitar_altas') { s.unidades.find(u => u.clues === a.p_clues).puede_dar_altas = a.p_habilitar; return json(route, null); }
       if (fn === 'dar_alta_equipo') {

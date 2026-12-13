@@ -65,3 +65,65 @@ test('la unidad reporta una falla, la región la consulta y Coordinación la res
   // Por defecto solo se listan los pendientes.
   await expect(page.locator('#tabla-fallas')).toContainText('Sin reportes');
 });
+
+// PNG de 2×2 px para simular la foto tomada con el teléfono.
+const FOTO = { name: 'foto.png', mimeType: 'image/png',
+  buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP8z8DAwMDAxMDAwMDAAAANHQEDasKb6QAAAABJRU5ErkJggg==', 'base64') };
+
+test('Coordinación valida una muestra con foto y la unidad ve el resultado al cerrar', async ({ page }) => {
+  const s = await instalarMock(page);
+  await entrar(page, 'coord@test');
+  await page.getByRole('button', { name: 'Herramientas' }).click();
+  await page.getByRole('button', { name: 'Validación de inventarios' }).click();
+  await page.getByRole('button', { name: 'Nueva visita' }).click();
+  const d = page.locator('dialog');
+  await d.getByLabel('Unidad').selectOption('SLTEST000001');
+  await d.getByLabel('Porcentaje del inventario a validar').fill('60');
+  await d.getByRole('button', { name: 'Sortear muestra' }).click();
+  await expect(page.locator('#tabla-muestra tbody tr')).toHaveCount(2);
+
+  // El ventilador se encuentra en otra área y sin funcionar.
+  await page.locator('#tabla-muestra tr', { hasText: 'EM-000001' }).getByRole('button', { name: 'Encontrado' }).click();
+  await d.getByLabel('Estado en que se encontró').selectOption('no_funcional');
+  await d.getByLabel('Área donde se encontró').selectOption({ label: 'Urgencias' });
+  await d.getByRole('button', { name: 'Guardar' }).click();
+  // Sin foto el formulario no se envía.
+  await expect(d).toBeVisible();
+  await d.getByLabel('Foto').setInputFiles(FOTO);
+  await d.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.locator('#aviso')).toContainText('Equipo validado');
+  expect(Object.keys(s.fotos)[0]).toMatch(/^\d+\/1-\d+\.jpg$/);
+
+  await page.getByRole('button', { name: 'Registrar equipo no inventariado' }).click();
+  await d.getByLabel('Nombre del equipo').fill('Electrocardiógrafo');
+  await d.getByLabel('Foto').setInputFiles(FOTO);
+  await d.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.locator('#tabla-sobrantes')).toContainText('Electrocardiógrafo');
+
+  await page.getByRole('button', { name: 'Cerrar visita' }).click();
+  await expect(d).toContainText('Quedan 1 equipos pendientes');
+  await d.getByRole('button', { name: 'Cerrar visita' }).click();
+  await expect(page.locator('#aviso')).toContainText('Visita cerrada');
+  expect(s.equipos[0]).toMatchObject({ estado: 'no_funcional', area_id: 1 });
+  await page.locator('#tabla-sobrantes').getByRole('button', { name: 'Dar de alta' }).click();
+  await expect(page.locator('#tabla-sobrantes')).toContainText('Alta EM-');
+  await salir(page);
+
+  await entrar(page, 'unidad.a@test');
+  await page.getByRole('button', { name: 'Herramientas' }).click();
+  await page.getByRole('button', { name: 'Validación de inventarios' }).click();
+  await expect(page.getByRole('button', { name: 'Nueva visita' })).toHaveCount(0);
+  await page.locator('#tabla-visitas').getByRole('button', { name: 'Abrir' }).click();
+  await expect(page.locator('.resumen')).toContainText('50 %');
+  await page.locator('#tabla-muestra tr', { hasText: 'EM-000001' }).getByRole('button', { name: 'Ver foto' }).click();
+  await expect(d.locator('img.foto')).toBeVisible();
+});
+
+test('la unidad no ve una visita en curso', async ({ page }) => {
+  const s = await instalarMock(page);
+  s.visitas.push({ id: 900, folio: 'VV-00009', clues: 'SLTEST000001', fecha: '2026-12-13', porcentaje: 10, estado: 'en_curso', creada_por_nombre: 'Coordinación' });
+  await entrar(page, 'unidad.a@test');
+  await page.getByRole('button', { name: 'Herramientas' }).click();
+  await page.getByRole('button', { name: 'Validación de inventarios' }).click();
+  await expect(page.locator('#tabla-visitas')).toContainText('Sin visitas');
+});
