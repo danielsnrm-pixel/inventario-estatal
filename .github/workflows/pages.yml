@@ -34,20 +34,33 @@ jobs:
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "::error::Faltan las variables SUPABASE_URL y SUPABASE_ANON_KEY del repositorio"; exit 1
+          # Quita espacios, tabuladores, saltos de línea (también \r de Windows) y comillas que se peguen por error.
+          limpiar() { printf '%s' "$1" | tr -d " \t\r\n\"'"; }
+          URL_LIMPIA=$(limpiar "${SUPABASE_URL:-}")
+          URL_LIMPIA=${URL_LIMPIA%/}
+          LLAVE=$(limpiar "${SUPABASE_ANON_KEY:-}")
+          if [ -z "$URL_LIMPIA" ] || [ -z "$LLAVE" ]; then
+            echo "::error::Faltan las variables SUPABASE_URL y SUPABASE_ANON_KEY (Settings › Secrets and variables › Actions › Variables)"; exit 1
+          fi
+          if ! printf '%s' "$URL_LIMPIA" | grep -Eq '^https://[a-z0-9-]+\.supabase\.co$'; then
+            echo "::error::SUPABASE_URL no es válida. Debe ser exactamente https://<id-del-proyecto>.supabase.co, sin comillas, espacios ni nada después (se recibieron ${#SUPABASE_URL} caracteres)"; exit 1
+          fi
+          if ! printf '%s' "$LLAVE" | grep -Eq '^[A-Za-z0-9._-]+$'; then
+            echo "::error::SUPABASE_ANON_KEY tiene caracteres no válidos. Copie de nuevo la llave pública (anon o sb_publishable_...) sin comillas ni espacios"; exit 1
           fi
           # Bloquea por error una llave de servicio (si la llave es JWT, su rol debe ser anon).
-          case "$SUPABASE_ANON_KEY" in sb_secret_*) echo "::error::Esa es la llave de servicio, no la pública"; exit 1;; esac
-          rol=$(echo "$SUPABASE_ANON_KEY" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | grep -o '"role":"[a-z_]*"' || true)
+          case "$LLAVE" in sb_secret_*) echo "::error::Esa es la llave de servicio (sb_secret_...), no la pública"; exit 1;; esac
+          rol=$(echo "$LLAVE" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | grep -o '"role":"[a-z_]*"' || true)
           if [ -n "$rol" ] && [ "$rol" != '"role":"anon"' ]; then echo "::error::La llave no es la pública (anon)"; exit 1; fi
+          echo "Supabase: $URL_LIMPIA (llave de ${#LLAVE} caracteres)"
           cat > app/js/config.js <<CFG
           // Generado al publicar desde las variables del repositorio. No editar aquí.
-          export const SUPABASE_URL = '${SUPABASE_URL}';
-          export const SUPABASE_ANON_KEY = '${SUPABASE_ANON_KEY}';
+          export const SUPABASE_URL = '${URL_LIMPIA}';
+          export const SUPABASE_ANON_KEY = '${LLAVE}';
           export const BUILD = '${GITHUB_SHA::7}';
           CFG
           touch app/.nojekyll
+          node --input-type=module -e "import('./app/js/config.js').then(()=>console.log('config.js OK'))"
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
