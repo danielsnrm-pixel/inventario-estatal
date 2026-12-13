@@ -1,0 +1,118 @@
+# Guía de capacitación por nivel — Plataforma de Inventario Estatal de Equipo Médico v1.0
+
+IMSS-Bienestar San Luis Potosí · para el piloto
+
+Esta guía se usa en sesiones cortas, una por nivel. Cada sección dice qué ve el usuario, qué puede hacer y un
+ejercicio para practicar en la beta con datos de prueba. La versión que se está usando aparece abajo del inicio
+de sesión y junto al nombre de la plataforma (debe decir **v1.0.0**).
+
+## Para todos
+
+**Primer ingreso.** Llega un correo de invitación. El enlace abre la plataforma para definir la contraseña:
+al menos 12 caracteres con mayúsculas, minúsculas y números. Las oficinas regionales, Coordinación y el
+administrador además registran la **verificación en dos pasos**: se escanea el código con una app de autenticación
+del celular y, en cada ingreso, se escribe el código de 6 dígitos que muestra.
+
+**Olvidé mi contraseña.** En la pantalla de entrada, *¿Olvidó su contraseña?*: llega un enlace al correo.
+Si se cambió o perdió el celular de la verificación en dos pasos, pedir a Coordinación o al administrador que la reinicie.
+
+**Cierre automático.** Tras 30 minutos sin usar la plataforma la sesión se cierra sola. No compartir la cuenta ni
+dejarla abierta en equipos compartidos.
+
+**Pestañas comunes.**
+- *Inventario*: lista del equipo con filtros (unidad, área, estado, nivel tecnológico, criticidad, texto) y botón
+  *Descargar Excel* con lo filtrado.
+- *Tablero*: equipos activos, cuántos funcionan, no funcionales, en espera de baja, equipo crítico sin funcionar
+  (criticidad 1, soporte de vida), equipos sin clave CNIS y sin criticidad; tablas por región y por nivel tecnológico,
+  y la lista de equipo crítico que no funciona con su descarga a Excel. Cada nivel ve solo lo de su alcance.
+- *Solicitudes* y *Préstamos*: ver más abajo.
+
+**Estados del equipo.** *Funcional* (trabaja, aunque tenga detalles), *No funcional* (no se puede usar),
+*En espera de baja* (propuesto o en trámite de baja).
+
+**Criticidad.** 1 soporte de vida, 2 diagnóstico o tratamiento, 3 apoyo. **Nivel tecnológico**: alta, mediana,
+baja o mediana/baja (claves del contrato de mediana y baja que aún no se separan). Ambos vienen de la clave CNIS;
+los asigna el equipo estatal.
+
+## Unidad médica
+
+**Ve:** solo el inventario de su unidad (sin costos), su tablero, sus solicitudes y préstamos.
+
+**Puede:**
+- Cambiar el **área** y el **estado** de sus equipos directamente en la tabla de *Inventario* (queda registrado quién y cuándo).
+- **Solicitar cambio** de serie, marca, modelo, número de inventario o año: se escribe el valor correcto y el motivo;
+  Coordinación lo autoriza o lo rechaza. Mientras tanto el dato no cambia.
+- **Prestar** un equipo a otra unidad y registrar la **devolución**. El equipo prestado aparece también en la unidad que lo recibe.
+- **Dar de alta** equipo solo si Coordinación le habilitó el permiso; el equipo nuevo queda pendiente de clave CNIS.
+- Descargar su inventario en Excel.
+
+**No puede:** borrar equipos, ver costos ni ver otras unidades.
+
+**Ejercicio (15 min):** filtrar por *No funcional*; cambiar un equipo a *Funcional*; solicitar corregir una serie;
+prestar un equipo y registrar la devolución; descargar el Excel.
+
+**Carga inicial:** la unidad llena la **plantilla de Excel** (nombre del equipo como lo llaman, marca, modelo, serie,
+número de inventario, área, estado y año) o manda su propio archivo de activo fijo a su oficina regional. No necesita
+la clave CNIS.
+
+## Oficina regional
+
+**Ve:** el inventario, tablero, usuarios (solo consulta) y directorios de **las unidades de su región**; sin costos.
+
+**Puede:**
+- *Unidades*: avance de registro de su región (unidades registradas contra las que supervisa) y lista de sus unidades.
+- *Directorios*: dar de alta y actualizar el **personal de sus unidades** (puesto, teléfono, correo) y los
+  **proveedores** (servicio en texto libre). No se borra: se marca como inactivo.
+- *Tablero*: seguimiento del equipo crítico que no funciona en su región.
+
+**No puede:** autorizar solicitudes, crear usuarios ni registrar unidades.
+
+**Ejercicio (20 min):** revisar el tablero de la región y descargar la lista de críticos; ubicar una unidad en
+*Unidades*; agregar un contacto de personal y un proveedor; revisar que solo aparecen sus unidades.
+
+**Papel en el piloto:** repartir la plantilla, recibir los archivos de sus unidades y enviarlos a Coordinación;
+dar seguimiento al equipo crítico no funcional.
+
+## Coordinación Estatal
+
+**Ve:** todo el estado, incluidos **costos**.
+
+**Puede:**
+- *Solicitudes*: **autorizar o rechazar** los cambios que piden las unidades (al autorizar, el dato se cambia solo).
+- *Administración*: dar o retirar el **permiso de altas** por unidad; ver los **equipos pendientes de clave CNIS**;
+  **invitar, desactivar o reactivar usuarios** de cualquier nivel salvo administrador, y **reiniciar la verificación en dos pasos**.
+- *Inventario*: dar de **baja** un equipo con motivo y revertir una baja.
+- *Unidades*: capturar cuántos centros de salud y hospitales supervisa cada región.
+- *Tablero estatal*: totales por región y estado, y equipo crítico sin funcionar.
+
+**Ejercicio (30 min):** autorizar una solicitud y rechazar otra con comentario; habilitar altas a una unidad;
+invitar a un usuario de unidad; revisar el tablero estatal y la lista de pendientes de clave CNIS.
+
+## Administrador (Daniel)
+
+Todo lo de Coordinación, más:
+- *Administración › Catálogos*: cargar desde Excel **oficinas regionales**, **claves CNIS con su clasificación**
+  y el **catálogo de CLUES**. Se agregan y actualizan registros; no se borra nada.
+- *Administración › Importar inventario de una unidad*: registrar la unidad con su región (si la CLUES está en el
+  catálogo, sus datos se llenan solos) y cargar su archivo de inventario procesado.
+- Dar de alta usuarios **administradores**.
+- **Bitácora**: solo el administrador la consulta (por ahora en el panel de Supabase, tabla `bitacora`):
+  quién, cuándo, qué dato cambió, valor anterior y nuevo, incluidas bajas y cargas.
+
+**Procesamiento de la carga inicial:** ver `pasos-supabase-real.md`, paso 10.
+
+## Plan sugerido para el piloto
+
+1. **Semana 1:** sesión con Coordinación y administrador; cargar catálogos; registrar 1 oficina regional y 3 a 5 unidades
+   (al menos un hospital y un centro de salud).
+2. **Semana 2:** sesión con la oficina regional y las unidades del piloto; recibir sus Excel, procesarlos e importarlos.
+3. **Semanas 3 y 4:** uso diario: cambios de estado, solicitudes, préstamos, tablero.
+4. **Cierre:** reunión de 30 minutos con cada nivel. Preguntas guía:
+   - ¿Qué dato le costó más capturar o encontrar?
+   - ¿Qué pantalla no usó y por qué?
+   - ¿Qué necesita ver en el tablero que no está?
+   - ¿Hubo cambios que tuvo que pedir por fuera de la plataforma?
+
+**Qué medir en el piloto:** tiempo de llenado de la plantilla por unidad; porcentaje de renglones que el
+procesamiento marcó para revisar; solicitudes de cambio y días en resolverse; usuarios que necesitaron reinicio de
+contraseña o de verificación en dos pasos.

@@ -31,6 +31,8 @@ function estadoInicial() {
     personal: [{ id: 1, clues: 'SLTEST000001', nombre: 'Ana Pérez', puesto: 'Jefa de conservación', telefono: '444 100 0001', correo: 'ana@test.mx', activo: true },
       { id: 2, clues: 'SLTEST000003', nombre: 'Luis Gómez', puesto: 'Director', telefono: '481 100 0003', correo: 'luis@test.mx', activo: true }],
     proveedores: [{ id: 1, nombre: 'Biomédica del Centro', contacto: 'Carlos', telefono: '444 200 0000', correo: 'ventas@bio.mx', servicio: 'Mantenimiento de ventiladores', activo: true }],
+    catClues: [{ clues: 'SPIMB000042', nombre: 'Hospital Básico Comunitario Aquismón', tipo: 'Hospital comunitario', categoria: 'hospital', nivel_atencion: 'Segundo nivel', municipio: 'Aquismón', oficina_id: 2 }],
+    nivelCnis: {}, cargas: [],
     solicitudes: [], prestamos: [], sig: 100,
   };
 }
@@ -120,7 +122,7 @@ async function instalarMock(page, estado) {
     const cuerpo = req.postData() ? req.postDataJSON() : null;
     const enEquipo = (e) => ({ ...e, unidades: { nombre: s.unidades.find(u => u.clues === e.clues)?.nombre }, cat_cnis: e.cnis_clave ? { nombre: s.cnis[e.cnis_clave] } : null, areas: e.area_id ? { nombre: s.areas.find(a => a.id === e.area_id)?.nombre } : null });
 
-    if (req.method() === 'GET') {
+    if (['GET', 'HEAD'].includes(req.method())) {
       let filas;
       if (tabla === 'perfiles') {
         const todos = Object.entries(s.usuarios).map(([correo, u]) => ({ user_id: u.id, correo, ...u }));
@@ -138,6 +140,25 @@ async function instalarMock(page, estado) {
       else if (tabla === 'equipo_costos') filas = central(yo) ? Object.entries(s.costos).map(([id, costo]) => ({ equipo_id: Number(id), costo })) : [];
       else if (tabla === 'solicitudes_cambio') filas = s.solicitudes.filter(x => central(yo) || x.clues === yo.clues).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
       else if (tabla === 'prestamos') filas = s.prestamos.filter(x => central(yo) || [x.clues_origen, x.clues_destino].includes(yo.clues)).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
+      else if (tabla === 'cat_clues') filas = central(yo) ? s.catClues : [];
+      else if (tabla === 'cat_cnis') filas = Object.keys(s.cnis).map(clave => ({ clave }));
+      else if (tabla === 'tablero_totales' || tabla === 'tablero_criticos') {
+        const act = visibles(s, yo).filter(e => e.estado_registro === 'activo' && s.unidades.some(u => u.clues === e.clues));
+        const of = (e) => s.unidades.find(u => u.clues === e.clues).oficina_id;
+        if (tabla === 'tablero_criticos') filas = act.filter(e => e.criticidad === 1 && e.estado !== 'funcional').map(e => ({ ...e,
+          unidad: s.unidades.find(u => u.clues === e.clues).nombre, oficina: s.oficinas.find(o => o.id === of(e)).nombre,
+          nombre_cnis: s.cnis[e.cnis_clave] || null, area: s.areas.find(a => a.id === e.area_id)?.nombre || null }));
+        else {
+          const g = {};
+          for (const e of act) {
+            const k = [of(e), e.estado, e.nivel_tecnologico ?? null, e.criticidad ?? null, !e.cnis_clave].join('|');
+            g[k] = g[k] || { oficina_id: of(e), oficina: s.oficinas.find(o => o.id === of(e)).nombre, estado: e.estado,
+              nivel_tecnologico: e.nivel_tecnologico ?? null, criticidad: e.criticidad ?? null, sin_cnis: !e.cnis_clave, equipos: 0 };
+            g[k].equipos++;
+          }
+          filas = Object.values(g);
+        }
+      }
       else if (tabla === 'equipos_pendientes_cnis') filas = s.equipos.filter(e => !e.cnis_clave);
       else filas = [];
       filas = filtrar(filas, prm);
@@ -181,6 +202,31 @@ async function instalarMock(page, estado) {
         if (ant) Object.assign(ant, datos); else s.unidades.push({ ...datos, puede_dar_altas: false });
         return { clues, nueva: !ant, oficina_anterior: ant && ant.oficina_id !== p.oficina_id ? ant.oficina_id : null };
       };
+      if (fn.startsWith('cargar_catalogo_')) {
+        if (yo.nivel !== 'admin') return json(route, { message: 'Solo el administrador carga catálogos' }, 400);
+        const tipo = fn.slice(16); s.cargas.push({ tipo, filas: a.p_filas });
+        const rechazos = []; let nuevas = 0, actualizadas = 0;
+        a.p_filas.forEach((f, i) => {
+          if (tipo === 'cnis') {
+            if (!/^\d{3}\.\d{3}\.\d{4}/.test(f.clave || '')) return rechazos.push({ fila: i + 1, motivo: 'Clave CNIS inválida' });
+            if (s.cnis[f.clave]) actualizadas++; else nuevas++;
+            s.cnis[f.clave] = f.nombre; s.nivelCnis[f.clave] = { nivel: f.nivel, criticidad: f.criticidad };
+          } else if (tipo === 'regiones') {
+            const o = s.oficinas.find(x => x.nombre.toLowerCase() === f.nombre.toLowerCase());
+            const datos = { centros_salud_esperados: f.centros_salud ? Number(f.centros_salud) : null, hospitales_esperados: f.hospitales ? Number(f.hospitales) : null };
+            if (o) { Object.assign(o, datos); actualizadas++; } else { s.oficinas.push({ id: ++s.sig, nombre: f.nombre, ...datos }); nuevas++; }
+          } else {
+            if (!/^[A-Z0-9]{6,15}$/.test(f.clues || '')) return rechazos.push({ fila: i + 1, motivo: 'CLUES inválida' });
+            const reg = f.region ? s.oficinas.find(o => o.nombre.toLowerCase() === f.region.toLowerCase()) : null;
+            if (f.region && !reg) return rechazos.push({ fila: i + 1, motivo: 'Oficina regional no registrada' });
+            const c = s.catClues.find(x => x.clues === f.clues);
+            const datos = { clues: f.clues, nombre: f.nombre, tipo: f.tipo || null, categoria: /hosp/i.test(f.categoria || '') ? 'hospital' : f.categoria ? 'centro_salud' : null,
+              nivel_atencion: f.nivel_atencion || null, municipio: f.municipio || null, oficina_id: reg ? reg.id : null };
+            if (c) { Object.assign(c, datos); actualizadas++; } else { s.catClues.push(datos); nuevas++; }
+          }
+        });
+        return json(route, { nuevas, actualizadas, rechazos });
+      }
       if (fn === 'directorio_unidades') return json(route, s.unidades.map(u => ({ clues: u.clues, nombre: u.nombre })));
       if (fn === 'registrar_unidad') return json(route, registrar(a.p_unidad));
       if (fn === 'solicitar_cambio') {

@@ -1,4 +1,4 @@
-# Plataforma de Inventario Estatal de Equipo Médico — SLP (etapa 1)
+# Plataforma de Inventario Estatal de Equipo Médico — SLP (v1.0)
 
 Base de datos estatal del equipo médico de IMSS-Bienestar San Luis Potosí, con permisos por jerarquía
 (unidad, oficina regional, Coordinación, administrador), bitácora inmutable, solicitudes de cambio,
@@ -17,11 +17,16 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0010 endurecimiento (permisos explícitos, bitácora completa)
                        0011 unidades por región · 0012 directorios y bitácora solo admin · 0013 usuarios y 2FA
                        0014 revisión de seguridad (datos de auditoría inmutables) · 0015 2FA para regionales
+                       0016 catálogos desde Excel (CNIS, CLUES, regiones) y tablero
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
 app/                   index.html, css, js (api.js es lo único que habla con Supabase), vendor
+app/plantillas/        plantilla de Excel para las unidades (se descarga desde la app)
+scripts/carga/         plantilla_unidad.py · procesar_carga.py (Excel de las unidades → archivo de carga)
+                       catalogos_desde_inv2026.py (archivos de catálogo a partir del libro INV2026)
 tests/e2e/             pruebas de la app (Playwright, con un backend simulado)
+docs/v1/               guía de capacitación por nivel y pasos para poner la plataforma en Supabase real
 ```
 
 ## Pruebas
@@ -30,8 +35,9 @@ Requisitos: PostgreSQL 16 con pgTAP (`apt install postgresql-16-pgtap`) y Node 2
 
 ```bash
 npm install
-PGPASSWORD=postgres npm run test:db      # 184 pruebas de permisos, 2FA, usuarios, bitácora, solicitudes, préstamos, importación
-npm run test:app                        # 22 pruebas de la app (incluye cierre por inactividad y CSP) (backend simulado)
+PGPASSWORD=postgres npm run test:db      # 215 pruebas: permisos, 2FA, usuarios, bitácora, solicitudes, préstamos, importación, catálogos, tablero
+npm run test:app                        # 28 pruebas de la app con backend simulado (incluye tablero, catálogos, cierre por inactividad y CSP)
+python3 -m unittest discover -s scripts/carga   # procesamiento de la carga inicial
 ```
 
 ## Publicar (lo hace Daniel con su cuenta)
@@ -44,10 +50,11 @@ npm run test:app                        # 22 pruebas de la app (incluye cierre p
    npx supabase link --project-ref <ID_DEL_PROYECTO>
    npx supabase db push          # aplica supabase/migrations; NO sube seed.sql
    ```
-3. **Cargar catálogos** (oficinas regionales, CAT_CNIS, costos de referencia, áreas estándar).
-   Claude puede preparar el SQL a partir de CAT_CNIS del formato INV2026; se pega en *SQL Editor*.
+3. **Cargar catálogos** desde la app, con el primer administrador ya creado (paso 6): *Administración › Catálogos*.
+   Orden: oficinas regionales → claves CNIS → CLUES. Los archivos se preparan con
+   `scripts/carga/catalogos_desde_inv2026.py` a partir del libro INV2026 (ver `docs/v1/pasos-supabase-real.md`).
    Las unidades no se cargan aquí: cada una se registra con su región en *Administración › Importar inventario
-   de una unidad* (con o sin archivo). El usuario de una unidad se crea después de registrar su unidad.
+   de una unidad* (con o sin archivo); si su CLUES está en el catálogo, sus datos se llenan solos.
 4. **Seguridad de acceso** (en el panel de Supabase):
    - *Authentication › Sign In / Providers*: desactivar **"Allow new users to sign up"** (nadie se registra solo).
    - *Authentication › Sign In / Providers › Email*: contraseña mínima de **12** caracteres con dígitos, minúsculas y mayúsculas, y activar
@@ -86,14 +93,16 @@ npm run test:app                        # 22 pruebas de la app (incluye cierre p
      contraseñas: úsese como beta con usuarios de prueba.
 8. **Migrar a GoDaddy** cuando se autorice: ver `deploy/godaddy/LEEME.md` (subir `app/` + `.htaccess`, cambiar
    direcciones en Supabase y `APP_URL`). La base de datos no se mueve.
-9. **Importar inventarios**: el administrador entra a *Administración › Importar inventario* con el archivo de carga
-   (ver `docs/formato_carga.md`).
+9. **Importar inventarios**: las unidades llenan la plantilla (se descarga en *Administración*) o mandan su propio
+   Excel; `scripts/carga/procesar_carga.py` los convierte al formato de carga y marca lo que hay que revisar.
+   El administrador los importa en *Administración › Importar inventario* (ver `docs/formato_carga.md`).
 
 ## Versión
 
 La versión se cambia en un solo lugar, `app/js/version.js` (y la misma en `package.json`; una prueba revisa que
 coincidan). Se ve en el inicio de sesión y en el encabezado; en GitHub Pages se le agrega el código del cambio
-publicado (p. ej. `v0.9.0-beta · fb19728`). Antes de la 1.0 las versiones son `0.x-beta`.
+publicado (p. ej. `v1.0.0 · fb19728`). Antes de la 1.0 las versiones fueron `0.x-beta`. Desde la 1.0: arreglos = `1.0.x`,
+funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a recapacitar o migrar datos = `2.0.0`.
 
 ## Reglas que la base garantiza
 

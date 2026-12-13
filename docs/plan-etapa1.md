@@ -302,6 +302,21 @@ plataforma-inventario/
 - [x] Pruebas: 2 Playwright nuevas (aviso sin configuración, no se abre en marco), las 22 anteriores siguen pasando; guion del flujo probado con llave pública, JWT de servicio y `sb_secret_`.
 - [ ] Pendiente de Daniel: crear el repositorio en GitHub, las dos variables y activar Pages con GitHub Actions.
 
+### Task 15: Versión 1.0 — catálogos, plantilla, carga inicial y tablero (13 dic 2026)
+
+**Files:**
+- Create: `supabase/migrations/0016_catalogos_y_tablero.sql`, `supabase/tests/16_catalogos_tablero.test.sql`, `app/js/catalogos.js`, `app/js/tablero.js`, `app/plantillas/plantilla_inventario_unidad.xlsx`, `scripts/carga/plantilla_unidad.py`, `scripts/carga/procesar_carga.py`, `scripts/carga/catalogos_desde_inv2026.py`, `scripts/carga/test_procesar_carga.py`, `tests/e2e/v1.spec.js`, `docs/v1/guia-capacitacion.md`, `docs/v1/pasos-supabase-real.md`
+- Modify: `app/index.html` (pestaña Tablero), `app/js/app.js`, `app/js/admin.js`, `app/js/api.js`, `app/js/ui.js`, `app/css/app.css`, `app/js/version.js` y `package.json` (1.0.0), `tests/e2e/mock.js`, `README.md`
+
+**Interfaces:**
+- `nivel_tec` agrega `mediana_baja`; `cat_cnis.nivel_tecnologico` y `criticidad` pueden quedar vacíos; `cat_cnis.clasificacion`.
+- Tabla `cat_clues` (solo central la lee). RPC de administrador `cargar_catalogo_cnis|regiones|clues(p_filas jsonb)` → `{nuevas, actualizadas, rechazos[{fila, motivo}]}`; agregan y actualizan, no borran; un vacío no borra lo asignado.
+- Vistas `tablero_totales` (región, estado, nivel, criticidad, sin CNIS → equipos) y `tablero_criticos` (criticidad 1 no funcional o en espera de baja), ambas `security_invoker`.
+
+- [x] 31 pruebas pgTAP nuevas (215 en total); 3 Playwright nuevas (28 en total); 3 pruebas de Python del procesamiento.
+- [x] Catálogos reales del libro INV2026 cargados en la base local: 640 claves CNIS y 312 CLUES sin rechazos.
+- [ ] Pendiente de Daniel: pasos de `docs/v1/pasos-supabase-real.md`; revisar la criticidad sugerida.
+
 ### Task 10: Despliegue
 
 **Files:**

@@ -91,5 +91,9 @@ module.exports = () => ({
     { id: 601, equipo_id: 4, clues_origen: R, clues_destino: 'SPDEMO000004', motivo: 'Apoyo por contingencia en traslado', prestado_en: '2026-12-08', devuelto_en: null },
     { id: 602, equipo_id: 16, clues_origen: 'SPDEMO000002', clues_destino: R, motivo: 'Ventilador en mantenimiento correctivo', prestado_en: '2026-12-09', devuelto_en: null },
   ],
+  catClues: [
+    { clues: 'SPIMB000042', nombre: 'Hospital Básico Comunitario Aquismón', tipo: null, categoria: 'hospital', nivel_atencion: null, municipio: null, oficina_id: null },
+  ],
+  nivelCnis: {}, cargas: [],
   sig: 900,
 });

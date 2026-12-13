@@ -105,11 +105,15 @@ test('capturas', async ({ page }) => {
   await foto(page, '16_region_sus_unidades.png');
   await page.getByRole('button', { name: 'Directorios' }).click(); await page.waitForTimeout(300);
   await foto(page, '18_region_directorios.png');
+  await page.getByRole('button', { name: 'Tablero' }).click(); await page.locator('#cifras .cifra').first().waitFor(); await page.waitForTimeout(300);
+  await foto(page, '23_region_tablero.png');
   await page.getByRole('button', { name: 'Salir' }).click(); await page.locator('#form-login').waitFor();
 
   await entrar(page, 'coordinacion@demo');
   await page.getByRole('button', { name: 'Unidades' }).click(); await page.waitForTimeout(300);
   await foto(page, '17_coordinacion_todas_las_unidades.png');
+  await page.getByRole('button', { name: 'Tablero' }).click(); await page.locator('#cifras .cifra').first().waitFor(); await page.waitForTimeout(300);
+  await foto(page, '22_tablero_estatal.png');
   await page.getByRole('button', { name: 'Salir' }).click(); await page.locator('#form-login').waitFor();
 
   // Seguridad: activar 2FA (cuenta nueva de Coordinación) y gestión de usuarios.
@@ -129,4 +133,17 @@ test('capturas', async ({ page }) => {
   await dlg.getByLabel('Correo').fill('biomedica.hgr@demo.mx');
   await dlg.locator('select[name="clues"]').selectOption({ label: 'Hospital General Rioverde' });
   await foto(page, '21_admin_invitar_usuario.png');
+  await dlg.getByRole('button', { name: 'Cancelar' }).click();
+
+  // Catálogos: carga de las claves CNIS desde la hoja CAT_CNIS del libro INV2026.
+  const cat = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(cat, XLSX.utils.aoa_to_sheet([['NOMBRE CNIS', 'CLAVE CNIS', 'TIPO DE BIEN', 'NIVEL', 'CLASIFICACIÓN'],
+    ['NO APLICA / NO ESTÁ EN CNIS', null, null, null, null],
+    ['ACELERADOR LINEAL DE ALTA ENERGIA', '531.005.0017', null, 'ALTA', 'EQUIPO DE RADIOTERAPIA'],
+    ['MONITOR DE SIGNOS VITALES INTERMEDIO', '531.619.0403', 'EQUIPO MÉDICO', 'MYB', 'EQUIPO ELECTROMÉDICO']]), 'CAT_CNIS');
+  const fc = path.join(os.tmpdir(), 'INV2026_catalogos.xlsx'); XLSX.writeFile(cat, fc);
+  await page.getByLabel('Archivo de Claves CNIS y su clasificación').setInputFiles(fc);
+  await page.locator('#resultado-catalogo').getByText('nuevo').waitFor();
+  await page.locator('#seccion-catalogos').scrollIntoViewIfNeeded();
+  await foto(page, '24_admin_catalogos.png');
 });

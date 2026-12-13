@@ -3,6 +3,7 @@ import { VERSION } from './version.js';
 import { BUILD } from './config.js';
 import { $, avisar } from './ui.js';
 import { montarInventario } from './inventario.js';
+import { montarTablero } from './tablero.js';
 import { montarSolicitudes } from './solicitudes.js';
 import { montarPrestamos } from './prestamos.js';
 import { montarAdmin } from './admin.js';
@@ -72,6 +73,7 @@ async function iniciar() {
   document.querySelectorAll('[data-solo="region"]').forEach(b => { b.hidden = perfil.nivel === 'unidad'; });
   const vistas = {
     inventario: () => montarInventario($('#vista-inventario'), ctx),
+    tablero: () => montarTablero($('#vista-tablero'), ctx),
     solicitudes: () => montarSolicitudes($('#vista-solicitudes'), ctx),
     prestamos: () => montarPrestamos($('#vista-prestamos'), ctx),
     unidades: () => montarUnidades($('#vista-unidades'), ctx),

@@ -178,3 +178,23 @@ export async function gestionarUsuario(cuerpo) {
   }
   return data;
 }
+
+// ---- Catálogos (carga solo el administrador) y tablero estatal ----
+export const cargarCatalogo = (tipo, filas) => rpc(`cargar_catalogo_${tipo}`, { p_filas: filas });
+export const catClues = async () =>
+  ok(await sb.from('cat_clues').select('clues,nombre,tipo,categoria,nivel_atencion,municipio,oficina_id').order('nombre'));
+export const totalCnis = async () => {
+  const r = await sb.from('cat_cnis').select('clave', { count: 'exact', head: true });
+  if (r.error) throw new Error(r.error.message);
+  return r.count;
+};
+// Totales agrupados por región, estado, nivel y criticidad (la base filtra por el alcance del usuario).
+export async function tableroTotales() {
+  const filas = [];
+  for (let i = 0; ; i += PAGINA) {
+    const pag = ok(await sb.from('tablero_totales').select('*').range(i, i + PAGINA - 1));
+    filas.push(...pag);
+    if (pag.length < PAGINA) return filas;
+  }
+}
+export const tableroCriticos = async () => ok(await sb.from('tablero_criticos').select('*').order('oficina').order('unidad').order('folio'));

@@ -1,6 +1,7 @@
 import * as api from './api.js';
 import { $, esc, opciones, intentar, avisar } from './ui.js';
 import { montarUsuarios } from './usuarios.js';
+import { montarCatalogos } from './catalogos.js';
 
 const NIVELES_ATENCION = { 'Primer nivel': 'Primer nivel', 'Segundo nivel': 'Segundo nivel', 'Tercer nivel': 'Tercer nivel' };
 const COLUMNAS_CARGA = ['clues', 'area', 'area_original', 'nombre_original', 'cnis_clave', 'marca', 'modelo', 'serie',
@@ -14,12 +15,15 @@ export async function montarAdmin(raiz, ctx) {
     <div class="filtros"><label>Buscar unidad <input id="buscar-unidad" type="search"></label></div>
     <div style="max-height:280px;overflow:auto"><table id="tabla-altas"></table></div>
     <h2>Equipos pendientes de clave CNIS</h2><table id="tabla-pend"></table>
-    ${ctx.admin ? `<h2>Importar inventario de una unidad</h2>
+    ${ctx.admin ? `<div id="seccion-catalogos"></div>
+      <h2>Importar inventario de una unidad</h2>
       <p class="sutil">Capture los datos de la unidad y la región a la que pertenece; la unidad queda en la lista de esa región.
-        Si la CLUES ya existe se actualizan sus datos. El archivo es opcional: sin archivo solo se registra la unidad.</p>
+        Si la CLUES ya existe se actualizan sus datos. El archivo es opcional: sin archivo solo se registra la unidad.
+        Si la CLUES está en el catálogo, sus datos se llenan solos.
+        <a href="plantillas/plantilla_inventario_unidad.xlsx" download>Plantilla de Excel para las unidades</a></p>
       <form id="form-imp" class="rejilla">
         <label>CLUES <input name="clues" required autocomplete="off" list="lista-clues"></label>
-        <datalist id="lista-clues">${ctx.unidades.map(u => `<option value="${esc(u.clues)}">${esc(u.nombre)}</option>`).join('')}</datalist>
+        <datalist id="lista-clues"></datalist>
         <label>Nombre de la unidad <input name="nombre" required></label>
         <label>Centro de salud u hospital <select name="categoria" required>${opciones({ centro_salud: 'Centro de salud', hospital: 'Hospital' }, '', 'Elegir…')}</select></label>
         <label>Tipo (opcional) <input name="tipo" list="lista-tipos" placeholder="Hospital General, Centro de Salud rural…"></label>
@@ -58,6 +62,22 @@ export async function montarAdmin(raiz, ctx) {
 
   const form = $('#form-imp', raiz);
   if (!form) return;
+  // Catálogo de CLUES de referencia: sugiere y llena los datos de unidades aún no registradas.
+  let catalogo = [];
+  const pintarListaClues = () => {
+    const vistas = new Set(ctx.unidades.map(u => u.clues));
+    $('#lista-clues', raiz).innerHTML = [...ctx.unidades, ...catalogo.filter(c => !vistas.has(c.clues))]
+      .map(u => `<option value="${esc(u.clues)}">${esc(u.nombre)}</option>`).join('');
+  };
+  const cargarCatClues = async () => { try { catalogo = await api.catClues(); } catch { catalogo = []; } pintarListaClues(); };
+  await montarCatalogos($('#seccion-catalogos', raiz), async (tipo) => {
+    if (tipo === 'regiones') {
+      Object.assign(ctx, await api.catalogos());
+      form.oficina_id.innerHTML = opciones(Object.fromEntries(ctx.oficinas.map(o => [o.id, o.nombre])), '', 'Elegir…');
+    }
+    if (tipo === 'clues') await cargarCatClues();
+  });
+  await cargarCatClues();
   const region = (id) => ctx.oficinas.find(o => o.id === Number(id))?.nombre;
   const existente = () => ctx.unidades.find(u => u.clues === form.clues.value.replace(/\s/g, '').toUpperCase());
   const actualizarNota = () => {
@@ -70,10 +90,14 @@ export async function montarAdmin(raiz, ctx) {
   };
   form.clues.onchange = () => {
     const u = existente();
+    const c = !u && catalogo.find(x => x.clues === form.clues.value.replace(/\s/g, '').toUpperCase());
     if (u) {
       form.nombre.value = u.nombre; form.categoria.value = u.es_hospital ? 'hospital' : 'centro_salud';
       form.tipo.value = u.tipo || ''; form.nivel_atencion.value = u.nivel_atencion || '';
       form.municipio.value = u.municipio || ''; form.oficina_id.value = u.oficina_id;
+    } else if (c) {
+      form.nombre.value = c.nombre; form.categoria.value = c.categoria || ''; form.tipo.value = c.tipo || '';
+      form.nivel_atencion.value = c.nivel_atencion || ''; form.municipio.value = c.municipio || ''; form.oficina_id.value = c.oficina_id || '';
     }
     actualizarNota();
   };
@@ -105,6 +129,7 @@ export async function montarAdmin(raiz, ctx) {
       (imp.rechazos.length ? '<ul>' + imp.rechazos.map(x => `<li>Renglón ${renglones[x.fila - 1]}: ${esc(x.motivo)}</li>`).join('') + '</ul>' : '');
     $('#resultado-imp', raiz).innerHTML = html;
     Object.assign(ctx, await api.catalogos());
+    pintarListaClues();
     form.reset(); $('#nota-unidad', raiz).textContent = '';
   };
 }
