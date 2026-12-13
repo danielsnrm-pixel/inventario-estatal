@@ -88,8 +88,8 @@ export async function montarValidacion(raiz, ctx) {
         <td>${cambio(x.area_registrada, x.area_encontrada, areas)}</td><td>${cambio(x.estado_registrado, x.estado_encontrado, ESTADOS)}</td>
         <td><span class="etiqueta estado-${x.resultado === 'encontrado' ? 'resuelto' : x.resultado === 'no_localizado' ? 'abierto' : 'pendiente'}">${RESULTADOS[x.resultado]}</span></td>
         <td class="motivo">${esc(x.nota)}</td>
-        <td class="acciones">${x.foto ? `<button data-foto="${esc(x.foto)}" class="secundario">Ver foto</button>` : ''}
-          ${abierta ? '<button data-accion="encontrado">Encontrado</button><button data-accion="no_localizado" class="secundario">No localizado</button>' : ''}</td></tr>`).join('')}
+        <td><div class="acciones">${x.foto ? `<button data-foto="${esc(x.foto)}" class="secundario">Ver foto</button>` : ''}
+          ${abierta ? '<button data-accion="encontrado">Encontrado</button><button data-accion="no_localizado" class="secundario">No localizado</button>' : ''}</div></td></tr>`).join('')}
       </tbody></table></div>
       <h3>Equipos que no estaban en el inventario</h3>
       ${abierta ? '<div class="filtros"><button type="button" id="v-sobrante" class="secundario">Registrar equipo no inventariado</button></div>' : ''}
@@ -97,8 +97,8 @@ export async function montarValidacion(raiz, ctx) {
         '<thead><tr><th>Equipo</th><th>Área</th><th>Estado</th><th>Registró</th><th></th></tr></thead><tbody>' + sobrantes.map(s => `<tr data-id="${s.id}">
         <td class="equipo">${esc(s.nombre)}<br><span class="sutil">${esc([s.marca, s.modelo].filter(Boolean).join(' '))}${s.serie ? ' · S/N ' + esc(s.serie) : ''}</span></td>
         <td>${esc(areas[s.area_id] ?? '')}</td><td>${esc(ESTADOS[s.estado])}</td><td>${esc(s.registrado_por_nombre)}</td>
-        <td class="acciones"><button data-foto="${esc(s.foto)}" class="secundario">Ver foto</button>
-          ${s.folio_alta ? `<span class="etiqueta">Alta ${esc(s.folio_alta)}</span>` : (ctx.central && v.estado === 'cerrada' ? '<button data-accion="alta">Dar de alta</button>' : '')}</td></tr>`).join('') + '</tbody>'}</table></div>
+ <td><div class="acciones"><button data-foto="${esc(s.foto)}" class="secundario">Ver foto</button>
+          ${s.folio_alta ? `<span class="etiqueta">Alta ${esc(s.folio_alta)}</span>` : (ctx.central && v.estado === 'cerrada' ? '<button data-accion="alta">Dar de alta</button>' : '')}</div></td></tr>`).join('') + '</tbody>'}</table></div>
       ${abierta ? '<div class="filtros"><button type="button" id="v-cerrar">Cerrar visita</button></div>' : ''}`;
 
     $('#v-volver', raiz).onclick = lista;
