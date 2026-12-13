@@ -121,6 +121,18 @@ export function descargarExcel(filas, nombreArchivo) {
   window.XLSX.writeFile(libro, nombreArchivo);
 }
 
+// Buscador CNIS: todos leen el catálogo; el costo de referencia solo llega a Coordinación y administrador.
+export async function listarCnis() {
+  const filas = [];
+  for (let i = 0; ; i += PAGINA) {
+    const pag = ok(await sb.from('cat_cnis').select('clave,nombre,tipo_bien,nivel_tecnologico,criticidad').order('clave').range(i, i + PAGINA - 1));
+    filas.push(...pag);
+    if (pag.length < PAGINA) return filas;
+  }
+}
+export const costosCnis = async () =>
+  Object.fromEntries(ok(await sb.from('cnis_costos').select('clave,costo_referencia')).map(r => [r.clave, r.costo_referencia]));
+
 // Directorios (oficina regional, Coordinación y administrador; la base filtra por región).
 export const listarPersonal = async () =>
   ok(await sb.from('directorio_personal').select('id,clues,nombre,puesto,telefono,correo,activo').order('nombre'));

@@ -28,6 +28,13 @@ function estadoInicial() {
       { id: 4, folio: 'EM-000004', clues: 'SLTEST000003', area_id: 1, nombre_original: 'DESFIBRILADOR', cnis_clave: '531.003', marca: 'Zoll', modelo: 'M2', serie: 'C-DESF-1', estado: 'funcional', nivel_tecnologico: 'mediana', criticidad: 1, estado_registro: 'activo' },
     ],
     costos: { 1: 900000 },
+    catCnis: [
+      { clave: '531.001', nombre: 'Ventilador volumétrico', tipo_bien: 'Equipo médico', nivel_tecnologico: 'alta', criticidad: 1 },
+      { clave: '531.002', nombre: 'Monitor de signos vitales', tipo_bien: 'Equipo médico', nivel_tecnologico: 'mediana', criticidad: 2 },
+      { clave: '531.003', nombre: 'Desfibrilador', tipo_bien: 'Equipo médico', nivel_tecnologico: 'mediana', criticidad: 1 },
+      { clave: '531.004', nombre: 'Báscula con estadímetro', tipo_bien: 'Equipo médico', nivel_tecnologico: 'baja', criticidad: 3 },
+    ],
+    costosCnis: { '531.001': 850000, '531.004': 9000 },
     personal: [{ id: 1, clues: 'SLTEST000001', nombre: 'Ana Pérez', puesto: 'Jefa de conservación', telefono: '444 100 0001', correo: 'ana@test.mx', activo: true },
       { id: 2, clues: 'SLTEST000003', nombre: 'Luis Gómez', puesto: 'Director', telefono: '481 100 0003', correo: 'luis@test.mx', activo: true }],
     proveedores: [{ id: 1, nombre: 'Biomédica del Centro', contacto: 'Carlos', telefono: '444 200 0000', correo: 'ventas@bio.mx', servicio: 'Mantenimiento de ventiladores', activo: true }],
@@ -135,6 +142,8 @@ async function instalarMock(page, estado) {
       else if (tabla === 'resumen_unidades') filas = unidadesVisibles(s, yo).map(u => ({ ...u, oficina: s.oficinas.find(o => o.id === u.oficina_id).nombre,
         equipos: s.equipos.filter(e => e.clues === u.clues && e.estado_registro === 'activo').length }));
       else if (tabla === 'equipos') filas = visibles(s, yo).map(enEquipo);
+      else if (tabla === 'cat_cnis') filas = s.catCnis;
+      else if (tabla === 'cnis_costos') filas = central(yo) ? Object.entries(s.costosCnis).map(([clave, costo_referencia]) => ({ clave, costo_referencia })) : [];
       else if (tabla === 'equipo_costos') filas = central(yo) ? Object.entries(s.costos).map(([id, costo]) => ({ equipo_id: Number(id), costo })) : [];
       else if (tabla === 'solicitudes_cambio') filas = s.solicitudes.filter(x => central(yo) || x.clues === yo.clues).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
       else if (tabla === 'prestamos') filas = s.prestamos.filter(x => central(yo) || [x.clues_origen, x.clues_destino].includes(yo.clues)).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
