@@ -78,11 +78,11 @@ create trigger visita_sobrantes_bitacora after insert or update on visita_sobran
   for each row execute function registrar_bitacora('id', 'sin_clues');
 
 -- Peso de cada equipo en el sorteo: más probable mientras más crítico, más alta su tecnología y mayor su costo.
--- Criticidad 1/2/3 → 3/2/1; nivel alta/mediana/baja → 3/2/1; costo: 1 hasta 10 mil, 2 a 100 mil, 3 a un millón…
+-- Criticidad 1/2/3 → 3/2/1; nivel alta/mediana/mediana-baja/baja → 3/2/1.5/1; costo: 1 hasta 10 mil, 2 a 100 mil, 3 a un millón…
 create or replace function peso_validacion(p_criticidad smallint, p_nivel nivel_tec, p_costo numeric) returns numeric
 language sql immutable as $$
   select (case p_criticidad when 1 then 3 when 2 then 2 else 1 end)
-       * (case p_nivel when 'alta' then 3 when 'mediana' then 2 else 1 end)
+       * (case p_nivel when 'alta' then 3 when 'mediana' then 2 when 'mediana_baja' then 1.5 else 1 end)
        * greatest(1, coalesce(log(10, nullif(p_costo, 0)) - 3, 1)) $$;
 
 create or replace function crear_visita(p_clues text, p_fecha date, p_porcentaje numeric)
