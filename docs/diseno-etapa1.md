@@ -271,15 +271,13 @@ Se eligió **Supabase** (PostgreSQL administrado), porque los permisos por jerar
 
 **Costo.** El plan gratuito sirve para desarrollo, pero pausa el proyecto tras una semana sin uso y no incluye respaldos. Para producción se recomienda el plan Pro, desde 25 USD al mes: 8 GB de base, 100 GB de archivos, respaldos diarios y sin pausas ([precios de Supabase](https://supabase.com/pricing), consultados el 11 dic 2026).
 
-## Etapas siguientes: pestaña Herramientas
+## Pestaña Herramientas
 
-Pedido de Daniel (11 dic 2026): agregar a la plataforma una pestaña **Herramientas** que reúna herramientas que ya existen en sus otras plataformas. No es parte de la etapa 1; queda registrada para diseñarse después.
+Pedido de Daniel (11 dic 2026); alcance aprobado el 13 dic 2026. Las tres herramientas viven en esta misma base, ligadas al folio de cada equipo y con los permisos por jerarquía. No se enlazan a las plataformas de Sheets.
 
-- **Validación de inventarios:** recorridos de validación con foto y trabajo sin conexión, tomando como base la app de activo fijo del HG Rioverde y los levantamientos escalonados por criticidad, nivel tecnológico y costo.
-- **Buscador de claves CNIS:** consulta del catálogo CNIS para identificar la clave de un equipo, tomando como base el Buscador CNIS 2025 del sistema de reportes de biomédica.
-- **Base de reportes de fallas de equipos de alta tecnología:** registro y seguimiento de fallas, tomando como base el sistema de reportes de falla (reportedefallaibm.com).
-
-Por definir: qué usuarios ven cada herramienta y si se integran a esta base de datos o se enlazan a las plataformas existentes.
+- **Buscador CNIS:** busca por clave o nombre (sin importar acentos) en el catálogo CNIS de equipo médico, con filtros de nivel tecnológico y criticidad, y descarga a Excel. Lo ven todos; el costo de referencia solo Coordinación y administrador. Las otras categorías del CNIS (medicamentos, material de curación) quedan fuera.
+- **Reportes de falla de alta tecnología** (migración 0016): la unidad reporta fallas de sus equipos de alta tecnología y agrega notas; la región consulta los de sus unidades; Coordinación y administrador ven todos y son los únicos que cambian el estado (abierto, en atención, resuelto) y el proveedor (texto libre). Un equipo no tiene dos reportes abiertos a la vez y para cerrar se pide cómo se resolvió. Quedan fuera por ahora: órdenes de servicio, insumos y avisos por Telegram o correo.
+- **Validación de inventarios** (migración 0017): Coordinación o administrador crean una visita a una unidad con un porcentaje; la base sortea la muestra con más peso para equipos más críticos, de mayor nivel tecnológico y de mayor costo. En el recorrido cada equipo se marca como encontrado (estado, área y foto obligatoria) o no localizado, y los equipos que no estaban en el inventario se registran con foto para darlos de alta después. Al cerrar, lo pendiente cuenta como no localizado y el estado y área encontrados pasan al inventario (en la bitácora como "validación"). La unidad y su región ven el resultado solo cuando la visita se cierra. Las fotos se guardan reducidas en la carpeta privada `validacion` de Supabase Storage. Funciona con internet; el modo sin conexión queda para después (decisión de Daniel, 13 dic 2026).
 
 **Contratos y servicios no médicos (a futuro).** Más adelante la plataforma abarcará contratos y servicios que no son exclusivos de equipo médico; ahí se decidirá si los proveedores se ligan a contratos. Antes, la prioridad es asentar las bases: revisar problemas de implementación y capacitación, y qué partes resultan útiles y cuáles no.
 
