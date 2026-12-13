@@ -121,6 +121,60 @@ export function descargarExcel(filas, nombreArchivo) {
   window.XLSX.writeFile(libro, nombreArchivo);
 }
 
+// Buscador CNIS: todos leen el catálogo; el costo de referencia solo llega a Coordinación y administrador.
+export async function listarCnis() {
+  const filas = [];
+  for (let i = 0; ; i += PAGINA) {
+    const pag = ok(await sb.from('cat_cnis').select('clave,nombre,tipo_bien,nivel_tecnologico,criticidad').order('clave').range(i, i + PAGINA - 1));
+    filas.push(...pag);
+    if (pag.length < PAGINA) return filas;
+  }
+}
+export const costosCnis = async () =>
+  Object.fromEntries(ok(await sb.from('cnis_costos').select('clave,costo_referencia')).map(r => [r.clave, r.costo_referencia]));
+
+// Reportes de falla de alta tecnología (la base filtra por unidad o región; se escribe solo por funciones).
+export const listarFallas = async () =>
+  ok(await sb.from('reportes_falla').select('*, equipos(folio,nombre_original,marca,modelo,serie)').order('reportado_en', { ascending: false }));
+export const notasFalla = async (id) =>
+  ok(await sb.from('reportes_falla_notas').select('texto,autor_nombre,escrita_en').eq('reporte_id', id).order('escrita_en'));
+export const reportarFalla = (equipoId, descripcion, fueraServicio) =>
+  rpc('reportar_falla', { p_equipo_id: equipoId, p_descripcion: descripcion, p_fuera_servicio: fueraServicio });
+export const notaFalla = (id, texto) => rpc('nota_falla', { p_reporte_id: id, p_texto: texto });
+export const seguimientoFalla = (id, estado, proveedor, nota) =>
+  rpc('seguimiento_falla', { p_reporte_id: id, p_estado: estado, p_proveedor: proveedor || null, p_nota: nota || null });
+
+// Validación por muestreo. La base solo devuelve a la unidad y a la región las visitas cerradas.
+export const listarVisitas = async () =>
+  ok(await sb.from('visitas_validacion').select('*, visita_equipos(resultado)').order('creada_en', { ascending: false }));
+export async function detalleVisita(id) {
+  const [visita, muestra, sobrantes] = await Promise.all([
+    sb.from('visitas_validacion').select('*').eq('id', id).then(ok).then(f => f[0]),
+    sb.from('visita_equipos').select('*, equipos(folio,nombre_original,marca,modelo,serie)').eq('visita_id', id).order('equipo_id').then(ok),
+    sb.from('visita_sobrantes').select('*').eq('visita_id', id).order('id').then(ok),
+  ]);
+  if (!visita) throw new Error('La visita no existe o aún no está disponible para su usuario');
+  return { visita, muestra, sobrantes };
+}
+export const crearVisita = (clues, fecha, porcentaje) => rpc('crear_visita', { p_clues: clues, p_fecha: fecha, p_porcentaje: porcentaje });
+export const validarEquipo = (visita, equipo, resultado, estado, areaId, foto, nota) => rpc('validar_equipo', {
+  p_visita_id: visita, p_equipo_id: equipo, p_resultado: resultado, p_estado: estado || null, p_area_id: areaId, p_foto: foto, p_nota: nota || null });
+export const registrarSobrante = (visita, d) => rpc('registrar_sobrante', {
+  p_visita_id: visita, p_nombre: d.nombre, p_marca: d.marca || null, p_modelo: d.modelo || null, p_serie: d.serie || null,
+  p_area_id: d.area_id, p_estado: d.estado, p_foto: d.foto, p_nota: d.nota || null });
+export const cerrarVisita = (id, observaciones) => rpc('cerrar_visita', { p_visita_id: id, p_observaciones: observaciones || null });
+export const altaDeSobrante = (id) => rpc('alta_de_sobrante', { p_sobrante_id: id });
+export async function subirFotoValidacion(ruta, blob) {
+  const { error } = await sb.storage.from('validacion').upload(ruta, blob, { contentType: 'image/jpeg' });
+  if (error) throw new Error('No se pudo subir la foto: ' + error.message);
+  return ruta;
+}
+export async function fotoValidacion(ruta) {
+  const { data, error } = await sb.storage.from('validacion').download(ruta);
+  if (error) throw new Error('No se pudo abrir la foto');
+  return data;
+}
+
 // Directorios (oficina regional, Coordinación y administrador; la base filtra por región).
 export const listarPersonal = async () =>
   ok(await sb.from('directorio_personal').select('id,clues,nombre,puesto,telefono,correo,activo').order('nombre'));

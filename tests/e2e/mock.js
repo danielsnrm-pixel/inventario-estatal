@@ -28,12 +28,18 @@ function estadoInicial() {
       { id: 4, folio: 'EM-000004', clues: 'SLTEST000003', area_id: 1, nombre_original: 'DESFIBRILADOR', cnis_clave: '531.003', marca: 'Zoll', modelo: 'M2', serie: 'C-DESF-1', estado: 'funcional', nivel_tecnologico: 'mediana', criticidad: 1, estado_registro: 'activo' },
     ],
     costos: { 1: 900000 },
+    catCnis: [
+      { clave: '531.001', nombre: 'Ventilador volumétrico', tipo_bien: 'Equipo médico', nivel_tecnologico: 'alta', criticidad: 1 },
+      { clave: '531.002', nombre: 'Monitor de signos vitales', tipo_bien: 'Equipo médico', nivel_tecnologico: 'mediana', criticidad: 2 },
+      { clave: '531.003', nombre: 'Desfibrilador', tipo_bien: 'Equipo médico', nivel_tecnologico: 'mediana', criticidad: 1 },
+    ],
+    costosCnis: { '531.001': 850000, '531.003': 180000 },
     personal: [{ id: 1, clues: 'SLTEST000001', nombre: 'Ana Pérez', puesto: 'Jefa de conservación', telefono: '444 100 0001', correo: 'ana@test.mx', activo: true },
       { id: 2, clues: 'SLTEST000003', nombre: 'Luis Gómez', puesto: 'Director', telefono: '481 100 0003', correo: 'luis@test.mx', activo: true }],
     proveedores: [{ id: 1, nombre: 'Biomédica del Centro', contacto: 'Carlos', telefono: '444 200 0000', correo: 'ventas@bio.mx', servicio: 'Mantenimiento de ventiladores', activo: true }],
     catClues: [{ clues: 'SPIMB000042', nombre: 'Hospital Básico Comunitario Aquismón', tipo: 'Hospital comunitario', categoria: 'hospital', nivel_atencion: 'Segundo nivel', municipio: 'Aquismón', oficina_id: 2 }],
     nivelCnis: {}, cargas: [],
-    solicitudes: [], prestamos: [], sig: 100,
+    solicitudes: [], prestamos: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {}, sig: 100,
   };
 }
 
@@ -117,6 +123,12 @@ async function instalarMock(page, estado) {
       if (a.accion === 'reiniciar_2fa') u.factor = null;
       return json(route, { ok: true });
     }
+    if (p.startsWith('/storage/v1/object/')) {
+      const ruta = p.replace(/^\/storage\/v1\/object\/(authenticated\/)?validacion\//, '');
+      if (req.method() === 'POST') { s.fotos[ruta] = true; return json(route, { Key: 'validacion/' + ruta }); }
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+      return route.fulfill({ status: s.fotos[ruta] ? 200 : 404, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: png });
+    }
     const tabla = p.replace('/rest/v1/', '');
     const prm = [...url.searchParams];
     const cuerpo = req.postData() ? req.postDataJSON() : null;
@@ -137,11 +149,16 @@ async function instalarMock(page, estado) {
       else if (tabla === 'resumen_unidades') filas = unidadesVisibles(s, yo).map(u => ({ ...u, oficina: s.oficinas.find(o => o.id === u.oficina_id).nombre,
         equipos: s.equipos.filter(e => e.clues === u.clues && e.estado_registro === 'activo').length }));
       else if (tabla === 'equipos') filas = visibles(s, yo).map(enEquipo);
+      else if (tabla === 'cat_cnis') filas = Object.keys(s.cnis).map(clave => {
+        const c = s.catCnis.find(x => x.clave === clave), n = s.nivelCnis[clave];
+        return { clave, nombre: s.cnis[clave] ?? c?.nombre, tipo_bien: c?.tipo_bien ?? null,
+          nivel_tecnologico: n?.nivel ?? c?.nivel_tecnologico ?? null, criticidad: n?.criticidad ?? c?.criticidad ?? null };
+      });
+      else if (tabla === 'cnis_costos') filas = central(yo) ? Object.entries(s.costosCnis).map(([clave, costo_referencia]) => ({ clave, costo_referencia })) : [];
       else if (tabla === 'equipo_costos') filas = central(yo) ? Object.entries(s.costos).map(([id, costo]) => ({ equipo_id: Number(id), costo })) : [];
       else if (tabla === 'solicitudes_cambio') filas = s.solicitudes.filter(x => central(yo) || x.clues === yo.clues).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
       else if (tabla === 'prestamos') filas = s.prestamos.filter(x => central(yo) || [x.clues_origen, x.clues_destino].includes(yo.clues)).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
       else if (tabla === 'cat_clues') filas = central(yo) ? s.catClues : [];
-      else if (tabla === 'cat_cnis') filas = Object.keys(s.cnis).map(clave => ({ clave }));
       else if (tabla === 'tablero_totales' || tabla === 'tablero_criticos') {
         const act = visibles(s, yo).filter(e => e.estado_registro === 'activo' && s.unidades.some(u => u.clues === e.clues));
         const of = (e) => s.unidades.find(u => u.clues === e.clues).oficina_id;
@@ -159,6 +176,16 @@ async function instalarMock(page, estado) {
           filas = Object.values(g);
         }
       }
+      else if (tabla === 'reportes_falla') {
+        filas = s.fallas.filter(r => central(yo) || unidadesVisibles(s, yo).some(u => u.clues === r.clues) && (yo.nivel !== 'unidad' || r.clues === yo.clues))
+          .map(r => ({ ...r, equipos: s.equipos.find(e => e.id === r.equipo_id) }));
+      }
+      else if (tabla === 'reportes_falla_notas') filas = s.notasFalla;
+      else if (tabla === 'visitas_validacion') filas = s.visitas.filter(v => central(yo) || (v.estado === 'cerrada' && unidadesVisibles(s, yo).some(u => u.clues === v.clues) && (yo.nivel !== 'unidad' || v.clues === yo.clues)))
+        .map(v => ({ ...v, visita_equipos: s.muestra.filter(m => m.visita_id === v.id) }));
+      else if (tabla === 'visita_equipos') filas = s.muestra.filter(m => s.visitas.some(v => v.id === m.visita_id && (central(yo) || v.estado === 'cerrada')))
+        .map(m => ({ ...m, equipos: s.equipos.find(e => e.id === m.equipo_id) }));
+      else if (tabla === 'visita_sobrantes') filas = s.sobrantes.filter(x => s.visitas.some(v => v.id === x.visita_id && (central(yo) || v.estado === 'cerrada')));
       else if (tabla === 'equipos_pendientes_cnis') filas = s.equipos.filter(e => !e.cnis_clave);
       else filas = [];
       filas = filtrar(filas, prm);
@@ -239,6 +266,62 @@ async function instalarMock(page, estado) {
         x.estado = a.p_autorizar ? 'autorizada' : 'rechazada'; x.comentario = a.p_comentario;
         if (a.p_autorizar) s.equipos.find(e => e.id === x.equipo_id)[x.campo] = x.valor_nuevo;
         return json(route, null);
+      }
+      if (fn === 'reportar_falla') {
+        const e = s.equipos.find(x => x.id === a.p_equipo_id);
+        if (s.fallas.some(r => r.equipo_id === e.id && r.estado !== 'resuelto')) return json(route, { message: 'Este equipo ya tiene un reporte abierto; agregue una nota a ese reporte' }, 400);
+        const folio = `RF-${String(s.fallas.length + 1).padStart(5, '0')}`;
+        s.fallas.push({ id: ++s.sig, folio, equipo_id: e.id, clues: e.clues, descripcion: a.p_descripcion, fuera_servicio: a.p_fuera_servicio, estado: 'abierto',
+          proveedor: null, reportado_por_nombre: yo.nombre, reportado_en: new Date().toISOString(), resuelto_en: null });
+        return json(route, folio);
+      }
+      if (fn === 'nota_falla') { s.notasFalla.push({ reporte_id: a.p_reporte_id, texto: a.p_texto, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() }); return json(route, null); }
+      if (fn === 'seguimiento_falla') {
+        if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador cambian el estado de un reporte' }, 400);
+        if (a.p_estado === 'resuelto' && !a.p_nota) return json(route, { message: 'Para cerrar el reporte escriba cómo se resolvió' }, 400);
+        const r = s.fallas.find(x => x.id === a.p_reporte_id);
+        Object.assign(r, { estado: a.p_estado, proveedor: a.p_proveedor, resuelto_en: a.p_estado === 'resuelto' ? new Date().toISOString() : null });
+        if (a.p_nota) s.notasFalla.push({ reporte_id: r.id, texto: a.p_nota, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() });
+        return json(route, null);
+      }
+      if (fn === 'crear_visita') {
+        if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador planean visitas' }, 400);
+        const eqs = s.equipos.filter(e => e.clues === a.p_clues && e.estado_registro === 'activo');
+        const id = ++s.sig;
+        s.visitas.push({ id, folio: `VV-${String(s.visitas.length + 1).padStart(5, '0')}`, clues: a.p_clues, fecha: a.p_fecha, porcentaje: a.p_porcentaje,
+          estado: 'en_curso', creada_por_nombre: yo.nombre, creada_en: new Date().toISOString(), cerrada_en: null, observaciones: null });
+        // Determinista para la prueba: primero los de mayor peso.
+        const peso = (e) => (4 - (e.criticidad || 3)) * ({ alta: 3, mediana: 2 }[e.nivel_tecnologico] || 1);
+        eqs.sort((x, y) => peso(y) - peso(x)).slice(0, Math.ceil(eqs.length * a.p_porcentaje / 100)).forEach(e => s.muestra.push({
+          visita_id: id, equipo_id: e.id, estado_registrado: e.estado, area_registrada: e.area_id, resultado: 'pendiente', estado_encontrado: null, area_encontrada: null, foto: null, nota: null }));
+        return json(route, id);
+      }
+      if (fn === 'validar_equipo') {
+        const m = s.muestra.find(x => x.visita_id === a.p_visita_id && x.equipo_id === a.p_equipo_id);
+        const enc = a.p_resultado === 'encontrado';
+        Object.assign(m, { resultado: a.p_resultado, estado_encontrado: enc ? a.p_estado : null, area_encontrada: enc ? a.p_area_id : null, foto: enc ? a.p_foto : null, nota: a.p_nota });
+        return json(route, null);
+      }
+      if (fn === 'registrar_sobrante') {
+        s.sobrantes.push({ id: ++s.sig, visita_id: a.p_visita_id, nombre: a.p_nombre, marca: a.p_marca, modelo: a.p_modelo, serie: a.p_serie, area_id: a.p_area_id,
+          estado: a.p_estado, foto: a.p_foto, nota: a.p_nota, registrado_por_nombre: yo.nombre, folio_alta: null });
+        return json(route, s.sig);
+      }
+      if (fn === 'cerrar_visita') {
+        const v = s.visitas.find(x => x.id === a.p_visita_id);
+        s.muestra.filter(m => m.visita_id === v.id).forEach(m => {
+          if (m.resultado === 'pendiente') m.resultado = 'no_localizado';
+          if (m.resultado === 'encontrado') { const e = s.equipos.find(x => x.id === m.equipo_id); e.estado = m.estado_encontrado; if (m.area_encontrada) e.area_id = m.area_encontrada; }
+        });
+        Object.assign(v, { estado: 'cerrada', cerrada_en: new Date().toISOString(), observaciones: a.p_observaciones });
+        return json(route, null);
+      }
+      if (fn === 'alta_de_sobrante') {
+        const x = s.sobrantes.find(y => y.id === a.p_sobrante_id), v = s.visitas.find(y => y.id === x.visita_id);
+        const id = ++s.sig, folio = `EM-${String(id).padStart(6, '0')}`;
+        s.equipos.push({ id, folio, clues: v.clues, nombre_original: x.nombre, marca: x.marca, modelo: x.modelo, serie: x.serie, area_id: x.area_id, estado: x.estado, cnis_clave: null, estado_registro: 'activo' });
+        x.folio_alta = folio;
+        return json(route, folio);
       }
       if (fn === 'habilitar_altas') { s.unidades.find(u => u.clues === a.p_clues).puede_dar_altas = a.p_habilitar; return json(route, null); }
       if (fn === 'dar_alta_equipo') {

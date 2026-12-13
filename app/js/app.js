@@ -9,6 +9,7 @@ import { montarPrestamos } from './prestamos.js';
 import { montarAdmin } from './admin.js';
 import { montarUnidades } from './unidades.js';
 import { montarDirectorios } from './directorios.js';
+import { montarHerramientas } from './herramientas.js';
 import { pedirContrasenaNueva, pedirRecuperacion, verificarDosPasos } from './seguridad.js';
 
 // Sin encabezados de seguridad (GitHub Pages no los permite) se impide que otra página muestre la app dentro
@@ -78,6 +79,7 @@ async function iniciar() {
     prestamos: () => montarPrestamos($('#vista-prestamos'), ctx),
     unidades: () => montarUnidades($('#vista-unidades'), ctx),
     directorios: () => montarDirectorios($('#vista-directorios'), ctx),
+    herramientas: () => montarHerramientas($('#vista-herramientas'), ctx),
     admin: () => montarAdmin($('#vista-admin'), ctx),
   };
   $('#pestanas').onclick = (e) => {
