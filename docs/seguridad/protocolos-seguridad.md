@@ -141,9 +141,12 @@ Mejora futura: activar CAPTCHA (Cloudflare Turnstile) en el inicio de sesión. R
   `https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js` a `app/vendor/xlsx.full.min.js`, cambiar la
   etiqueta `<script>` a `vendor/xlsx.full.min.js` y quitar `https://cdn.sheetjs.com` de la CSP. Así ningún sitio
   externo puede cambiar el código que corre con la sesión del administrador.
-- **Publicación**: GitHub Pages sirve HTTPS pero no permite encabezados de seguridad. Si se puede, publicar en
-  Cloudflare Pages o Netlify con: `Strict-Transport-Security`, `X-Frame-Options: DENY` (o `frame-ancestors 'none'`),
-  `X-Content-Type-Options: nosniff` y `Referrer-Policy: no-referrer`.
+- **Publicación**: la beta va en GitHub Pages, que sirve HTTPS pero no permite encabezados de seguridad: la CSP va en
+  la etiqueta meta de `index.html` y la app se niega a abrirse dentro de otra página. Usarla con usuarios y datos de
+  prueba. En producción (GoDaddy) `deploy/godaddy/.htaccess` agrega `Strict-Transport-Security`,
+  `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `X-Content-Type-Options: nosniff` y `Referrer-Policy: no-referrer`.
+- **Configuración publicada**: en GitHub solo van la URL y la llave pública de Supabase, como variables del
+  repositorio; el flujo de publicación rechaza una llave de servicio.
 - **Dependencias**: cada tres meses, `npm audit` y revisar versiones de `app/vendor/supabase.js`, SheetJS y la
   librería de la función. Actualizar a propósito, correr las pruebas (`npm run test:db` y `npm run test:app`) y publicar.
 - **Revisor de seguridad de Supabase**: cada mes, *Advisors › Security Advisor* del panel. Corregir todo lo que marque

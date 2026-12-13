@@ -8,6 +8,13 @@ import { montarUnidades } from './unidades.js';
 import { montarDirectorios } from './directorios.js';
 import { pedirContrasenaNueva, pedirRecuperacion, verificarDosPasos } from './seguridad.js';
 
+// Sin encabezados de seguridad (GitHub Pages no los permite) se impide que otra página muestre la app dentro
+// de un marco para engañar al usuario (clickjacking). En GoDaddy además lo bloquea el encabezado del servidor.
+if (window.top !== window.self) {
+  document.body.innerHTML = '<p style="padding:24px">Abra la app directamente en su propia pestaña.</p>';
+  throw new Error('La app no se muestra dentro de otra página');
+}
+
 // Cierre de sesión automático tras 30 minutos sin usar la app (protocolo de seguridad).
 export const INACTIVIDAD_MS = 30 * 60 * 1000;
 let ultimaActividad = Date.now();
@@ -30,6 +37,7 @@ function vigilarInactividad() {
 const NOMBRES = { unidad: 'Unidad', oficina_regional: 'Oficina regional', coordinacion: 'Coordinación', admin: 'Administrador' };
 
 async function iniciar() {
+  if (!api.configurada) return mostrarLogin('La app aún no está conectada a la base de datos (falta configurar config.js).');
   if (!(await api.sesionActiva())) {
     const porInactividad = sessionStorage.getItem('cierre_inactividad');
     sessionStorage.removeItem('cierre_inactividad');

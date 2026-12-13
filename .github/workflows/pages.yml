@@ -1,0 +1,57 @@
+# Publica la carpeta app/ en GitHub Pages (beta / sandbox).
+# La URL y la llave pública (anon) de Supabase se toman de las variables del repositorio
+# (Settings › Secrets and variables › Actions › Variables): SUPABASE_URL y SUPABASE_ANON_KEY.
+# Nunca poner aquí la llave de servicio (service_role / sb_secret): esa solo vive en Supabase.
+name: Publicar app en GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Escribir configuración pública de Supabase
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::Faltan las variables SUPABASE_URL y SUPABASE_ANON_KEY del repositorio"; exit 1
+          fi
+          # Bloquea por error una llave de servicio (si la llave es JWT, su rol debe ser anon).
+          case "$SUPABASE_ANON_KEY" in sb_secret_*) echo "::error::Esa es la llave de servicio, no la pública"; exit 1;; esac
+          rol=$(echo "$SUPABASE_ANON_KEY" | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null | grep -o '"role":"[a-z_]*"' || true)
+          if [ -n "$rol" ] && [ "$rol" != '"role":"anon"' ]; then echo "::error::La llave no es la pública (anon)"; exit 1; fi
+          cat > app/js/config.js <<CFG
+          // Generado al publicar desde las variables del repositorio. No editar aquí.
+          export const SUPABASE_URL = '${SUPABASE_URL}';
+          export const SUPABASE_ANON_KEY = '${SUPABASE_ANON_KEY}';
+          export const VERSION = '${GITHUB_SHA::7}';
+          CFG
+          touch app/.nojekyll
+
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: app
+      - id: despliegue
+        uses: actions/deploy-pages@v5

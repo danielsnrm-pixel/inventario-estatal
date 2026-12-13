@@ -56,6 +56,8 @@ plataforma-inventario/
 │   │   ├── 0012_directorios_bitacora_admin.sql directorios de personal y proveedores; bitácora solo admin
 │   │   └── 0013_usuarios_y_2fa.sql      alta/baja por admin y Coordinación, 2FA obligatoria central
 │   ├── functions/gestionar-usuario/     invitar, desactivar, reactivar, reiniciar 2FA (llave de servicio)
+├── .github/workflows/pages.yml          publica app/ en GitHub Pages (beta)
+├── deploy/godaddy/                      .htaccess y pasos para pasar a GoDaddy
 │   ├── seed.sql                         datos mínimos de prueba (2 oficinas, 3 unidades, 5 CNIS, usuarios por nivel)
 │   └── tests/
 │       ├── 01_catalogos.test.sql … 09_importacion.test.sql   (pgTAP, uno por migración)
@@ -285,6 +287,20 @@ plataforma-inventario/
 
 - [x] **Step 1: Tests** — 24 pgTAP (2FA por nivel, quién da de alta a quién, baja inmediata, bitácora) y 7 Playwright (activar 2FA, pedir código, recuperar, definir contraseña, invitar/desactivar/reiniciar 2FA, límites de Coordinación, consulta regional). Revisión de tipos de la función con `deno check`.
 - [ ] **Pendiente:** probar la función y los correos contra el proyecto real de Supabase (no se puede simular aquí).
+
+### Task 14: Beta en GitHub Pages y migración a GoDaddy (13 dic 2026)
+
+**Files:**
+- Create: `.github/workflows/pages.yml`, `deploy/godaddy/.htaccess`, `deploy/godaddy/LEEME.md`
+- Modify: `app/js/config.js`, `app/js/api.js` (aviso si falta configurar), `app/js/app.js` (no abrir dentro de otra página), `supabase/functions/gestionar-usuario/index.ts` (`APP_URL` con varias direcciones), `README.md`, `tests/e2e/seguridad.spec.js`
+
+**Interfaces:**
+- Flujo de Actions: escribe `app/js/config.js` desde las variables `SUPABASE_URL` y `SUPABASE_ANON_KEY`, rechaza llaves de servicio, agrega `.nojekyll` y publica `app/` con `configure-pages@v6`, `upload-pages-artifact@v5`, `deploy-pages@v5`.
+- `APP_URL` de la función: lista separada por comas; la primera recibe las invitaciones, todas pasan CORS.
+- La CSP sigue en la etiqueta meta (GitHub Pages no admite encabezados); en GoDaddy `.htaccess` agrega HSTS, `frame-ancestors 'none'`, `X-Frame-Options`, `nosniff`, `Referrer-Policy`.
+
+- [x] Pruebas: 2 Playwright nuevas (aviso sin configuración, no se abre en marco), las 22 anteriores siguen pasando; guion del flujo probado con llave pública, JWT de servicio y `sb_secret_`.
+- [ ] Pendiente de Daniel: crear el repositorio en GitHub, las dos variables y activar Pages con GitHub Actions.
 
 ### Task 10: Despliegue
 

@@ -1,7 +1,8 @@
 // Única capa que habla con Supabase. Los permisos los aplica la base de datos.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
-const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+export const configurada = /^https:\/\//.test(SUPABASE_URL) || /^http:\/\/mock\./.test(SUPABASE_URL);
+const sb = window.supabase.createClient(configurada ? SUPABASE_URL : 'https://sin-configurar.invalid', SUPABASE_ANON_KEY);
 const PAGINA = 1000;
 const COLUMNAS = 'id,folio,clues,area_id,area_original,nombre_original,cnis_clave,marca,modelo,serie,num_inventario,' +
   'anio_adquisicion,estado,nivel_tecnologico,criticidad,tipo_mantenimiento,contrato,estado_registro,' +

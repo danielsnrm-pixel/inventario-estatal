@@ -133,6 +133,23 @@ Cada oficina regional supervisa cierto número de centros de salud y hospitales,
 - Esto lo aplica la base de datos (reglas por fila), no solo la pantalla.
 - Excepción: para registrar un préstamo, cualquier usuario puede ver el nombre y la CLUES de todas las unidades (solo esos dos datos), porque necesita elegir la unidad que recibe el equipo.
 
+## Publicación: beta en GitHub Pages, después GoDaddy (13 dic 2026)
+
+La beta se publica en GitHub Pages como sandbox mientras se autoriza la compra de un dominio y hosting en GoDaddy. La app es estática y la base de datos vive en Supabase, así que cambiar de hosting solo mueve los archivos de la app.
+
+| Tema | Beta en GitHub Pages | Producción en GoDaddy |
+| --- | --- | --- |
+| Dirección | `https://<usuario>.github.io/<repositorio>/` | `https://<dominio>/` o un subdominio |
+| Publicación | Automática al cambiar `app/` en `main` (GitHub Actions) | Subir `app/` y `.htaccess` por cPanel o FTP |
+| Configuración | URL y llave pública de Supabase como variables del repositorio; la llave de servicio nunca va en GitHub | `config.js` con los mismos dos datos |
+| Encabezados de seguridad | No se pueden poner: la política de contenido va en `index.html` y la app se niega a abrirse dentro de otra página | `.htaccess` con HTTPS obligatorio, HSTS, bloqueo de marcos y demás |
+| Repositorio | Público con la cuenta gratuita (código y documentos visibles; los datos no) | Puede volver a ser privado |
+
+- GitHub pide no usar Pages para manejar contraseñas ni información sensible: la beta debe usarse con usuarios y datos de prueba.
+- Supabase debe tener como direcciones permitidas la de la beta y, al migrar, la de GoDaddy; mientras convivan, las dos.
+- Al cambiar de dominio, los usuarios vuelven a iniciar sesión; sus cuentas, contraseñas y 2FA no cambian.
+- Pasos de migración: `deploy/godaddy/LEEME.md`.
+
 ## Usuarios y seguridad de acceso (13 dic 2026)
 
 Daniel eligió que el administrador y la Coordinación den de alta a los usuarios; las regionales solo consultan quién tiene acceso en sus unidades.
@@ -249,7 +266,7 @@ Se eligió **Supabase** (PostgreSQL administrado), porque los permisos por jerar
 - **Base de datos (PostgreSQL en Supabase):** tablas del inventario, catálogos, usuarios, bitácora y solicitudes. Los permisos se aplican con reglas por fila (*row level security*): la base solo entrega a cada usuario los registros de su unidad u oficina, y los costos van en una tabla aparte que solo leen Coordinación y administrador.
 - **Bitácora:** disparadores (*triggers*) en la base que copian cada cambio a la tabla de bitácora.
 - **Inicio de sesión:** Supabase Auth, con correo y contraseña.
-- **App web:** página estática (como la de activo fijo) publicada en GitHub Pages o en el dominio propio.
+- **App web:** página estática (como la de activo fijo), sin servidor propio. Beta en GitHub Pages; producción en el dominio y hosting de GoDaddy (ver sección de publicación).
 - **Archivos y fotos:** Supabase Storage, para las etapas de validación.
 
 **Costo.** El plan gratuito sirve para desarrollo, pero pausa el proyecto tras una semana sin uso y no incluye respaldos. Para producción se recomienda el plan Pro, desde 25 USD al mes: 8 GB de base, 100 GB de archivos, respaldos diarios y sin pausas ([precios de Supabase](https://supabase.com/pricing), consultados el 11 dic 2026).

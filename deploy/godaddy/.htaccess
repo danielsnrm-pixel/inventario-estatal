@@ -1,0 +1,24 @@
+# Configuración para el hosting de GoDaddy (Apache / cPanel). Copiar junto a index.html.
+# Aquí sí se pueden poner los encabezados de seguridad que GitHub Pages no permite.
+
+# Siempre por HTTPS
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+<IfModule mod_headers.c>
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set X-Frame-Options "DENY"
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  # Complementa la política de index.html: frame-ancestors solo funciona como encabezado.
+  Header always set Content-Security-Policy "frame-ancestors 'none'"
+  # Que el navegador no guarde copias de la app (siempre la versión publicada más reciente).
+  <FilesMatch "\.(html|js)$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>
+
+# Sin listado de carpetas
+Options -Indexes

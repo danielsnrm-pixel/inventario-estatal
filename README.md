@@ -56,10 +56,12 @@ npm run test:app                        # 22 pruebas de la app (incluye cierre p
    - *Authentication › Emails › SMTP Settings*: configurar un **servidor de correo propio** (correo institucional o un
      servicio como Brevo). El de Supabase solo manda 2 correos por hora y solo al equipo del proyecto; sin esto
      no llegan invitaciones ni recuperaciones. Traducir al español las plantillas "Invite user" y "Reset password".
-   - *Authentication › URL Configuration*: *Site URL* y *Redirect URLs* = dirección pública de la app.
+   - *Authentication › URL Configuration*: *Site URL* = dirección pública de la app y en *Redirect URLs* la misma
+     terminada en `**`. Beta en GitHub Pages: `https://<usuario>.github.io/<repositorio>/` y
+     `https://<usuario>.github.io/<repositorio>/**`.
 5. **Función de usuarios** (invita, desactiva, reinicia 2FA; usa la llave de servicio, que nunca va en la app):
    ```bash
-   npx supabase secrets set APP_URL=https://<direccion-de-la-app>/
+   npx supabase secrets set APP_URL=https://<usuario>.github.io/<repositorio>/   # beta; varias separadas por comas
    npx supabase functions deploy gestionar-usuario
    ```
 6. **Primer administrador** (una sola vez; después todo se hace desde la app): en *Authentication › Users › Add user*
@@ -70,9 +72,20 @@ npm run test:app                        # 22 pruebas de la app (incluye cierre p
    ```
    Al entrar, la app le pide activar la verificación en dos pasos. Desde *Administración › Usuarios* se invita a
    los demás; el usuario de una unidad se invita después de registrar su unidad.
-7. **Configurar la app**: en `app/js/config.js` poner la *Project URL* y la *anon public key*
-   (*Project Settings › API*). La anon key es pública por diseño; lo que protege los datos son los permisos de la base.
-8. **Publicar `app/`** en GitHub Pages (Settings › Pages, carpeta `/app` o copiarla a `/docs`) o en el dominio propio.
+7. **Publicar la beta en GitHub Pages** (sandbox, mientras se autoriza el dominio y hosting de GoDaddy):
+   - Subir este repositorio a GitHub. Con la cuenta gratuita, Pages solo publica repositorios **públicos**: el código
+     y los documentos quedan a la vista (los datos no, viven en Supabase). Para que sea privado hace falta GitHub Pro.
+   - *Settings › Secrets and variables › Actions › Variables*: crear `SUPABASE_URL` (*Project URL*) y
+     `SUPABASE_ANON_KEY` (*anon / publishable key*). Son públicas por diseño; lo que protege los datos son los
+     permisos de la base. La llave de servicio **nunca** va en GitHub: el flujo de publicación la rechaza.
+   - *Settings › Pages › Source*: **GitHub Actions**. Cada cambio en `app/` en la rama `main` publica solo
+     (`.github/workflows/pages.yml`); también se puede lanzar a mano en *Actions*.
+   - Dirección: `https://<usuario>.github.io/<repositorio>/`. Es la que va en Supabase (paso 4) y en `APP_URL` (paso 5).
+   - Limitaciones de GitHub Pages: no permite encabezados de seguridad (la app lleva su política de contenido en
+     `index.html` y se niega a mostrarse dentro de otra página), y GitHub pide no usar Pages para manejar
+     contraseñas: úsese como beta con usuarios de prueba.
+8. **Migrar a GoDaddy** cuando se autorice: ver `deploy/godaddy/LEEME.md` (subir `app/` + `.htaccess`, cambiar
+   direcciones en Supabase y `APP_URL`). La base de datos no se mueve.
 9. **Importar inventarios**: el administrador entra a *Administración › Importar inventario* con el archivo de carga
    (ver `docs/formato_carga.md`).
 

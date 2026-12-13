@@ -134,3 +134,17 @@ test('la política de contenido bloquea código inyectado en la página', async 
   }));
   expect(ejecutado).toBe(false);
 });
+
+test('sin configuración de Supabase la app lo avisa en lugar de fallar', async ({ page }) => {
+  await page.route('https://cdn.sheetjs.com/**', (r) => r.fulfill({ body: '', contentType: 'application/javascript' }));
+  await page.goto('/');
+  await expect(page.locator('#login-error')).toContainText('aún no está conectada');
+});
+
+test('la app no se muestra dentro de otra página', async ({ page }) => {
+  await instalarMock(page);
+  await page.goto('/');
+  await page.setContent('<iframe src="http://127.0.0.1:4173/" width="600" height="400"></iframe>');
+  const marco = page.frameLocator('iframe');
+  await expect(marco.locator('body')).toContainText('Abra la app directamente');
+});

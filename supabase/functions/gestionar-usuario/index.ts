@@ -7,19 +7,27 @@ import { createClient } from 'npm:@supabase/supabase-js@2.120.0'; // versión fi
 const URL = Deno.env.get('SUPABASE_URL')!;
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
 const SERVICIO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const APP_URL = Deno.env.get('APP_URL')!; // dirección pública de la app, a donde llega el enlace del correo
+// Dirección pública de la app, a donde llega el enlace del correo. Puede llevar varias separadas por comas
+// (por ejemplo GitHub Pages y el dominio de GoDaddy durante la migración): la PRIMERA es la oficial y a ella
+// llevan las invitaciones; todas pueden llamar a la función desde el navegador.
+const APP_URLS = (Deno.env.get('APP_URL') ?? '').split(',').map(u => u.trim()).filter(Boolean);
+const APP_URL = APP_URLS[0];
+const ORIGENES = APP_URLS.map(u => new globalThis.URL(u).origin);
 
 // Solo la app publicada puede llamar a la función desde el navegador (sin APP_URL no se responde a nadie).
-const CORS = {
-  'Access-Control-Allow-Origin': APP_URL ? new globalThis.URL(APP_URL).origin : 'null',
+const cors = (origen: string | null) => ({
+  'Access-Control-Allow-Origin': origen && ORIGENES.includes(origen) ? origen : (ORIGENES[0] ?? 'null'),
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
-const responder = (cuerpo: unknown, status = 200) =>
-  new Response(JSON.stringify(cuerpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
-const negar = (mensaje: string, status = 403) => responder({ error: mensaje }, status);
+  'Vary': 'Origin',
+});
 
 Deno.serve(async (req) => {
+  // Encabezados por solicitud (varias pueden atenderse a la vez).
+  const CORS = cors(req.headers.get('Origin'));
+  const responder = (cuerpo: unknown, status = 200) =>
+    new Response(JSON.stringify(cuerpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+  const negar = (mensaje: string, status = 403) => responder({ error: mensaje }, status);
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   if (req.method !== 'POST') return negar('Método no permitido', 405);
   const auth = req.headers.get('Authorization');
