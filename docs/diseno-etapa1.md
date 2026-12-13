@@ -55,7 +55,8 @@ Hay cuatro niveles: **unidad → oficina regional → Coordinación Estatal → 
 | Registrar préstamo de equipo a otra unidad | Sí | No | Sí | Sí |
 | Dar de baja un equipo de la lista | No; puede ponerlo en estado "en espera de baja" | No | Sí | Sí |
 | Descargar inventario (Excel) | Solo su unidad, con los filtros aplicados | Sus unidades | Todo | Todo |
-| Importar datos, administrar catálogos y usuarios | No | No | Por definir | Sí |
+| Importar datos y administrar catálogos | No | No | Por definir | Sí |
+| Dar de alta, desactivar y reiniciar 2FA de usuarios | No | No; solo consulta los usuarios de sus unidades | Sí, salvo administradores | Sí |
 | Ver la bitácora de modificaciones | No | No | No | Sí, solo el administrador |
 | Ver la lista de unidades (pestaña Unidades) | No | Solo las de su región | Todas, de todas las regiones | Todas |
 | Consultar y cargar el directorio de personal de las unidades | No | Sus unidades | Todas | Todas |
@@ -131,6 +132,22 @@ Cada oficina regional supervisa cierto número de centros de salud y hospitales,
 - La unidad solo ve su propio registro.
 - Esto lo aplica la base de datos (reglas por fila), no solo la pantalla.
 - Excepción: para registrar un préstamo, cualquier usuario puede ver el nombre y la CLUES de todas las unidades (solo esos dos datos), porque necesita elegir la unidad que recibe el equipo.
+
+## Usuarios y seguridad de acceso (13 dic 2026)
+
+Daniel eligió que el administrador y la Coordinación den de alta a los usuarios; las regionales solo consultan quién tiene acceso en sus unidades.
+
+| Tema | Cómo funciona |
+| --- | --- |
+| Alta | Administrador o Coordinación capturan nombre, correo, nivel y unidad o región. La persona recibe un correo de invitación y define su contraseña; nadie más la conoce. Coordinación no crea ni gestiona administradores; nadie se gestiona a sí mismo. |
+| Contraseña | Mínimo 10 caracteres. Nadie puede registrarse por su cuenta. |
+| Verificación en dos pasos (2FA) | Con app de autenticación (Google o Microsoft Authenticator), sin costo. Obligatoria para Coordinación y administrador: sin ella la base no les muestra ningún dato. Opcional para los demás. |
+| Recuperación | "¿Olvidó su contraseña?" envía un enlace por correo. Si alguien pierde su celular, administrador o Coordinación reinician su 2FA y la registra de nuevo al entrar. |
+| Baja | Desactivar bloquea el acceso de inmediato y conserva el historial; se puede reactivar. Altas, bajas y cambios quedan en la bitácora. |
+
+- Requisito: un servidor de correo propio (correo institucional o un servicio como Brevo). El de Supabase solo manda 2 correos por hora y solo al equipo del proyecto.
+- Las cuentas se crean con una función de servidor que guarda la llave de servicio fuera de la app; los permisos los decide la base con la sesión de quien la llama.
+- El primer administrador (Daniel) se crea una sola vez desde el panel de Supabase.
 
 ## Directorios de personal y de proveedores (13 dic 2026)
 

@@ -1,5 +1,6 @@
 import * as api from './api.js';
 import { $, esc, opciones, intentar } from './ui.js';
+import { montarUsuarios } from './usuarios.js';
 
 // Lista de unidades por región. La base ya filtra: la oficina regional recibe solo sus unidades;
 // Coordinación y administrador reciben todas.
@@ -17,7 +18,8 @@ export async function montarUnidades(raiz, ctx) {
       <label>Buscar <input id="f-texto" type="search" placeholder="CLUES, nombre o municipio"></label>
     </div>
     <p id="conteo-unidades" class="sutil"></p>
-    <div style="overflow:auto"><table id="tabla-unidades"></table></div>`;
+    <div style="overflow:auto"><table id="tabla-unidades"></table></div>
+    ${central ? '' : '<div id="usuarios-region"></div>'}`;
 
   const filas = await intentar(() => api.resumenUnidades());
 
@@ -56,4 +58,5 @@ export async function montarUnidades(raiz, ctx) {
   raiz.querySelectorAll('.filtros select, .filtros input').forEach(el => { el.oninput = pintarUnidades; });
   pintarRegiones();
   pintarUnidades();
+  if (!central) await montarUsuarios($('#usuarios-region', raiz), ctx);
 }

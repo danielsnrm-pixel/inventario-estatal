@@ -14,3 +14,5 @@ grant usage on schema auth to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 -- Sin permisos por defecto sobre tablas: las migraciones dan explícitamente los que necesitan.
 create extension if not exists pgtap;
+create or replace function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;

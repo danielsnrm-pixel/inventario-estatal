@@ -13,7 +13,7 @@ export function avisar(texto) {
 }
 
 // Muestra un formulario modal y resuelve con sus valores, o null si se cancela.
-export function pedir(titulo, camposHtml, textoBoton = 'Guardar') {
+export function pedir(titulo, camposHtml, textoBoton = 'Guardar', alAbrir) {
   return new Promise((resolver) => {
     const d = document.createElement('dialog');
     d.innerHTML = `<form method="dialog"><h2>${esc(titulo)}</h2>${camposHtml}
@@ -26,6 +26,7 @@ export function pedir(titulo, camposHtml, textoBoton = 'Guardar') {
       d.remove();
       resolver(ok ? datos : null);
     });
+    if (alAbrir) alAbrir(d);
     d.showModal();
   });
 }

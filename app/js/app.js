@@ -6,13 +6,21 @@ import { montarPrestamos } from './prestamos.js';
 import { montarAdmin } from './admin.js';
 import { montarUnidades } from './unidades.js';
 import { montarDirectorios } from './directorios.js';
+import { pedirContrasenaNueva, pedirRecuperacion, verificarDosPasos } from './seguridad.js';
 
 const NOMBRES = { unidad: 'Unidad', oficina_regional: 'Oficina regional', coordinacion: 'Coordinación', admin: 'Administrador' };
 
 async function iniciar() {
   if (!(await api.sesionActiva())) return mostrarLogin();
+  const enlace = window.__TIPO_ENLACE__; window.__TIPO_ENLACE__ = null;
   let perfil;
   try { perfil = await api.miPerfil(); } catch (e) { await api.logout(); return mostrarLogin(e.message); }
+  // La 2FA va primero: con ella registrada, Supabase solo deja cambiar la contraseña en sesión verificada.
+  if (!(await verificarDosPasos(perfil))) { await api.logout(); return mostrarLogin(); }
+  // Llegó desde el correo de invitación o de recuperación: define su contraseña.
+  if (enlace === 'invite' || enlace === 'recovery') {
+    await pedirContrasenaNueva(enlace === 'invite' ? 'Bienvenido: defina su contraseña' : 'Defina su contraseña nueva');
+  }
   const ctx = {
     perfil, ...(await api.catalogos()),
     central: ['coordinacion', 'admin'].includes(perfil.nivel),
@@ -42,7 +50,8 @@ async function iniciar() {
 }
 
 function mostrarLogin(mensaje = '') {
-  $('#app').hidden = true; $('#login').hidden = false; $('#login-error').textContent = mensaje;
+  $('#app').hidden = true; $('#paso').hidden = true; $('#login').hidden = false;
+  $('#login-error').className = 'error'; $('#login-error').textContent = mensaje;
 }
 
 $('#form-login').onsubmit = async (e) => {
@@ -50,6 +59,11 @@ $('#form-login').onsubmit = async (e) => {
   const f = new FormData(e.target);
   try { await api.login(f.get('email'), f.get('password')); await iniciar(); }
   catch (err) { $('#login-error').textContent = err.message; }
+};
+$('#olvide').onclick = async () => {
+  const enviado = await pedirRecuperacion();
+  mostrarLogin();
+  if (enviado) { $('#login-error').textContent = 'Si el correo está registrado, recibirá un enlace en unos minutos.'; $('#login-error').className = 'aviso-ok'; }
 };
 $('#salir').onclick = async () => { await api.logout(); location.reload(); };
 

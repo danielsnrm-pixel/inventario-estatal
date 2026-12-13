@@ -64,8 +64,12 @@ module.exports = () => ({
   usuarios: {
     'biomedica.rioverde@demo': { id: 'u1', nombre: 'Daniel Sánchez', nivel: 'unidad', clues: R, oficina_id: null, activo: true },
     'regional.media@demo': { id: 'u2', nombre: 'Oficina Regional Zona Media', nivel: 'oficina_regional', clues: null, oficina_id: 1, activo: true },
-    'coordinacion@demo': { id: 'u3', nombre: 'Coordinación Estatal', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true },
-    'admin@demo': { id: 'u4', nombre: 'Administrador', nivel: 'admin', clues: null, oficina_id: null, activo: true },
+    'coordinacion@demo': { id: 'u3', nombre: 'Coordinación Estatal', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true, factor: 'verified' },
+    'admin@demo': { id: 'u4', nombre: 'Administrador', nivel: 'admin', clues: null, oficina_id: null, activo: true, factor: 'verified' },
+    'enfermeria.cerritos@demo': { id: 'u5', nombre: 'Patricia Sánchez', nivel: 'unidad', clues: 'SPDEMO000004', oficina_id: null, activo: true },
+    'cs.rayon@demo': { id: 'u6', nombre: 'Miguel Torres', nivel: 'unidad', clues: 'SPDEMO000005', oficina_id: null, activo: false },
+    'regional.centro@demo': { id: 'u7', nombre: 'Oficina Regional Centro', nivel: 'oficina_regional', clues: null, oficina_id: 2, activo: true },
+    'subcoordinacion@demo': { id: 'u8', nombre: 'Subcoordinación de Equipo Médico', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true },
   },
   areas, oficinas, unidades, cnis, equipos, costos,
   personal: [

@@ -10,7 +10,13 @@ async function entrar(page, email) {
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña').fill('••••••••');
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await page.locator('#tabla tbody tr').first().waitFor();
+  const codigo = page.getByLabel('Código');
+  await Promise.race([page.locator('#tabla tbody tr').first().waitFor(), codigo.waitFor()]);
+  if (await codigo.isVisible()) {
+    await codigo.fill('123456');
+    await page.getByRole('button', { name: 'Verificar' }).click();
+    await page.locator('#tabla tbody tr').first().waitFor();
+  }
   await page.waitForTimeout(300);
 }
 
@@ -104,4 +110,23 @@ test('capturas', async ({ page }) => {
   await entrar(page, 'coordinacion@demo');
   await page.getByRole('button', { name: 'Unidades' }).click(); await page.waitForTimeout(300);
   await foto(page, '17_coordinacion_todas_las_unidades.png');
+  await page.getByRole('button', { name: 'Salir' }).click(); await page.locator('#form-login').waitFor();
+
+  // Seguridad: activar 2FA (cuenta nueva de Coordinación) y gestión de usuarios.
+  await page.getByLabel('Correo').fill('subcoordinacion@demo');
+  await page.getByLabel('Contraseña').fill('••••••••');
+  await page.getByRole('button', { name: 'Entrar' }).click();
+  await page.getByRole('heading', { name: 'Active la verificación en dos pasos' }).waitFor();
+  await foto(page, '19_activar_2fa.png');
+  await page.getByRole('button', { name: 'Salir' }).click(); await page.locator('#form-login').waitFor();
+  await entrar(page, 'admin@demo');
+  await page.getByRole('button', { name: 'Administración' }).click(); await page.waitForTimeout(400);
+  await page.getByLabel('Mostrar').first().selectOption('todos'); await page.waitForTimeout(200);
+  await foto(page, '20_admin_usuarios.png');
+  await page.getByRole('button', { name: 'Invitar usuario' }).click();
+  const dlg = page.locator('dialog');
+  await dlg.getByLabel('Nombre completo').fill('Jorge Hernández');
+  await dlg.getByLabel('Correo').fill('biomedica.hgr@demo.mx');
+  await dlg.locator('select[name="clues"]').selectOption({ label: 'Hospital General Rioverde' });
+  await foto(page, '21_admin_invitar_usuario.png');
 });

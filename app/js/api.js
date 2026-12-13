@@ -130,3 +130,50 @@ export async function guardarEnDirectorio(tabla, datos, id) {
   const filas = ok(await q.select('id'));
   if (!filas.length) throw new Error('No se pudo guardar: fuera de su alcance');
 }
+
+// ---- Seguridad de la cuenta ----
+const URL_APP = () => location.origin + location.pathname;
+export async function recuperarContrasena(email) {
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: URL_APP() });
+  if (error) throw new Error('No se pudo enviar el correo: ' + error.message);
+}
+export async function definirContrasena(password) {
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) throw new Error(error.message);
+}
+// currentLevel = nivel de la sesión; nextLevel = 'aal2' si la cuenta ya tiene 2FA registrada.
+export async function nivelSesion() {
+  const { data, error } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (error) throw new Error(error.message);
+  return data;
+}
+export async function factorTotp() {
+  const { data, error } = await sb.auth.mfa.listFactors();
+  if (error) throw new Error(error.message);
+  return data.totp[0] || null;
+}
+export async function registrarTotp() {
+  // Quita registros a medias de intentos anteriores para poder empezar de nuevo.
+  const { data: lista } = await sb.auth.mfa.listFactors();
+  for (const f of (lista?.all || []).filter(f => f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Inventario Estatal' });
+  if (error) throw new Error(error.message);
+  return { id: data.id, qr: data.totp.qr_code, secreto: data.totp.secret };
+}
+export async function verificarCodigo(factorId, code) {
+  const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code });
+  if (error) throw new Error('Código incorrecto o vencido');
+}
+
+// ---- Usuarios (administrador y Coordinación; la regional solo consulta los de sus unidades) ----
+export const listarUsuarios = async () =>
+  ok(await sb.from('perfiles').select('user_id,nombre,nivel,clues,oficina_id,correo,activo,creado_en').order('nombre'));
+export async function gestionarUsuario(cuerpo) {
+  const { data, error } = await sb.functions.invoke('gestionar-usuario', { body: cuerpo });
+  if (error) {
+    let msg = error.message;
+    try { msg = (await error.context.json()).error || msg; } catch { /* respuesta sin JSON */ }
+    throw new Error(msg);
+  }
+  return data;
+}

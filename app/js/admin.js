@@ -1,5 +1,6 @@
 import * as api from './api.js';
 import { $, esc, opciones, intentar, avisar } from './ui.js';
+import { montarUsuarios } from './usuarios.js';
 
 const NIVELES_ATENCION = { 'Primer nivel': 'Primer nivel', 'Segundo nivel': 'Segundo nivel', 'Tercer nivel': 'Tercer nivel' };
 const COLUMNAS_CARGA = ['clues', 'area', 'area_original', 'nombre_original', 'cnis_clave', 'marca', 'modelo', 'serie',
@@ -8,6 +9,7 @@ const COLUMNAS_CARGA = ['clues', 'area', 'area_original', 'nombre_original', 'cn
 export async function montarAdmin(raiz, ctx) {
   if (!ctx.central) { raiz.innerHTML = ''; return; }
   raiz.innerHTML = `
+    <div id="seccion-usuarios"></div>
     <h2>Permiso de altas por unidad</h2>
     <div class="filtros"><label>Buscar unidad <input id="buscar-unidad" type="search"></label></div>
     <div style="max-height:280px;overflow:auto"><table id="tabla-altas"></table></div>
@@ -47,6 +49,7 @@ export async function montarAdmin(raiz, ctx) {
     } catch { ev.target.checked = !ev.target.checked; }
   };
   pintarUnidades();
+  await montarUsuarios($('#seccion-usuarios', raiz), ctx);
 
   const pend = await intentar(() => api.pendientesCnis());
   $('#tabla-pend', raiz).innerHTML = pend.length === 0 ? '<tr><td class="sutil">No hay equipos pendientes.</td></tr>' :

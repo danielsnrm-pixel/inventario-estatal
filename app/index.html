@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inventario Estatal de Equipo Médico — SLP</title>
 <link rel="stylesheet" href="css/app.css">
+<script>
+  // Tipo de enlace de correo (invitación o recuperación) antes de que la librería limpie la dirección.
+  window.__TIPO_ENLACE__ = new URLSearchParams(location.hash.slice(1)).get('type');
+</script>
 <script src="vendor/supabase.js"></script>
 <!-- SheetJS 0.20.3 (la versión de npm 0.18.5 tiene vulnerabilidades conocidas) -->
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
@@ -17,8 +21,14 @@
     <label>Correo <input name="email" type="email" required autocomplete="username"></label>
     <label>Contraseña <input name="password" type="password" required autocomplete="current-password"></label>
     <button type="submit">Entrar</button>
+    <button type="button" id="olvide" class="enlace">¿Olvidó su contraseña?</button>
     <p id="login-error" class="error" role="alert"></p>
   </form>
+</section>
+
+<!-- Pasos de seguridad: definir contraseña, verificación en dos pasos, recuperación -->
+<section id="paso" hidden>
+  <form id="form-paso" class="tarjeta"></form>
 </section>
 
 <section id="app" hidden>

@@ -53,7 +53,9 @@ plataforma-inventario/
 │   │   ├── 0009_importacion.sql         importaciones + importar_equipos
 │   │   ├── 0010_endurecimiento.sql      ajustes de la revisión
 │   │   ├── 0011_unidades_por_region.sql registrar unidad al importar, unidades visibles por región
-│   │   └── 0012_directorios_bitacora_admin.sql directorios de personal y proveedores; bitácora solo admin
+│   │   ├── 0012_directorios_bitacora_admin.sql directorios de personal y proveedores; bitácora solo admin
+│   │   └── 0013_usuarios_y_2fa.sql      alta/baja por admin y Coordinación, 2FA obligatoria central
+│   ├── functions/gestionar-usuario/     invitar, desactivar, reactivar, reiniciar 2FA (llave de servicio)
 │   ├── seed.sql                         datos mínimos de prueba (2 oficinas, 3 unidades, 5 CNIS, usuarios por nivel)
 │   └── tests/
 │       ├── 01_catalogos.test.sql … 09_importacion.test.sql   (pgTAP, uno por migración)
@@ -266,6 +268,23 @@ plataforma-inventario/
 
 - [x] **Step 1: Tests** — 24 pgTAP (alcance por nivel, validación de correo y servicio, sin borrado, bitácora solo admin) y 2 Playwright.
 - [x] **Step 2–4:** implementar y PASS. **Step 5:** Commit `feat: directorios de personal y proveedores; bitácora solo para el administrador`.
+
+### Task 13: Usuarios y seguridad de acceso (decisión del 13 dic 2026)
+
+**Files:**
+- Create: `supabase/migrations/0013_usuarios_y_2fa.sql`, `supabase/tests/13_usuarios_2fa.test.sql`, `supabase/functions/gestionar-usuario/index.ts`, `app/js/seguridad.js`, `app/js/usuarios.js`, `tests/e2e/seguridad.spec.js`
+- Modify: `supabase/tests/shim/00_supabase_shim.sql` (`auth.jwt()`), `supabase/tests/helpers.sql` (`login_como(email, aal)`), `app/js/app.js`, `app/js/api.js`, `app/js/admin.js`, `app/js/unidades.js`, `app/js/ui.js`, `app/index.html`, `tests/e2e/mock.js`, `README.md`
+
+**Interfaces:**
+- `perfiles.correo`, `creado_por`, `creado_en` (los dos últimos los pone un trigger).
+- `sesion_2fa()` = claim `aal = 'aal2'`; `mi_nivel()`, `es_central()`, `es_admin()` devuelven nulo/falso para coordinación y admin sin 2FA. `mi_nivel_registrado()` para que la app sepa pedirla.
+- `puede_gestionar_nivel(nivel)`: admin todos; coordinación todos menos admin. `puede_gestionar_usuario(uuid)`: lo anterior y no a sí mismo.
+- RLS `perfiles`: leer = propio, central todos, regional los de unidad de su región; insertar/actualizar = `puede_gestionar_nivel` y no a sí mismo.
+- Función `gestionar-usuario` (POST, sesión de quien llama): `invitar {nombre, correo, nivel, clues?, oficina_id?}`, `desactivar|reactivar {user_id}` (perfil + bloqueo en Auth), `reiniciar_2fa {user_id}`. Consulta los permisos a la base con la sesión del que llama.
+- App: definir contraseña al llegar por invitación o recuperación; "¿Olvidó su contraseña?"; pedir código 2FA o registrarla (obligatoria para central); sección Usuarios en Administración; consulta de usuarios en Unidades para la regional.
+
+- [x] **Step 1: Tests** — 24 pgTAP (2FA por nivel, quién da de alta a quién, baja inmediata, bitácora) y 7 Playwright (activar 2FA, pedir código, recuperar, definir contraseña, invitar/desactivar/reiniciar 2FA, límites de Coordinación, consulta regional). Revisión de tipos de la función con `deno check`.
+- [ ] **Pendiente:** probar la función y los correos contra el proyecto real de Supabase (no se puede simular aquí).
 
 ### Task 10: Despliegue
 

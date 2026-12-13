@@ -14,7 +14,8 @@ altas habilitables por unidad, préstamos entre unidades e importación del inve
 supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 bitácora · 0005 permisos
                        0006 solicitudes · 0007 altas y bajas · 0008 préstamos · 0009 importación
                        0010 endurecimiento (permisos explícitos, bitácora completa)
-                       0011 unidades por región · 0012 directorios y bitácora solo admin
+                       0011 unidades por región · 0012 directorios y bitácora solo admin · 0013 usuarios y 2FA
+supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
 app/                   index.html, css, js (api.js es lo único que habla con Supabase), vendor
@@ -27,8 +28,8 @@ Requisitos: PostgreSQL 16 con pgTAP (`apt install postgresql-16-pgtap`) y Node 2
 
 ```bash
 npm install
-PGPASSWORD=postgres npm run test:db      # 146 pruebas de permisos, bitácora, solicitudes, préstamos, importación
-npm run test:app                        # 9 pruebas de la app
+PGPASSWORD=postgres npm run test:db      # 170 pruebas de permisos, 2FA, usuarios, bitácora, solicitudes, préstamos, importación
+npm run test:app                        # 20 pruebas de la app (backend simulado)
 ```
 
 ## Publicar (lo hace Daniel con su cuenta)
@@ -45,19 +46,31 @@ npm run test:app                        # 9 pruebas de la app
    Claude puede preparar el SQL a partir de CAT_CNIS del formato INV2026; se pega en *SQL Editor*.
    Las unidades no se cargan aquí: cada una se registra con su región en *Administración › Importar inventario
    de una unidad* (con o sin archivo). El usuario de una unidad se crea después de registrar su unidad.
-4. **Crear usuarios**: en *Authentication › Users › Add user* (correo + contraseña, marcar "Auto confirm").
-   Luego, en *SQL Editor*, darle su perfil:
-   ```sql
-   insert into perfiles(user_id, nombre, nivel, clues, oficina_id)
-   select id, 'Nombre de la persona', 'unidad', 'SPIMB000585', null from auth.users where email = 'correo@dominio';
-   -- nivel: unidad (con clues) · oficina_regional (con oficina_id) · coordinacion · admin
+4. **Seguridad de acceso** (en el panel de Supabase):
+   - *Authentication › Sign In / Providers*: desactivar **"Allow new users to sign up"** (nadie se registra solo).
+   - *Authentication › Sign In / Providers › Email*: contraseña mínima de **10** caracteres.
+   - *Authentication › Multi-Factor*: dejar habilitado **TOTP** (app de autenticación).
+   - *Authentication › Emails › SMTP Settings*: configurar un **servidor de correo propio** (correo institucional o un
+     servicio como Brevo). El de Supabase solo manda 2 correos por hora y solo al equipo del proyecto; sin esto
+     no llegan invitaciones ni recuperaciones. Traducir al español las plantillas "Invite user" y "Reset password".
+   - *Authentication › URL Configuration*: *Site URL* y *Redirect URLs* = dirección pública de la app.
+5. **Función de usuarios** (invita, desactiva, reinicia 2FA; usa la llave de servicio, que nunca va en la app):
+   ```bash
+   npx supabase secrets set APP_URL=https://<direccion-de-la-app>/
+   npx supabase functions deploy gestionar-usuario
    ```
-   Para desactivar a alguien: `update perfiles set activo = false where ...` (su historial se conserva).
-   **Obligatorio:** en *Authentication › Sign In / Providers* desactivar "Allow new users to sign up" para que nadie se registre solo.
-5. **Configurar la app**: en `app/js/config.js` poner la *Project URL* y la *anon public key*
+6. **Primer administrador** (una sola vez; después todo se hace desde la app): en *Authentication › Users › Add user*
+   crear la cuenta de Daniel (correo + contraseña, "Auto confirm") y en *SQL Editor*:
+   ```sql
+   insert into perfiles(user_id, nombre, nivel, correo)
+   select id, 'Daniel ...', 'admin', email from auth.users where email = 'correo@dominio';
+   ```
+   Al entrar, la app le pide activar la verificación en dos pasos. Desde *Administración › Usuarios* se invita a
+   los demás; el usuario de una unidad se invita después de registrar su unidad.
+7. **Configurar la app**: en `app/js/config.js` poner la *Project URL* y la *anon public key*
    (*Project Settings › API*). La anon key es pública por diseño; lo que protege los datos son los permisos de la base.
-6. **Publicar `app/`** en GitHub Pages (Settings › Pages, carpeta `/app` o copiarla a `/docs`) o en el dominio propio.
-7. **Importar inventarios**: el administrador entra a *Administración › Importar inventario* con el archivo de carga
+8. **Publicar `app/`** en GitHub Pages (Settings › Pages, carpeta `/app` o copiarla a `/docs`) o en el dominio propio.
+9. **Importar inventarios**: el administrador entra a *Administración › Importar inventario* con el archivo de carga
    (ver `docs/formato_carga.md`).
 
 ## Reglas que la base garantiza
@@ -66,4 +79,8 @@ npm run test:app                        # 9 pruebas de la app
 - La unidad cambia directo solo área y estado; serie, marca, modelo, inventario y año van por solicitud.
 - Solo Coordinación y administrador autorizan solicitudes, dan bajas, reasignan y habilitan altas.
 - Nada se borra: los equipos se dan de baja y la bitácora no se puede editar ni borrar. Solo el administrador consulta la bitácora.
+- Usuarios: solo administrador y Coordinación dan de alta y de baja (Coordinación no toca administradores; nadie
+  se gestiona a sí mismo). La regional solo consulta los usuarios de sus unidades. Un usuario desactivado pierde
+  el acceso de inmediato.
+- Coordinación y administrador sin verificación en dos pasos no ven ningún dato.
 - Directorios de personal y proveedores: los consultan y cargan oficina regional (sus unidades), Coordinación y administrador.

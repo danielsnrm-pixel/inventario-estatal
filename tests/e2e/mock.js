@@ -8,9 +8,10 @@ function estadoInicial() {
     usuarios: {
       'unidad.a@test': { id: 'u-a', nombre: 'Usuario Unidad A', nivel: 'unidad', clues: 'SLTEST000001', oficina_id: null, activo: true },
       'unidad.b@test': { id: 'u-b', nombre: 'Usuario Unidad B', nivel: 'unidad', clues: 'SLTEST000002', oficina_id: null, activo: true },
-      'coord@test': { id: 'u-c', nombre: 'Coordinación', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true },
+      'coord@test': { id: 'u-c', nombre: 'Coordinación', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true, factor: 'verified' },
       'regional.centro@test': { id: 'u-r', nombre: 'Oficina Centro', nivel: 'oficina_regional', clues: null, oficina_id: 1, activo: true },
-      'admin@test': { id: 'u-adm', nombre: 'Administrador', nivel: 'admin', clues: null, oficina_id: null, activo: true },
+      'admin@test': { id: 'u-adm', nombre: 'Administrador', nivel: 'admin', clues: null, oficina_id: null, activo: true, factor: 'verified' },
+      'coord.nueva@test': { id: 'u-cn', nombre: 'Coordinación Nueva', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true },
     },
     areas: [{ id: 1, nombre: 'Urgencias' }, { id: 2, nombre: 'Terapia intensiva' }],
     oficinas: [{ id: 1, nombre: 'Centro', centros_salud_esperados: 10, hospitales_esperados: 2 }, { id: 2, nombre: 'Huasteca Norte', centros_salud_esperados: null, hospitales_esperados: null }],
@@ -59,7 +60,10 @@ function filtrar(filas, params) {
 async function instalarMock(page, estado) {
   const s = estado || estadoInicial();
   let yo = null;
-  const jwt = (u) => ['e30', Buffer.from(JSON.stringify({ sub: u.id, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated' })).toString('base64url'), 'x'].join('.');
+  const jwt = (u, aal = 'aal1') => ['e30', Buffer.from(JSON.stringify({ sub: u.id, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated', aal })).toString('base64url'), 'c2lnbmF0dXJl'].join('.');
+  const factores = (u) => u.factor ? [{ id: 'f-' + u.id, factor_type: 'totp', status: u.factor, friendly_name: 'Inventario Estatal' }] : [];
+  const usuarioAuth = (u) => ({ id: u.id, email: Object.keys(s.usuarios).find(k => s.usuarios[k] === u), aal: 'authenticated', role: 'authenticated', factors: factores(u) });
+  const sesion = (u, aal) => ({ access_token: jwt(u, aal), token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r', user: usuarioAuth(u) });
   const json = (route, body, status = 200, headers = {}) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', ...headers }, body: JSON.stringify(body) });
 
   await page.route('https://cdn.sheetjs.com/**', (r) => r.fulfill({ path: require('path').join(__dirname, 'vendor/xlsx.full.min.js'), contentType: 'application/javascript' }));
@@ -74,11 +78,43 @@ async function instalarMock(page, estado) {
       const u = s.usuarios[email];
       if (!u) return json(route, { error: 'invalid_grant', error_description: 'Invalid login credentials' }, 400);
       yo = u;
-      return json(route, { access_token: jwt(u), token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r', user: { id: u.id, email, aud: 'authenticated', role: 'authenticated' } });
+      return json(route, sesion(u, 'aal1'));
     }
-    if (p === '/auth/v1/user') return json(route, { id: yo.id, aud: 'authenticated', role: 'authenticated' });
+    if (p === '/auth/v1/user' && req.method() === 'GET') {
+      // El usuario sale del token (así funciona también al llegar desde un enlace de correo).
+      const t = (req.headers()['authorization'] || '').split(' ')[1] || '';
+      try { const sub = JSON.parse(Buffer.from(t.split('.')[1], 'base64url')).sub; yo = Object.values(s.usuarios).find(u => u.id === sub) || yo; } catch { /* sin token */ }
+      return json(route, usuarioAuth(yo));
+    }
+    if (p === '/auth/v1/user' && req.method() === 'PUT') { s.contrasenas = { ...s.contrasenas, [yo.id]: req.postDataJSON().password }; return json(route, usuarioAuth(yo)); }
+    if (p === '/auth/v1/recover') { s.recuperaciones = [...(s.recuperaciones || []), req.postDataJSON().email]; return json(route, {}); }
+    if (p === '/auth/v1/factors' && req.method() === 'POST') {
+      yo.factor = 'unverified';
+      return json(route, { id: 'f-' + yo.id, type: 'totp', totp: { qr_code: 'data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 7 7%22><path d=%22M0 0h3v3H0zM4 0h3v3H4zM0 4h3v3H0zM4 4h1v1H4zM6 4h1v3H6zM4 6h2v1H4z%22/></svg>', secret: 'JBSWY3DPEHPK3PXP', uri: 'otpauth://totp/x' } });
+    }
+    if (/^\/auth\/v1\/factors\/[^/]+$/.test(p) && req.method() === 'DELETE') { yo.factor = null; return json(route, { id: p.split('/').pop() }); }
+    if (/\/challenge$/.test(p)) return json(route, { id: 'reto-1', expires_at: Math.floor(Date.now() / 1000) + 300 });
+    if (/\/verify$/.test(p)) {
+      if (req.postDataJSON().code !== '123456') return json(route, { code: 'mfa_verification_failed', message: 'Invalid TOTP code entered' }, 422);
+      yo.factor = 'verified';
+      return json(route, sesion(yo, 'aal2'));
+    }
     if (p === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
 
+    if (p === '/functions/v1/gestionar-usuario') {
+      const a = req.postDataJSON();
+      s.llamadasFuncion = [...(s.llamadasFuncion || []), a];
+      if (!central(yo)) return json(route, { error: 'Su nivel no puede dar de alta usuarios de ese nivel' }, 403);
+      if (a.accion === 'invitar') {
+        if (s.usuarios[a.correo]) return json(route, { error: 'Ese correo ya tiene cuenta' }, 400);
+        s.usuarios[a.correo] = { id: 'u-' + (++s.sig), nombre: a.nombre, nivel: a.nivel, clues: a.clues, oficina_id: a.oficina_id, activo: true };
+        return json(route, { ok: true });
+      }
+      const u = Object.values(s.usuarios).find(x => x.id === a.user_id);
+      if (a.accion === 'desactivar' || a.accion === 'reactivar') u.activo = a.accion === 'reactivar';
+      if (a.accion === 'reiniciar_2fa') u.factor = null;
+      return json(route, { ok: true });
+    }
     const tabla = p.replace('/rest/v1/', '');
     const prm = [...url.searchParams];
     const cuerpo = req.postData() ? req.postDataJSON() : null;
@@ -86,7 +122,11 @@ async function instalarMock(page, estado) {
 
     if (req.method() === 'GET') {
       let filas;
-      if (tabla === 'perfiles') filas = [{ user_id: yo.id, ...yo }];
+      if (tabla === 'perfiles') {
+        const todos = Object.entries(s.usuarios).map(([correo, u]) => ({ user_id: u.id, correo, ...u }));
+        filas = todos.filter(u => u.user_id === yo.id || central(yo)
+          || (yo.nivel === 'oficina_regional' && u.nivel === 'unidad' && unidadesVisibles(s, yo).some(x => x.clues === u.clues)));
+      }
       else if (tabla === 'areas') filas = s.areas;
       else if (tabla === 'unidades') filas = unidadesVisibles(s, yo);
       else if (tabla === 'oficinas_regionales') filas = s.oficinas;
@@ -190,7 +230,13 @@ async function entrar(page, email) {
   await page.getByLabel('Correo').fill(email);
   await page.getByLabel('Contraseña').fill('x');
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await page.locator('#tabla tbody tr').first().waitFor();
+  const codigo = page.getByLabel('Código');
+  await Promise.race([page.locator('#tabla tbody tr').first().waitFor(), codigo.waitFor()]);
+  if (await codigo.isVisible()) {
+    await codigo.fill('123456');
+    await page.getByRole('button', { name: 'Verificar' }).click();
+    await page.locator('#tabla tbody tr').first().waitFor();
+  }
 }
 
 async function salir(page) {
@@ -198,4 +244,9 @@ async function salir(page) {
   await page.locator('#form-login').waitFor();
 }
 
-module.exports = { instalarMock, entrar, salir };
+// Token como el que trae el enlace del correo de invitación o recuperación.
+function tokenDeEnlace(id) {
+  return ['e30', Buffer.from(JSON.stringify({ sub: id, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated', aal: 'aal1' })).toString('base64url'), 'c2lnbmF0dXJl'].join('.');
+}
+
+module.exports = { instalarMock, entrar, salir, tokenDeEnlace };
