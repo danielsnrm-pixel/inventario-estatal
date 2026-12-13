@@ -13,9 +13,9 @@ meses o después de cualquier incidente o cambio grande.
 **Lo que la plataforma ya tiene**
 
 - Los permisos los aplica la base de datos (seguridad por fila de PostgreSQL), no la pantalla. Aunque alguien llame
-  a la API directamente, cada usuario solo ve y cambia lo que le toca. 201 pruebas automáticas lo comprueban (179 de la base y 22 de la app).
+  a la API directamente, cada usuario solo ve y cambia lo que le toca. 206 pruebas automáticas lo comprueban (184 de la base y 22 de la app).
 - Cuentas solo por invitación (nadie se registra solo). Verificación en dos pasos (2FA) obligatoria para
-  Coordinación y administrador: sin ella esas cuentas no ven ningún dato.
+  oficinas regionales, Coordinación y administrador: sin ella esas cuentas no ven ningún dato (regionales desde 0015).
 - Desactivar a un usuario le quita el acceso a los datos de inmediato y bloquea su inicio de sesión.
 - Nada se borra: los equipos se dan de baja y la bitácora no se puede editar ni borrar. Solo el administrador la consulta.
 - La llave de servicio vive solo en la función de servidor `gestionar-usuario`; la app solo lleva la llave pública.
@@ -42,11 +42,9 @@ seguridad por fila activa en todas las tablas, sin permisos para usuarios anóni
 
 1. Contratar el plan **Pro** de Supabase: lo necesitan los respaldos diarios, los límites de sesión del servidor y el
    bloqueo de contraseñas filtradas.
-2. Hacer obligatoria la 2FA también para las **oficinas regionales**, porque consultan el directorio de personal
-   (datos personales). Recomendado.
-3. Guardar SheetJS dentro de la app (`app/vendor/`) en lugar de cargarlo del sitio de SheetJS (sección 5).
-4. Publicar la app en un servicio que permita encabezados de seguridad (sección 5).
-5. Cumplir lo que pide la ley de datos personales: aviso de privacidad, inventario en el documento de seguridad,
+2. Guardar SheetJS dentro de la app (`app/vendor/`) en lugar de cargarlo del sitio de SheetJS (sección 5).
+3. Publicar la app en un servicio que permita encabezados de seguridad (sección 5).
+4. Cumplir lo que pide la ley de datos personales: aviso de privacidad, inventario en el documento de seguridad,
    instrumento con Supabase como encargado (sección 7).
 
 ---
@@ -59,7 +57,7 @@ seguridad por fila activa en todas las tablas, sin permisos para usuarios anóni
 - Las cuentas solo se crean por invitación desde *Administración › Usuarios*. El registro abierto queda desactivado.
 - Contraseña: mínimo 12 caracteres, con mayúsculas, minúsculas y números. Se recomienda una frase larga.
   No se reutiliza la del correo ni la de otros sistemas. Nunca se envía por correo ni por WhatsApp.
-- 2FA obligatoria para administrador, Coordinación y (recomendado) oficinas regionales, con una app de
+- 2FA obligatoria para administrador, Coordinación y oficinas regionales, con una app de
   autenticación en el celular. Opcional para unidades.
 - Si alguien pierde el celular de la 2FA, Coordinación o el administrador le reinician la verificación desde
   *Administración › Usuarios*, después de confirmar su identidad por teléfono o en persona, nunca solo por correo.
@@ -300,7 +298,6 @@ Cualquier usuario que note algo raro avisa al administrador de inmediato, por te
 
 - [ ] Plan Pro contratado; respaldos diarios visibles en *Database › Backups*
 - [ ] Registro abierto desactivado; contraseña mínima 12 con requisitos; contraseñas filtradas bloqueadas
-- [ ] 2FA obligatoria para regionales (si se aprueba), Coordinación y administrador
 - [ ] Límites de intentos ajustados; límites de sesión (12 h / 8 h) configurados
 - [ ] SMTP propio configurado; plantillas de correo en español
 - [ ] *Site URL* y *Redirect URLs* solo con la dirección pública de la app

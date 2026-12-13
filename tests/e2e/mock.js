@@ -9,7 +9,7 @@ function estadoInicial() {
       'unidad.a@test': { id: 'u-a', nombre: 'Usuario Unidad A', nivel: 'unidad', clues: 'SLTEST000001', oficina_id: null, activo: true },
       'unidad.b@test': { id: 'u-b', nombre: 'Usuario Unidad B', nivel: 'unidad', clues: 'SLTEST000002', oficina_id: null, activo: true },
       'coord@test': { id: 'u-c', nombre: 'Coordinación', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true, factor: 'verified' },
-      'regional.centro@test': { id: 'u-r', nombre: 'Oficina Centro', nivel: 'oficina_regional', clues: null, oficina_id: 1, activo: true },
+      'regional.centro@test': { id: 'u-r', nombre: 'Oficina Centro', nivel: 'oficina_regional', clues: null, oficina_id: 1, activo: true, factor: 'verified' },
       'admin@test': { id: 'u-adm', nombre: 'Administrador', nivel: 'admin', clues: null, oficina_id: null, activo: true, factor: 'verified' },
       'coord.nueva@test': { id: 'u-cn', nombre: 'Coordinación Nueva', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true },
     },

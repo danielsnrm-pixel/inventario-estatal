@@ -1,0 +1,11 @@
+begin;
+select plan(5);
+select login_como('regional.centro@test', 'aal1');
+select is(mi_nivel(), null, 'regional sin 2FA no tiene nivel');
+select is((select count(*)::int from directorio_personal), 0, 'regional sin 2FA no ve el directorio');
+select is((select count(*)::int from equipos), 0, 'regional sin 2FA no ve equipos');
+select is((select count(*)::int from unidades), 0, 'regional sin 2FA no ve unidades');
+reset role; select login_como('unidad.a@test', 'aal1');
+select is(mi_nivel(), 'unidad'::nivel_usuario, 'la unidad sigue sin necesitar 2FA');
+select * from finish();
+rollback;

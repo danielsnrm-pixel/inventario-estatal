@@ -16,7 +16,7 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0006 solicitudes · 0007 altas y bajas · 0008 préstamos · 0009 importación
                        0010 endurecimiento (permisos explícitos, bitácora completa)
                        0011 unidades por región · 0012 directorios y bitácora solo admin · 0013 usuarios y 2FA
-                       0014 revisión de seguridad (datos de auditoría inmutables)
+                       0014 revisión de seguridad (datos de auditoría inmutables) · 0015 2FA para regionales
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
@@ -30,7 +30,7 @@ Requisitos: PostgreSQL 16 con pgTAP (`apt install postgresql-16-pgtap`) y Node 2
 
 ```bash
 npm install
-PGPASSWORD=postgres npm run test:db      # 179 pruebas de permisos, 2FA, usuarios, bitácora, solicitudes, préstamos, importación
+PGPASSWORD=postgres npm run test:db      # 184 pruebas de permisos, 2FA, usuarios, bitácora, solicitudes, préstamos, importación
 npm run test:app                        # 22 pruebas de la app (incluye cierre por inactividad y CSP) (backend simulado)
 ```
 
@@ -85,5 +85,5 @@ npm run test:app                        # 22 pruebas de la app (incluye cierre p
 - Usuarios: solo administrador y Coordinación dan de alta y de baja (Coordinación no toca administradores; nadie
   se gestiona a sí mismo). La regional solo consulta los usuarios de sus unidades. Un usuario desactivado pierde
   el acceso de inmediato.
-- Coordinación y administrador sin verificación en dos pasos no ven ningún dato.
+- Oficina regional, Coordinación y administrador sin verificación en dos pasos no ven ningún dato.
 - Directorios de personal y proveedores: los consultan y cargan oficina regional (sus unidades), Coordinación y administrador.

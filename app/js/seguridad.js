@@ -4,7 +4,7 @@ import * as api from './api.js';
 import { $, esc } from './ui.js';
 
 export const MIN_CONTRASENA = 12; // igual que en Supabase (ver docs/seguridad/protocolos-seguridad.md)
-const CENTRALES = ['coordinacion', 'admin'];
+const CON_2FA_OBLIGATORIA = ['oficina_regional', 'coordinacion', 'admin'];
 
 // Muestra una tarjeta con campos y resuelve con los valores cuando la acción termina sin error.
 // `accion` recibe los valores; si lanza un error, se muestra y la tarjeta sigue abierta.
@@ -65,10 +65,10 @@ export async function verificarDosPasos(perfil) {
       <button type="button" class="enlace" data-cancelar>Salir</button>`, ({ code }) => api.verificarCodigo(factor.id, code.trim()).then(() => true));
     return !!r;
   }
-  if (!CENTRALES.includes(perfil.nivel)) return true; // para los demás niveles es opcional
+  if (!CON_2FA_OBLIGATORIA.includes(perfil.nivel)) return true; // para las unidades es opcional
   const t = await api.registrarTotp();
   const r = await paso(`<h1>Active la verificación en dos pasos</h1>
-    <p class="sutil">Su nivel ve información de todo el estado, por eso es obligatoria.
+    <p class="sutil">Su nivel consulta información de varias unidades y datos del personal, por eso es obligatoria.
       1) Instale en su celular una app de autenticación (Google Authenticator, Microsoft Authenticator o similar).
       2) Escanee este código. 3) Escriba el código de 6 dígitos que le muestra la app.</p>
     <div class="qr"><img alt="Código QR para la app de autenticación" src="${esc(t.qr)}"></div>

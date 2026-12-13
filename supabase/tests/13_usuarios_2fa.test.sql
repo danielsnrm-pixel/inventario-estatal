@@ -5,7 +5,7 @@ insert into auth.users(id, email) values
  ('00000000-0000-0000-0000-0000000000c8', 'nuevo.admin@test'),
  ('00000000-0000-0000-0000-0000000000c9', 'nuevo.coord@test');
 
--- 2FA obligatoria para Coordinación y administrador.
+-- 2FA obligatoria para Coordinación y administrador (y, desde 0015, regionales).
 select login_como('coord@test', 'aal1');
 select is(mi_nivel(), null, 'coordinación sin 2FA no tiene nivel');
 select is(mi_nivel_registrado(), 'coordinacion'::nivel_usuario, 'pero la app sabe que debe pedir la 2FA');
@@ -18,7 +18,8 @@ select throws_ok($$select importar_equipos('x.xlsx', '[]'::jsonb)$$, 'P0001', 'S
 reset role; select login_como('unidad.a@test', 'aal1');
 select is(mi_nivel(), 'unidad'::nivel_usuario, 'la unidad no necesita 2FA');
 reset role; select login_como('regional.centro@test', 'aal1');
-select is(mi_nivel(), 'oficina_regional'::nivel_usuario, 'la regional no necesita 2FA');
+select is(mi_nivel(), null, 'la regional sin 2FA no tiene nivel (0015)');
+reset role; select login_como('regional.centro@test');
 
 -- Regional: consulta quién tiene acceso en sus unidades, no da de alta.
 select is((select count(*)::int from perfiles where nivel = 'unidad'), 3, 'regional ve los usuarios de sus unidades (incluido el inactivo)');
