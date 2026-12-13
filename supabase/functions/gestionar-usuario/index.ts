@@ -2,15 +2,16 @@
 // Necesita la llave de servicio (nunca va en la app), por eso vive aquí y no en el navegador.
 // Los permisos NO se deciden aquí: se consultan a la base con la sesión de quien llama
 // (puede_gestionar_nivel / puede_gestionar_usuario y las reglas de la tabla perfiles).
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.120.0'; // versión fija: se actualiza a propósito, no sola
 
 const URL = Deno.env.get('SUPABASE_URL')!;
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!;
 const SERVICIO = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const APP_URL = Deno.env.get('APP_URL')!; // dirección pública de la app, a donde llega el enlace del correo
 
+// Solo la app publicada puede llamar a la función desde el navegador (sin APP_URL no se responde a nadie).
 const CORS = {
-  'Access-Control-Allow-Origin': APP_URL ? new globalThis.URL(APP_URL).origin : '*',
+  'Access-Control-Allow-Origin': APP_URL ? new globalThis.URL(APP_URL).origin : 'null',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
@@ -82,6 +83,7 @@ Deno.serve(async (req) => {
 
     return negar('Acción desconocida', 400);
   } catch (e) {
-    return negar('Error interno: ' + (e as Error).message, 500);
+    console.error('gestionar-usuario', e); // el detalle queda en los registros de Supabase, no en la respuesta
+    return negar('Error interno; intente de nuevo o avise al administrador', 500);
   }
 });

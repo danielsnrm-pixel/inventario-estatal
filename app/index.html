@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Política de seguridad del contenido: solo corre código de la propia app (y SheetJS); los datos solo van a Supabase.
+     Si se cambia el script en línea de abajo, hay que recalcular su hash (ver docs/seguridad/protocolos-seguridad.md). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-uWPgtkkRPPSsIswwmt1nxCS8QQK18ynvDOPt1GdWRXw=' https://cdn.sheetjs.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="no-referrer">
 <title>Inventario Estatal de Equipo Médico — SLP</title>
 <link rel="stylesheet" href="css/app.css">
 <script>

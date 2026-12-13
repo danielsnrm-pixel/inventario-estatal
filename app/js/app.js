@@ -8,10 +8,33 @@ import { montarUnidades } from './unidades.js';
 import { montarDirectorios } from './directorios.js';
 import { pedirContrasenaNueva, pedirRecuperacion, verificarDosPasos } from './seguridad.js';
 
+// Cierre de sesión automático tras 30 minutos sin usar la app (protocolo de seguridad).
+export const INACTIVIDAD_MS = 30 * 60 * 1000;
+let ultimaActividad = Date.now();
+let vigilando = false;
+function vigilarInactividad() {
+  ultimaActividad = Date.now();
+  if (vigilando) return;
+  vigilando = true;
+  const marcar = () => { ultimaActividad = Date.now(); };
+  ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(e => document.addEventListener(e, marcar, { passive: true }));
+  // Se revisa cada 30 s comparando la hora (funciona aunque el navegador frene la pestaña en segundo plano).
+  setInterval(async () => {
+    if ($('#app').hidden || Date.now() - ultimaActividad < INACTIVIDAD_MS) return;
+    sessionStorage.setItem('cierre_inactividad', '1');
+    await api.logout();
+    location.reload();
+  }, 30 * 1000);
+}
+
 const NOMBRES = { unidad: 'Unidad', oficina_regional: 'Oficina regional', coordinacion: 'Coordinación', admin: 'Administrador' };
 
 async function iniciar() {
-  if (!(await api.sesionActiva())) return mostrarLogin();
+  if (!(await api.sesionActiva())) {
+    const porInactividad = sessionStorage.getItem('cierre_inactividad');
+    sessionStorage.removeItem('cierre_inactividad');
+    return mostrarLogin(porInactividad ? 'Su sesión se cerró por inactividad. Vuelva a entrar.' : '');
+  }
   const enlace = window.__TIPO_ENLACE__; window.__TIPO_ENLACE__ = null;
   let perfil;
   try { perfil = await api.miPerfil(); } catch (e) { await api.logout(); return mostrarLogin(e.message); }
@@ -29,6 +52,7 @@ async function iniciar() {
   };
   ctx.unidadPropia = ctx.unidades.find(u => u.clues === perfil.clues) || null;
   $('#login').hidden = true; $('#app').hidden = false;
+  vigilarInactividad();
   $('#usuario').textContent = `${perfil.nombre} · ${NOMBRES[perfil.nivel]}${ctx.unidadPropia ? ' · ' + ctx.unidadPropia.nombre : ''}`;
   document.querySelectorAll('[data-solo="central"]').forEach(b => { b.hidden = !ctx.central; });
   document.querySelectorAll('[data-solo="region"]').forEach(b => { b.hidden = perfil.nivel === 'unidad'; });

@@ -1,7 +1,7 @@
 // Backend falso de Supabase (Auth + PostgREST) para probar la interfaz.
 // Los permisos reales se prueban en la base (supabase/tests); aquí solo se imita
 // lo que la base devolvería a cada usuario.
-const URL_MOCK = 'http://mock.supabase.local';
+const URL_MOCK = 'https://mock.supabase.co';
 
 function estadoInicial() {
   return {

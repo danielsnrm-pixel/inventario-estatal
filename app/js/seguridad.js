@@ -3,7 +3,7 @@
 import * as api from './api.js';
 import { $, esc } from './ui.js';
 
-export const MIN_CONTRASENA = 10;
+export const MIN_CONTRASENA = 12; // igual que en Supabase (ver docs/seguridad/protocolos-seguridad.md)
 const CENTRALES = ['coordinacion', 'admin'];
 
 // Muestra una tarjeta con campos y resuelve con los valores cuando la acción termina sin error.
@@ -28,11 +28,12 @@ function paso(html, accion) {
 
 export function pedirContrasenaNueva(titulo) {
   return paso(`<h1>${esc(titulo)}</h1>
-    <p class="sutil">Mínimo ${MIN_CONTRASENA} caracteres. No la comparta con nadie.</p>
+    <p class="sutil">Mínimo ${MIN_CONTRASENA} caracteres, con mayúsculas, minúsculas y números. No la comparta con nadie.</p>
     <label>Contraseña nueva <input name="p1" type="password" required autocomplete="new-password"></label>
     <label>Repetir contraseña <input name="p2" type="password" required autocomplete="new-password"></label>
     <button type="submit">Guardar contraseña</button>`, async ({ p1, p2 }) => {
     if (p1.length < MIN_CONTRASENA) throw new Error(`La contraseña debe tener al menos ${MIN_CONTRASENA} caracteres`);
+    if (!/[a-z]/.test(p1) || !/[A-Z]/.test(p1) || !/\d/.test(p1)) throw new Error('La contraseña debe tener mayúsculas, minúsculas y números');
     if (p1 !== p2) throw new Error('Las contraseñas no coinciden');
     await api.definirContrasena(p1);
   });

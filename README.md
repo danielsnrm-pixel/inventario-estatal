@@ -5,6 +5,7 @@ Base de datos estatal del equipo médico de IMSS-Bienestar San Luis Potosí, con
 altas habilitables por unidad, préstamos entre unidades e importación del inventario.
 
 - Diseño: `docs/diseno-etapa1.md` · Plan: `docs/plan-etapa1.md` · Formato de carga: `docs/formato_carga.md`
+- Seguridad: `docs/seguridad/protocolos-seguridad.md` (revisión, respaldos, contraseñas, datos personales, incidentes)
 - Base de datos: `supabase/migrations/` (PostgreSQL en Supabase). Toda la seguridad vive aquí.
 - App web: `app/` (página estática, sin compilación).
 
@@ -15,6 +16,7 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0006 solicitudes · 0007 altas y bajas · 0008 préstamos · 0009 importación
                        0010 endurecimiento (permisos explícitos, bitácora completa)
                        0011 unidades por región · 0012 directorios y bitácora solo admin · 0013 usuarios y 2FA
+                       0014 revisión de seguridad (datos de auditoría inmutables)
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
@@ -28,8 +30,8 @@ Requisitos: PostgreSQL 16 con pgTAP (`apt install postgresql-16-pgtap`) y Node 2
 
 ```bash
 npm install
-PGPASSWORD=postgres npm run test:db      # 170 pruebas de permisos, 2FA, usuarios, bitácora, solicitudes, préstamos, importación
-npm run test:app                        # 20 pruebas de la app (backend simulado)
+PGPASSWORD=postgres npm run test:db      # 179 pruebas de permisos, 2FA, usuarios, bitácora, solicitudes, préstamos, importación
+npm run test:app                        # 22 pruebas de la app (incluye cierre por inactividad y CSP) (backend simulado)
 ```
 
 ## Publicar (lo hace Daniel con su cuenta)
@@ -48,7 +50,8 @@ npm run test:app                        # 20 pruebas de la app (backend simulado
    de una unidad* (con o sin archivo). El usuario de una unidad se crea después de registrar su unidad.
 4. **Seguridad de acceso** (en el panel de Supabase):
    - *Authentication › Sign In / Providers*: desactivar **"Allow new users to sign up"** (nadie se registra solo).
-   - *Authentication › Sign In / Providers › Email*: contraseña mínima de **10** caracteres.
+   - *Authentication › Sign In / Providers › Email*: contraseña mínima de **12** caracteres con dígitos, minúsculas y mayúsculas, y activar
+     "Prevent use of leaked passwords" (plan Pro). Ver el resto de la configuración en `docs/seguridad/protocolos-seguridad.md`.
    - *Authentication › Multi-Factor*: dejar habilitado **TOTP** (app de autenticación).
    - *Authentication › Emails › SMTP Settings*: configurar un **servidor de correo propio** (correo institucional o un
      servicio como Brevo). El de Supabase solo manda 2 correos por hora y solo al equipo del proyecto; sin esto

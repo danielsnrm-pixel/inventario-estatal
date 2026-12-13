@@ -48,12 +48,16 @@ test('al llegar desde la invitación define su contraseña', async ({ page }) =>
   await page.getByLabel('Contraseña nueva').fill('corta');
   await page.getByLabel('Repetir contraseña').fill('corta');
   await page.getByRole('button', { name: 'Guardar contraseña' }).click();
-  await expect(page.locator('#paso-error')).toContainText('al menos 10');
-  await page.getByLabel('Contraseña nueva').fill('una-clave-segura');
-  await page.getByLabel('Repetir contraseña').fill('una-clave-segura');
+  await expect(page.locator('#paso-error')).toContainText('al menos 12');
+  await page.getByLabel('Contraseña nueva').fill('solominusculas-larga');
+  await page.getByLabel('Repetir contraseña').fill('solominusculas-larga');
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+  await expect(page.locator('#paso-error')).toContainText('mayúsculas, minúsculas y números');
+  await page.getByLabel('Contraseña nueva').fill('Una-clave-segura-26');
+  await page.getByLabel('Repetir contraseña').fill('Una-clave-segura-26');
   await page.getByRole('button', { name: 'Guardar contraseña' }).click();
   await expect(page.locator('#tabla tbody tr').first()).toBeVisible();
-  expect(s.contrasenas['u-a']).toBe('una-clave-segura');
+  expect(s.contrasenas['u-a']).toBe('Una-clave-segura-26');
 });
 
 test('el administrador invita, desactiva y reinicia la 2FA de usuarios', async ({ page }) => {
@@ -105,4 +109,28 @@ test('la regional solo consulta los usuarios de sus unidades', async ({ page }) 
   await expect(t).not.toContainText('Coordinación');
   await expect(t.getByRole('button')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Invitar usuario' })).toHaveCount(0);
+});
+
+test('la sesión se cierra sola tras 30 minutos sin actividad', async ({ page }) => {
+  await page.clock.install();
+  await instalarMock(page);
+  await entrar(page, 'unidad.a@test');
+  await page.clock.fastForward('29:00');
+  await expect(page.locator('#app')).toBeVisible();
+  await page.clock.fastForward('02:00');
+  await expect(page.locator('#form-login')).toBeVisible();
+  await expect(page.locator('#login-error')).toHaveText('Su sesión se cerró por inactividad. Vuelva a entrar.');
+});
+
+test('la política de contenido bloquea código inyectado en la página', async ({ page }) => {
+  await instalarMock(page);
+  await entrar(page, 'unidad.a@test');
+  const ejecutado = await page.evaluate(() => new Promise((ok) => {
+    window.__inyectado = false;
+    const img = document.createElement('img');
+    img.setAttribute('src', 'x:'); img.setAttribute('onerror', 'window.__inyectado = true');
+    document.body.append(img);
+    setTimeout(() => ok(window.__inyectado), 300);
+  }));
+  expect(ejecutado).toBe(false);
 });
