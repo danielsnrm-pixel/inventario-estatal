@@ -19,7 +19,7 @@ select throws_ok($$select reasignar_equipo((select id from equipos where serie='
 reset role; select login_como('coord@test');
 select reasignar_equipo((select id from equipos where serie='A-MON-1'), 'SLTEST000002', 'Traslado definitivo');
 select is((select clues from equipos where serie='A-MON-1'), 'SLTEST000002', 'reasignado');
-reset role; select login_como('unidad.a@test');
-select is((select count(*)::int from bitacora where accion='reasignacion' and dato='clues'), 1, 'la unidad anterior conserva el registro de la reasignación');
+reset role; select login_como('admin@test');
+select is((select count(*)::int from bitacora where accion='reasignacion' and dato='clues'), 2, 'la reasignación queda en la bitácora de la unidad anterior y la nueva (la consulta el administrador)');
 select * from finish();
 rollback;

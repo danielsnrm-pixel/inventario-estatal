@@ -14,6 +14,7 @@ altas habilitables por unidad, préstamos entre unidades e importación del inve
 supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 bitácora · 0005 permisos
                        0006 solicitudes · 0007 altas y bajas · 0008 préstamos · 0009 importación
                        0010 endurecimiento (permisos explícitos, bitácora completa)
+                       0011 unidades por región · 0012 directorios y bitácora solo admin
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
 app/                   index.html, css, js (api.js es lo único que habla con Supabase), vendor
@@ -26,7 +27,7 @@ Requisitos: PostgreSQL 16 con pgTAP (`apt install postgresql-16-pgtap`) y Node 2
 
 ```bash
 npm install
-PGPASSWORD=postgres npm run test:db      # 100 pruebas de permisos, bitácora, solicitudes, préstamos, importación
+PGPASSWORD=postgres npm run test:db      # 146 pruebas de permisos, bitácora, solicitudes, préstamos, importación
 npm run test:app                        # 9 pruebas de la app
 ```
 
@@ -64,4 +65,5 @@ npm run test:app                        # 9 pruebas de la app
 - Unidad y oficina regional nunca ven costos; cada unidad ve solo su CLUES (y lo que tenga en préstamo).
 - La unidad cambia directo solo área y estado; serie, marca, modelo, inventario y año van por solicitud.
 - Solo Coordinación y administrador autorizan solicitudes, dan bajas, reasignan y habilitan altas.
-- Nada se borra: los equipos se dan de baja y la bitácora no se puede editar ni borrar.
+- Nada se borra: los equipos se dan de baja y la bitácora no se puede editar ni borrar. Solo el administrador consulta la bitácora.
+- Directorios de personal y proveedores: los consultan y cargan oficina regional (sus unidades), Coordinación y administrador.

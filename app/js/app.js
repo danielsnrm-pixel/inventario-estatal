@@ -5,6 +5,7 @@ import { montarSolicitudes } from './solicitudes.js';
 import { montarPrestamos } from './prestamos.js';
 import { montarAdmin } from './admin.js';
 import { montarUnidades } from './unidades.js';
+import { montarDirectorios } from './directorios.js';
 
 const NOMBRES = { unidad: 'Unidad', oficina_regional: 'Oficina regional', coordinacion: 'Coordinación', admin: 'Administrador' };
 
@@ -28,6 +29,7 @@ async function iniciar() {
     solicitudes: () => montarSolicitudes($('#vista-solicitudes'), ctx),
     prestamos: () => montarPrestamos($('#vista-prestamos'), ctx),
     unidades: () => montarUnidades($('#vista-unidades'), ctx),
+    directorios: () => montarDirectorios($('#vista-directorios'), ctx),
     admin: () => montarAdmin($('#vista-admin'), ctx),
   };
   $('#pestanas').onclick = (e) => {

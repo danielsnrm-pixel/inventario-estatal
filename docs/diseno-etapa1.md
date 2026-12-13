@@ -42,7 +42,7 @@ La etapa 1 construye la base de datos estatal del equipo médico de IMSS-Bienest
 
 ## Usuarios, jerarquía y permisos
 
-Hay cuatro niveles: **unidad → oficina regional → Coordinación Estatal → administrador**. Cada nivel ve todo lo que está debajo de él; los costos solo se ven desde la Coordinación hacia arriba. Se estiman de 300 a 500 usuarios.
+Hay cuatro niveles: **unidad → oficina regional → Coordinación Estatal → administrador**. Cada nivel ve todo lo que está debajo de él; los costos solo se ven desde la Coordinación hacia arriba. El administrador tiene acceso a todo, y es el único que consulta la bitácora de modificaciones. Se estiman de 300 a 500 usuarios.
 
 | Acción | Unidad | Oficina regional | Coordinación | Administrador |
 | --- | --- | --- | --- | --- |
@@ -56,8 +56,10 @@ Hay cuatro niveles: **unidad → oficina regional → Coordinación Estatal → 
 | Dar de baja un equipo de la lista | No; puede ponerlo en estado "en espera de baja" | No | Sí | Sí |
 | Descargar inventario (Excel) | Solo su unidad, con los filtros aplicados | Sus unidades | Todo | Todo |
 | Importar datos, administrar catálogos y usuarios | No | No | Por definir | Sí |
-| Ver la bitácora | De su unidad | De sus unidades | Toda | Toda |
+| Ver la bitácora de modificaciones | No | No | No | Sí, solo el administrador |
 | Ver la lista de unidades (pestaña Unidades) | No | Solo las de su región | Todas, de todas las regiones | Todas |
+| Consultar y cargar el directorio de personal de las unidades | No | Sus unidades | Todas | Todas |
+| Consultar y cargar el directorio de proveedores | No | Sí | Sí | Sí |
 | Registrar una unidad y su región | No | No | Sí | Sí, también al importar su inventario |
 
 - **Autorizan cambios:** solo la Coordinación y el administrador (Daniel).
@@ -130,6 +132,20 @@ Cada oficina regional supervisa cierto número de centros de salud y hospitales,
 - Esto lo aplica la base de datos (reglas por fila), no solo la pantalla.
 - Excepción: para registrar un préstamo, cualquier usuario puede ver el nombre y la CLUES de todas las unidades (solo esos dos datos), porque necesita elegir la unidad que recibe el equipo.
 
+## Directorios de personal y de proveedores (13 dic 2026)
+
+Dos directorios que consultan y cargan la oficina regional, la Coordinación y el administrador. La unidad no los ve. El catálogo de CLUES es la lista de unidades de la pestaña Unidades; el directorio de personal cuelga de cada CLUES.
+
+| Directorio | Datos | Quién ve y carga |
+| --- | --- | --- |
+| Personal de las unidades | Unidad (CLUES), nombre, puesto, teléfono, correo | Oficina regional: solo sus unidades. Coordinación y administrador: todas |
+| Proveedores | Nombre o razón social, servicio que ofrece, persona de contacto, teléfono, correo | Oficina regional, Coordinación y administrador: todos (es estatal) |
+
+- Obligatorios: unidad y nombre en personal; nombre y servicio en proveedores. El correo se valida.
+- Nada se borra: una persona o proveedor que ya no está se marca como inactivo (propuesta de Claude). Las altas y cambios quedan en la bitácora.
+- Ambos directorios se filtran, se buscan y se descargan en Excel.
+- Pendiente: si los proveedores deben ligarse a contratos de mantenimiento o a claves CNIS. Hoy el servicio es texto libre.
+
 ## Clasificación tecnológica y de criticidad
 
 La clasificación se asigna una vez por clave CNIS y cada equipo la hereda; así es pareja en todo el estado. Cada equipo guarda si su clasificación es heredada o ajustada: si cambia la clasificación de una clave CNIS, se actualizan los equipos heredados y los ajustados se respetan (propuesta de Claude).
@@ -177,7 +193,7 @@ Todo cambio queda registrado y nada se borra: la bitácora la escribe la propia 
 - El tipo de cambio: alta, modificación, marcado para baja, baja, importación o cambio autorizado.
 - Si vino de una solicitud, quién la pidió y quién la autorizó.
 
-Nadie puede editar ni borrar la bitácora, ni siquiera el administrador.
+Nadie puede editar ni borrar la bitácora, ni siquiera el administrador. Solo el administrador la consulta (regla del 13 dic 2026): el administrador tiene acceso a todo.
 
 **Cambios que requieren autorización** (serie, marca y modelo)
 

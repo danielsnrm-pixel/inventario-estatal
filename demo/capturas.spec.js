@@ -97,6 +97,8 @@ test('capturas', async ({ page }) => {
   await entrar(page, 'regional.media@demo');
   await page.getByRole('button', { name: 'Unidades' }).click(); await page.waitForTimeout(300);
   await foto(page, '16_region_sus_unidades.png');
+  await page.getByRole('button', { name: 'Directorios' }).click(); await page.waitForTimeout(300);
+  await foto(page, '18_region_directorios.png');
   await page.getByRole('button', { name: 'Salir' }).click(); await page.locator('#form-login').waitFor();
 
   await entrar(page, 'coordinacion@demo');

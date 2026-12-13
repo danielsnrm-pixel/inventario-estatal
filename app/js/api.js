@@ -119,3 +119,14 @@ export function descargarExcel(filas, nombreArchivo) {
   window.XLSX.utils.book_append_sheet(libro, hoja, 'Inventario');
   window.XLSX.writeFile(libro, nombreArchivo);
 }
+
+// Directorios (oficina regional, Coordinación y administrador; la base filtra por región).
+export const listarPersonal = async () =>
+  ok(await sb.from('directorio_personal').select('id,clues,nombre,puesto,telefono,correo,activo').order('nombre'));
+export const listarProveedores = async () =>
+  ok(await sb.from('proveedores').select('id,nombre,contacto,telefono,correo,servicio,activo').order('nombre'));
+export async function guardarEnDirectorio(tabla, datos, id) {
+  const q = id ? sb.from(tabla).update(datos).eq('id', id) : sb.from(tabla).insert(datos);
+  const filas = ok(await q.select('id'));
+  if (!filas.length) throw new Error('No se pudo guardar: fuera de su alcance');
+}

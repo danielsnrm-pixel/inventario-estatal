@@ -126,3 +126,43 @@ test('la unidad no ve la pestaña Unidades', async ({ page }) => {
   await entrar(page, 'unidad.a@test');
   await expect(page.getByRole('button', { name: 'Unidades' })).toBeHidden();
 });
+
+test('la región consulta y carga su directorio de personal y de proveedores', async ({ page }) => {
+  const s = await instalarMock(page);
+  await entrar(page, 'regional.centro@test');
+  await page.getByRole('button', { name: 'Directorios' }).click();
+  const personal = page.locator('#tabla-personal');
+  await expect(personal).toContainText('Ana Pérez');
+  await expect(personal).not.toContainText('Luis Gómez');
+  await expect(page.locator('#tabla-prov')).toContainText('Biomédica del Centro');
+
+  await page.getByRole('button', { name: 'Agregar persona' }).click();
+  const d = page.locator('dialog');
+  await d.getByLabel('Unidad').selectOption({ label: 'Centro de Salud Prueba B' });
+  await d.getByLabel('Nombre').fill('Rosa Díaz');
+  await d.getByLabel('Puesto').fill('Enfermera jefa');
+  await d.getByLabel('Teléfono').fill('444 555 1234');
+  await d.getByLabel('Correo').fill('rosa@test.mx');
+  await d.getByRole('button', { name: 'Guardar' }).click();
+  await expect(personal).toContainText('Rosa Díaz');
+  await expect(personal).toContainText('Enfermera jefa');
+
+  await page.getByRole('button', { name: 'Agregar proveedor' }).click();
+  await d.getByLabel('Nombre o razón social').fill('Rayos X SLP');
+  await d.getByLabel('Servicio que ofrece').fill('Mantenimiento de equipo de imagenología');
+  await d.getByLabel('Teléfono').fill('444 300 0000');
+  await d.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.locator('#tabla-prov')).toContainText('Rayos X SLP');
+
+  await page.locator('#tabla-personal tr', { hasText: 'Ana Pérez' }).getByRole('button', { name: 'Editar' }).click();
+  await d.getByLabel('Estado').selectOption('false');
+  await d.getByRole('button', { name: 'Guardar' }).click();
+  await expect(personal).not.toContainText('Ana Pérez');
+  expect(s.personal.find(p => p.nombre === 'Ana Pérez').activo).toBe(false);
+});
+
+test('la unidad no ve la pestaña Directorios', async ({ page }) => {
+  await instalarMock(page);
+  await entrar(page, 'unidad.a@test');
+  await expect(page.getByRole('button', { name: 'Directorios' })).toBeHidden();
+});

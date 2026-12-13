@@ -68,6 +68,17 @@ module.exports = () => ({
     'admin@demo': { id: 'u4', nombre: 'Administrador', nivel: 'admin', clues: null, oficina_id: null, activo: true },
   },
   areas, oficinas, unidades, cnis, equipos, costos,
+  personal: [
+    { id: 1, clues: 'SPDEMO000001', nombre: 'Laura Martínez', puesto: 'Jefa de Conservación', telefono: '487 872 0000 ext. 120', correo: 'conservacion.hgr@demo.mx', activo: true },
+    { id: 2, clues: 'SPDEMO000001', nombre: 'Jorge Hernández', puesto: 'Ingeniero biomédico', telefono: '487 872 0000 ext. 125', correo: 'biomedica.hgr@demo.mx', activo: true },
+    { id: 3, clues: 'SPDEMO000004', nombre: 'Patricia Sánchez', puesto: 'Responsable de unidad', telefono: '486 863 0000', correo: 'cs.cerritos@demo.mx', activo: true },
+    { id: 4, clues: 'SPDEMO000005', nombre: 'Miguel Torres', puesto: 'Responsable de unidad', telefono: '487 874 0000', correo: 'cs.rayon@demo.mx', activo: true },
+  ],
+  proveedores: [
+    { id: 1, nombre: 'Servicios Biomédicos del Potosí', contacto: 'Ing. Ramírez', telefono: '444 811 0000', correo: 'servicio@sbp-demo.mx', servicio: 'Mantenimiento preventivo y correctivo de ventiladores y monitores', activo: true },
+    { id: 2, nombre: 'Imagen Diagnóstica Integral', contacto: 'Lic. Flores', telefono: '444 822 0000', correo: 'ventas@idi-demo.mx', servicio: 'Rayos X y ultrasonido: mantenimiento y refacciones', activo: true },
+    { id: 3, nombre: 'Frío Médico SLP', contacto: 'Sra. Castillo', telefono: '444 833 0000', correo: 'contacto@friomedico-demo.mx', servicio: 'Red de frío: refrigeradores para biológicos', activo: true },
+  ],
   solicitudes: [
     { id: 501, equipo_id: 3, clues: R, campo: 'serie', valor_actual: 'EB-87410', valor_nuevo: 'EB-87416', motivo: 'Placa de serie verificada en sitio; error de captura', estado: 'pendiente', solicitada_en: '2026-12-10T16:00:00Z' },
     { id: 502, equipo_id: 17, clues: 'SPDEMO000002', campo: 'modelo', valor_actual: 'HeartStart XL+', valor_nuevo: 'HeartStart MRx', motivo: 'Modelo incorrecto en padrón', estado: 'pendiente', solicitada_en: '2026-12-11T09:30:00Z' },

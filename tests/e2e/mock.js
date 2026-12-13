@@ -27,11 +27,15 @@ function estadoInicial() {
       { id: 4, folio: 'EM-000004', clues: 'SLTEST000003', area_id: 1, nombre_original: 'DESFIBRILADOR', cnis_clave: '531.003', marca: 'Zoll', modelo: 'M2', serie: 'C-DESF-1', estado: 'funcional', nivel_tecnologico: 'mediana', criticidad: 1, estado_registro: 'activo' },
     ],
     costos: { 1: 900000 },
+    personal: [{ id: 1, clues: 'SLTEST000001', nombre: 'Ana Pérez', puesto: 'Jefa de conservación', telefono: '444 100 0001', correo: 'ana@test.mx', activo: true },
+      { id: 2, clues: 'SLTEST000003', nombre: 'Luis Gómez', puesto: 'Director', telefono: '481 100 0003', correo: 'luis@test.mx', activo: true }],
+    proveedores: [{ id: 1, nombre: 'Biomédica del Centro', contacto: 'Carlos', telefono: '444 200 0000', correo: 'ventas@bio.mx', servicio: 'Mantenimiento de ventiladores', activo: true }],
     solicitudes: [], prestamos: [], sig: 100,
   };
 }
 
 const central = (u) => ['coordinacion', 'admin'].includes(u.nivel);
+const conDirectorio = (u) => u.nivel !== 'unidad';
 const unidadesVisibles = (s, u) => s.unidades.filter(x => central(u) || x.clues === u.clues || x.oficina_id === u.oficina_id);
 function visibles(s, u) {
   const deOficina = (c) => u.nivel === 'oficina_regional' && s.unidades.some(x => x.clues === c && x.oficina_id === u.oficina_id);
@@ -86,6 +90,8 @@ async function instalarMock(page, estado) {
       else if (tabla === 'areas') filas = s.areas;
       else if (tabla === 'unidades') filas = unidadesVisibles(s, yo);
       else if (tabla === 'oficinas_regionales') filas = s.oficinas;
+      else if (tabla === 'directorio_personal') filas = conDirectorio(yo) ? s.personal.filter(p => unidadesVisibles(s, yo).some(u => u.clues === p.clues)) : [];
+      else if (tabla === 'proveedores') filas = conDirectorio(yo) ? s.proveedores : [];
       else if (tabla === 'resumen_unidades') filas = unidadesVisibles(s, yo).map(u => ({ ...u, oficina: s.oficinas.find(o => o.id === u.oficina_id).nombre,
         equipos: s.equipos.filter(e => e.clues === u.clues && e.estado_registro === 'activo').length }));
       else if (tabla === 'equipos') filas = visibles(s, yo).map(enEquipo);
@@ -105,6 +111,20 @@ async function instalarMock(page, estado) {
       const e = visibles(s, yo).find(x => x.id === id && (central(yo) || x.clues === yo.clues));
       if (e) Object.assign(e, cuerpo);
       return json(route, e ? [{ id }] : []);
+    }
+    if (['directorio_personal', 'proveedores'].includes(tabla) && ['POST', 'PATCH'].includes(req.method())) {
+      const lista = tabla === 'proveedores' ? s.proveedores : s.personal;
+      const permitido = (c) => conDirectorio(yo) && (tabla === 'proveedores' || unidadesVisibles(s, yo).some(u => u.clues === c));
+      if (req.method() === 'POST') {
+        const fila = Array.isArray(cuerpo) ? cuerpo[0] : cuerpo;
+        if (!permitido(fila.clues)) return json(route, { message: 'new row violates row-level security policy' }, 403);
+        lista.push({ activo: true, ...fila, id: ++s.sig });
+        return json(route, [{ id: s.sig }], 201);
+      }
+      const id = Number(url.searchParams.get('id').slice(3));
+      const f = lista.find(x => x.id === id && permitido(x.clues));
+      if (f) Object.assign(f, cuerpo);
+      return json(route, f ? [{ id }] : []);
     }
     if (req.method() === 'PATCH' && tabla === 'oficinas_regionales') {
       const id = Number(url.searchParams.get('id').slice(3));

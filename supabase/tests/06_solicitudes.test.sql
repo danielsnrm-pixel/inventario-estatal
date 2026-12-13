@@ -12,7 +12,9 @@ select is((select count(*)::int from solicitudes_cambio), 0, 'unidad C no ve sol
 reset role; select login_como('coord@test');
 select resolver_solicitud((select id from solicitudes_cambio limit 1), true, 'Verificado con foto');
 select is((select count(*)::int from equipos where serie='A-VENT-1B'), 1, 'autorizada: la serie cambia');
+reset role; select login_como('admin@test');
 select is((select count(*)::int from bitacora where accion='cambio_autorizado' and dato='serie' and solicitud_id is not null), 1, 'bitácora con la solicitud');
+reset role; select login_como('coord@test');
 select throws_ok($$select resolver_solicitud((select id from solicitudes_cambio limit 1), false, 'x')$$, 'P0001', 'La solicitud ya fue resuelta', 'no se resuelve dos veces');
 reset role; select login_como('unidad.a@test');
 select solicitar_cambio((select id from equipos where serie='A-MON-1'),'marca','Philips','Marca mal capturada');

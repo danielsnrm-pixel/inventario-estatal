@@ -52,7 +52,8 @@ plataforma-inventario/
 │   │   ├── 0008_prestamos.sql           préstamos y reasignación
 │   │   ├── 0009_importacion.sql         importaciones + importar_equipos
 │   │   ├── 0010_endurecimiento.sql      ajustes de la revisión
-│   │   └── 0011_unidades_por_region.sql registrar unidad al importar, unidades visibles por región
+│   │   ├── 0011_unidades_por_region.sql registrar unidad al importar, unidades visibles por región
+│   │   └── 0012_directorios_bitacora_admin.sql directorios de personal y proveedores; bitácora solo admin
 │   ├── seed.sql                         datos mínimos de prueba (2 oficinas, 3 unidades, 5 CNIS, usuarios por nivel)
 │   └── tests/
 │       ├── 01_catalogos.test.sql … 09_importacion.test.sql   (pgTAP, uno por migración)
@@ -248,6 +249,23 @@ plataforma-inventario/
 
 - [x] **Step 1: Tests** — 22 pruebas pgTAP (visibilidad por nivel, validaciones, alta y actualización con cambio de región, archivo con otra CLUES, bitácora) y 3 de Playwright (importar unidad nueva y verla desde la región, coordinación ve todo y captura esperados, la unidad no ve la pestaña).
 - [x] **Step 2–4:** implementar y PASS. **Step 5:** Commit `feat: registrar unidades y su región al importar inventario`.
+
+### Task 12: Directorios y bitácora solo para el administrador (cambio del 13 dic 2026)
+
+**Files:**
+- Create: `supabase/migrations/0012_directorios_bitacora_admin.sql`, `supabase/tests/12_directorios_bitacora.test.sql`, `app/js/directorios.js`
+- Modify: `app/js/api.js`, `app/js/app.js`, `app/index.html`, `tests/e2e/mock.js`, `tests/e2e/flujos.spec.js`, `supabase/tests/06_solicitudes.test.sql`, `supabase/tests/08_prestamos.test.sql` (leen la bitácora como admin)
+
+**Interfaces:**
+- `directorio_personal(id, clues → unidades, nombre, puesto, telefono, correo, activo, registrado_por, registrado_en)`.
+- `proveedores(id, nombre, contacto, telefono, correo, servicio, activo, registrado_por, registrado_en)`.
+- Funciones `puede_directorio()` (oficina_regional, coordinacion, admin) y `unidad_de_mi_region(clues)`.
+- RLS: personal → leer/insertar/actualizar si `puede_directorio()` y la unidad está en su alcance; proveedores → si `puede_directorio()`. Sin `delete` (se marca `activo = false`). Triggers de bitácora en ambas.
+- Bitácora: política `leer` = `es_admin()`.
+- Pestaña "Directorios" (oficina regional y central): filtros, alta y edición en diálogo, descarga a Excel.
+
+- [x] **Step 1: Tests** — 24 pgTAP (alcance por nivel, validación de correo y servicio, sin borrado, bitácora solo admin) y 2 Playwright.
+- [x] **Step 2–4:** implementar y PASS. **Step 5:** Commit `feat: directorios de personal y proveedores; bitácora solo para el administrador`.
 
 ### Task 10: Despliegue
 
