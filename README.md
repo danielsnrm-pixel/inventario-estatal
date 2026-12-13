@@ -60,14 +60,45 @@ Una mañana para los pasos 0 a 9, más lo que tarde Sistemas en dar el correo de
 Después de instalar, **cierre y vuelva a abrir PowerShell** y compruebe: `git --version`, `node --version`
 (20 o más), `py --version`. Docker **no** hace falta.
 
+**Permitir que corran npm y npx (una sola vez).** En PowerShell 5.1 de Windows, `npm install` falla con
+*"No se puede cargar el archivo C:\Program Files\nodejs\npm.ps1 porque la ejecución de scripts está
+deshabilitada"*. Se arregla así (responda **S** cuando pregunte):
+
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+Solo cambia su usuario y permite scripts locales y firmados. Si no puede o no quiere cambiarla, escriba `npm.cmd`
+y `npx.cmd` en lugar de `npm` y `npx` en todos los comandos de esta guía.
+
+**Otros tropiezos comunes en Windows**
+
+| Si pasa esto | Haga esto |
+| --- | --- |
+| `npm`, `git` o `py` "no se reconoce como nombre de un cmdlet" | Cierre y vuelva a abrir PowerShell después de instalar. Si sigue, reinicie la sesión de Windows. |
+| La ruta tiene espacios (`plataforma inventario estatal`) y el comando falla o toma solo una parte | Ponga la ruta entre comillas: `cd "C:\Users\<usuario>\OneDrive\Escritorio\plataforma inventario estatal\plataforma-inventario"` |
+| `python` abre la Microsoft Store o no hace nada | Use siempre `py` (así viene en esta guía). Opcional: *Configuración › Aplicaciones › Configuración avanzada de aplicaciones › Alias de ejecución de aplicaciones* y apagar los de `python.exe` y `python3.exe`. |
+| `py -m pip install openpyxl` dice que no encuentra `pip` | `py -m ensurepip --upgrade` y repita. |
+| PowerShell marca error con `<` o `>` | Los textos entre `< >` de esta guía (`<ID_DEL_PROYECTO>`, `<usuario>`) se reemplazan **completos, sin los signos**. |
+| `npx supabase login` abre el navegador | Es normal: inicie sesión en Supabase y autorice; vuelva a PowerShell, que sigue solo. Si no se abre, copie la dirección que muestra en el navegador y pegue en PowerShell el código que le dé la página. |
+| `npx supabase link` pide la contraseña de la base y no se ve lo que escribe | Es normal: escríbala (o péguela con clic derecho) y Enter. |
+| Git dice *"detected dubious ownership in repository"* | `git config --global --add safe.directory "C:/Users/<usuario>/OneDrive/Escritorio/plataforma inventario estatal/plataforma-inventario"` (con diagonales `/`). |
+| `git push` pide usuario y contraseña | Git abre una ventana para iniciar sesión en GitHub en el navegador; no escriba su contraseña en PowerShell. |
+| `npm install` tarda mucho o OneDrive se queda sincronizando | La carpeta `node_modules` tiene miles de archivos. Puede pausar la sincronización de OneDrive mientras instala; `node_modules` no se sube a GitHub. |
+| Un aviso de *npm warn deprecated* o *funding* | Es informativo; solo importan las líneas que dicen **ERR!**. |
+
 Decida también quién será el **administrador de respaldo**: si Daniel pierde su celular, solo otro administrador
 puede reiniciarle la verificación en dos pasos.
 
 ### 1. Instalar dependencias del proyecto
 
 ```powershell
+cd "C:\Users\<usuario>\OneDrive\Escritorio\plataforma inventario estatal\plataforma-inventario"
 npm install
 ```
+
+Instala la consola de Supabase dentro del proyecto (por eso los comandos empiezan con `npx supabase`). Termina con
+una línea como *added NNN packages*.
 
 ### 2. Crear el proyecto en Supabase
 
