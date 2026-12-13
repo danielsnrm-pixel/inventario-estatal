@@ -2,12 +2,17 @@
 
 Base de datos estatal del equipo médico de IMSS-Bienestar San Luis Potosí, con permisos por jerarquía
 (unidad, oficina regional, Coordinación, administrador), bitácora inmutable, solicitudes de cambio,
-altas habilitables por unidad, préstamos entre unidades e importación del inventario.
+altas habilitables por unidad, préstamos entre unidades, importación del inventario, tablero estatal,
+directorios y la pestaña **Herramientas** (buscador CNIS, reportes de falla de alta tecnología y validación
+de inventarios por muestreo con foto).
+
+**Este README es la guía única para poner en marcha la plataforma** (sección *Puesta en marcha*, con comandos
+para Windows). Documentos de apoyo:
 
 - Diseño: `docs/diseno-etapa1.md` · Plan: `docs/plan-etapa1.md` · Formato de carga: `docs/formato_carga.md`
+- Guía de capacitación por nivel: `docs/v1/guia-capacitacion.md` · versión comentada de estos pasos: `docs/v1/pasos-supabase-real.md`
 - Seguridad: `docs/seguridad/protocolos-seguridad.md` (revisión, respaldos, contraseñas, datos personales, incidentes)
-- Base de datos: `supabase/migrations/` (PostgreSQL en Supabase). Toda la seguridad vive aquí.
-- App web: `app/` (página estática, sin compilación).
+- Mover a GoDaddy: `deploy/godaddy/LEEME.md`
 
 ## Estructura
 
@@ -18,84 +23,188 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0011 unidades por región · 0012 directorios y bitácora solo admin · 0013 usuarios y 2FA
                        0014 revisión de seguridad (datos de auditoría inmutables) · 0015 2FA para regionales
                        0016 catálogos desde Excel (CNIS, CLUES, regiones) y tablero
+                       0017 Herramientas: reportes de falla de alta tecnología
+                       0018 Herramientas: validación por muestreo (crea la carpeta privada `validacion` de Storage)
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
 app/                   index.html, css, js (api.js es lo único que habla con Supabase), vendor
+                       pestañas: Inventario · Tablero · Solicitudes · Préstamos · Unidades · Directorios ·
+                       Herramientas (herramientas.js, cnis.js, fallas.js, validacion.js) · Administración
 app/plantillas/        plantilla de Excel para las unidades (se descarga desde la app)
 scripts/carga/         plantilla_unidad.py · procesar_carga.py (Excel de las unidades → archivo de carga)
                        catalogos_desde_inv2026.py (archivos de catálogo a partir del libro INV2026)
+.github/workflows/     pages.yml: publica app/ en GitHub Pages
+deploy/godaddy/        .htaccess y pasos para el hosting definitivo
 tests/e2e/             pruebas de la app (Playwright, con un backend simulado)
-docs/v1/               guía de capacitación por nivel y pasos para poner la plataforma en Supabase real
+docs/v1/               guía de capacitación por nivel y pasos comentados para Supabase real
 ```
 
-## Pruebas
+## Puesta en marcha (lo hace Daniel con su cuenta, en Windows)
 
-Requisitos: PostgreSQL 16 con pgTAP (`apt install postgresql-16-pgtap`) y Node 20+.
+Una mañana para los pasos 0 a 9, más lo que tarde Sistemas en dar el correo del paso 4. Los comandos son para
+**PowerShell**, abierto en la carpeta del proyecto, `Escritorio\plataforma inventario estatal\plataforma-inventario`
+(en el Explorador: clic derecho en la carpeta › *Abrir en Terminal*).
+
+### 0. Requisitos (una sola vez)
+
+| Qué | Para qué | Cómo |
+| --- | --- | --- |
+| Cuenta de **Supabase** | base de datos, usuarios, correo, fotos | https://supabase.com, con un correo del área, no personal |
+| Cuenta de **GitHub** | publicar la beta | https://github.com |
+| **Git** | subir el código a GitHub | `winget install --id Git.Git -e` |
+| **Node.js 20 o más reciente** | trae `npx`, con el que corre la consola de Supabase (no hay que instalarla aparte) | `winget install OpenJS.NodeJS.LTS` |
+| **Python 3** + **openpyxl** | scripts de catálogos y de carga inicial | `winget install Python.Python.3.12` y luego `py -m pip install openpyxl` |
+| App de autenticación en el celular | verificación en dos pasos | Google Authenticator, Microsoft Authenticator u otra |
+
+Después de instalar, **cierre y vuelva a abrir PowerShell** y compruebe: `git --version`, `node --version`
+(20 o más), `py --version`. Docker **no** hace falta.
+
+Decida también quién será el **administrador de respaldo**: si Daniel pierde su celular, solo otro administrador
+puede reiniciarle la verificación en dos pasos.
+
+### 1. Instalar dependencias del proyecto
+
+```powershell
+npm install
+```
+
+### 2. Crear el proyecto en Supabase
+
+En https://supabase.com › *New project*: nombre `inventario-estatal-slp`, región la más cercana a México. Guarde
+la contraseña de la base en un lugar seguro (no en el repositorio ni en un correo). Para la beta basta el plan
+gratuito (se pausa tras una semana sin uso); para producción, plan **Pro** (no se pausa y tiene respaldos diarios).
+El *Project ID* aparece en *Project Settings › General*.
+
+### 3. Subir la base de datos y la función de usuarios
+
+```powershell
+npx supabase login                                  # abre el navegador para autorizar
+npx supabase link --project-ref <ID_DEL_PROYECTO>   # pide la contraseña de la base
+npx supabase db push                                # aplica las migraciones 0001–0018; NO sube seed.sql
+npx supabase secrets set APP_URL=https://<usuario>.github.io/<repositorio>/
+npx supabase functions deploy gestionar-usuario --use-api
+```
+
+- `db push` crea también la carpeta privada `validacion` de *Storage* (fotos de las visitas de validación).
+  Compruebe en *Table Editor* que existen `equipos`, `cat_cnis`, `cat_clues` y `visitas_validacion`, y en
+  *Storage* la carpeta `validacion`.
+- `--use-api` empaqueta la función en los servidores de Supabase, sin Docker.
+- `APP_URL` es la dirección de la app (paso 6); puede llevar varias separadas por comas. La primera es la que va
+  en las invitaciones. La llave de servicio (*service_role* / *secret*) **nunca** se copia a la app ni a GitHub.
+
+### 4. Correo y seguridad de acceso (panel de Supabase › Authentication)
+
+- *Emails › SMTP Settings*: activar **Custom SMTP** con el correo que dé Sistemas o un servicio como Brevo. El
+  correo de Supabase solo manda 2 por hora y solo al equipo del proyecto: sin esto no llegan invitaciones ni
+  recuperaciones. En *Emails › Templates* traducir al español **Invite user** y **Reset password**.
+- *Sign In / Providers*: desactivar **Allow new users to sign up** (nadie se registra solo).
+- *Sign In / Providers › Email*: contraseña mínima de **12** caracteres con dígitos, minúsculas y mayúsculas; en
+  plan Pro, activar *Prevent use of leaked passwords*. El resto, en `docs/seguridad/protocolos-seguridad.md`.
+- *Multi-Factor*: dejar habilitado **TOTP**.
+- *URL Configuration*: *Site URL* = `https://<usuario>.github.io/<repositorio>/` y en *Redirect URLs*
+  `https://<usuario>.github.io/<repositorio>/**`.
+
+### 5. Primer administrador (una sola vez)
+
+En *Authentication › Users › Add user* crear la cuenta de Daniel (correo y contraseña, *Auto confirm user*) y en
+*SQL Editor*:
+
+```sql
+insert into perfiles(user_id, nombre, nivel, correo)
+select id, 'Daniel ...', 'admin', email from auth.users where email = 'correo@dominio';
+```
+
+Repetir con el administrador de respaldo. Todo lo demás (usuarios, catálogos, unidades) se hace desde la app.
+
+### 6. Publicar la beta en GitHub Pages
+
+Sandbox mientras se autoriza el dominio y hosting de GoDaddy.
+
+1. En GitHub, *New repository* (por ejemplo `inventario-estatal`). Con la cuenta gratuita Pages solo publica
+   repositorios **públicos**: el código y los documentos quedan a la vista (los datos no, viven en Supabase).
+   Para que sea privado hace falta GitHub Pro. No agregue README ni licencia al crearlo.
+2. Subir el código. La carpeta `plataforma-inventario` del escritorio ya trae su historial de git; desde ella:
+   ```powershell
+   git remote add origin https://github.com/<usuario>/<repositorio>.git
+   git push -u origin master
+   ```
+   GitHub pide iniciar sesión la primera vez (se abre el navegador).
+3. *Settings › Secrets and variables › Actions › Variables*: crear `SUPABASE_URL` (*Project URL*) y
+   `SUPABASE_ANON_KEY` (*anon* o *publishable key*), de *Project Settings › API* en Supabase. Son públicas por
+   diseño; lo que protege los datos son los permisos de la base. El flujo de publicación rechaza la llave de servicio.
+4. *Settings › Pages › Source*: **GitHub Actions**. Luego *Actions › Publicar app en GitHub Pages › Run workflow*.
+   Después, cada cambio en `app/` que se suba a `master` (o `main`) publica solo.
+5. La dirección queda en `https://<usuario>.github.io/<repositorio>/`: debe coincidir con la de los pasos 3 y 4.
+
+Limitaciones de GitHub Pages: no permite encabezados de seguridad (la app lleva su política de contenido en
+`index.html` y se niega a mostrarse dentro de otra página), y GitHub pide no usar Pages para manejar contraseñas:
+úsese como beta con usuarios de prueba.
+
+### 7. Cargar catálogos (en la app, *Administración › Catálogos*)
+
+Preparar los archivos a partir del libro INV2026 (ya están hechos en la carpeta `carga-inicial\catalogos` del
+escritorio; esto los rehace):
+
+```powershell
+py scripts\carga\catalogos_desde_inv2026.py "C:\Users\<usuario>\OneDrive\Escritorio\yiria\INV2026_Formato_Inventario_Estatal_v2.xlsx" catalogos
+```
+
+Cargar en este orden: **oficinas regionales** (`plantilla_regiones.xlsx`, con cuántos centros de salud y hospitales
+supervisa cada una) → **claves CNIS** (`catalogo_cnis.xlsx`) → **CLUES** (`catalogo_clues.xlsx`). La columna
+*criticidad* de CNIS va vacía: el equipo copia la *criticidad_sugerida* donde esté de acuerdo. Volver a cargar
+solo agrega y actualiza; nunca borra. Cada carga dice cuántos registros entraron y el motivo de los rechazados.
+
+### 8. Usuarios y unidades del piloto (en la app)
+
+- *Administración › Usuarios › Invitar usuario*: Coordinación y oficinas regionales. Les llega un correo para
+  definir contraseña y registrar la verificación en dos pasos.
+- *Administración › Importar inventario de una unidad*: registrar cada unidad con su región (si su CLUES está en
+  el catálogo, los datos se llenan solos) y después invitar a su usuario.
+
+### 9. Carga inicial de inventarios
+
+1. Mandar a las unidades la plantilla (*Administración › Plantilla de Excel para las unidades*; trae costo
+   opcional). También pueden mandar su propio Excel de activo fijo.
+2. Procesar lo recibido:
+   ```powershell
+   py scripts\carga\procesar_carga.py --cnis catalogos\catalogo_cnis.xlsx --salida procesados "C:\ruta\archivos_recibidos"
+   ```
+   Por unidad sale `carga_<CLUES>.xlsx`: hoja **Carga** (para importar) y hoja **Revision** (renglones en amarillo =
+   revisar: estado no reconocido, serie repetida, costo ilegible, clave CNIS por asignar con 3 sugerencias).
+   `resumen_procesamiento.xlsx` resume cada archivo. Opcional: `--equivalencias equivalencias.xlsx` (columnas
+   *nombre*, *cnis_clave*) con los nombres que el equipo ya asignó a mano.
+3. Importar cada archivo en *Administración › Importar inventario de una unidad* (ver `docs/formato_carga.md`).
+
+### 10. Verificación final
+
+- [ ] La pantalla de entrada dice **v1.0.0** abajo del formulario.
+- [ ] Daniel entra, registra la verificación en dos pasos y ve todas las pestañas, incluida *Herramientas*.
+- [ ] *¿Olvidó su contraseña?* manda el correo de recuperación y llega (revisar también *spam*).
+- [ ] Invitar a un usuario de prueba de una unidad: le llega el correo, define su contraseña y solo ve su
+      unidad, sin costos y sin las pestañas *Unidades*, *Directorios* ni *Administración*.
+- [ ] Un usuario de oficina regional de prueba ve solo las unidades de su región en *Inventario*, *Tablero* y *Unidades*.
+- [ ] El *Tablero* muestra los totales y *Herramientas › Buscador CNIS* encuentra una clave cargada.
+- [ ] En una visita de validación de prueba se sube una foto (comprueba la carpeta `validacion`).
+- [ ] Desactivar al usuario de prueba: ya no puede entrar.
+- [ ] Recorrer la lista de `docs/seguridad/protocolos-seguridad.md` (sección 10) antes de abrir a todas las unidades.
+
+### Más adelante: GoDaddy
+
+Cuando se autorice el dominio y hosting: `deploy/godaddy/LEEME.md` (subir `app/` + `.htaccess`, cambiar las
+direcciones en Supabase y en `APP_URL`). La base de datos no se mueve.
+
+## Pruebas (desarrollo)
+
+Corren en Linux o en WSL de Windows. Requisitos: PostgreSQL 16 con pgTAP (`apt install postgresql-16-pgtap`),
+Node 20+ y Python 3 con openpyxl.
 
 ```bash
 npm install
-PGPASSWORD=postgres npm run test:db      # 215 pruebas: permisos, 2FA, usuarios, bitácora, solicitudes, préstamos, importación, catálogos, tablero
-npm run test:app                        # 28 pruebas de la app con backend simulado (incluye tablero, catálogos, cierre por inactividad y CSP)
-python3 -m unittest discover -s scripts/carga   # procesamiento de la carga inicial
+PGPASSWORD=postgres npm run test:db              # 259 pruebas de la base (permisos, 2FA, usuarios, bitácora, catálogos, tablero, Herramientas)
+npm run test:app                                # 33 pruebas de la app con backend simulado
+python3 -m unittest discover -s scripts/carga   # 3 pruebas del procesamiento de la carga inicial
 ```
-
-## Publicar (lo hace Daniel con su cuenta)
-
-1. **Crear el proyecto** en https://supabase.com (plan Pro recomendado para producción: no se pausa y tiene respaldos diarios).
-   Región sugerida: la más cercana a México. Guardar la contraseña de la base en un lugar seguro.
-2. **Subir la base** desde esta carpeta:
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref <ID_DEL_PROYECTO>
-   npx supabase db push          # aplica supabase/migrations; NO sube seed.sql
-   ```
-3. **Cargar catálogos** desde la app, con el primer administrador ya creado (paso 6): *Administración › Catálogos*.
-   Orden: oficinas regionales → claves CNIS → CLUES. Los archivos se preparan con
-   `scripts/carga/catalogos_desde_inv2026.py` a partir del libro INV2026 (ver `docs/v1/pasos-supabase-real.md`).
-   Las unidades no se cargan aquí: cada una se registra con su región en *Administración › Importar inventario
-   de una unidad* (con o sin archivo); si su CLUES está en el catálogo, sus datos se llenan solos.
-4. **Seguridad de acceso** (en el panel de Supabase):
-   - *Authentication › Sign In / Providers*: desactivar **"Allow new users to sign up"** (nadie se registra solo).
-   - *Authentication › Sign In / Providers › Email*: contraseña mínima de **12** caracteres con dígitos, minúsculas y mayúsculas, y activar
-     "Prevent use of leaked passwords" (plan Pro). Ver el resto de la configuración en `docs/seguridad/protocolos-seguridad.md`.
-   - *Authentication › Multi-Factor*: dejar habilitado **TOTP** (app de autenticación).
-   - *Authentication › Emails › SMTP Settings*: configurar un **servidor de correo propio** (correo institucional o un
-     servicio como Brevo). El de Supabase solo manda 2 correos por hora y solo al equipo del proyecto; sin esto
-     no llegan invitaciones ni recuperaciones. Traducir al español las plantillas "Invite user" y "Reset password".
-   - *Authentication › URL Configuration*: *Site URL* = dirección pública de la app y en *Redirect URLs* la misma
-     terminada en `**`. Beta en GitHub Pages: `https://<usuario>.github.io/<repositorio>/` y
-     `https://<usuario>.github.io/<repositorio>/**`.
-5. **Función de usuarios** (invita, desactiva, reinicia 2FA; usa la llave de servicio, que nunca va en la app):
-   ```bash
-   npx supabase secrets set APP_URL=https://<usuario>.github.io/<repositorio>/   # beta; varias separadas por comas
-   npx supabase functions deploy gestionar-usuario
-   ```
-6. **Primer administrador** (una sola vez; después todo se hace desde la app): en *Authentication › Users › Add user*
-   crear la cuenta de Daniel (correo + contraseña, "Auto confirm") y en *SQL Editor*:
-   ```sql
-   insert into perfiles(user_id, nombre, nivel, correo)
-   select id, 'Daniel ...', 'admin', email from auth.users where email = 'correo@dominio';
-   ```
-   Al entrar, la app le pide activar la verificación en dos pasos. Desde *Administración › Usuarios* se invita a
-   los demás; el usuario de una unidad se invita después de registrar su unidad.
-7. **Publicar la beta en GitHub Pages** (sandbox, mientras se autoriza el dominio y hosting de GoDaddy):
-   - Subir este repositorio a GitHub. Con la cuenta gratuita, Pages solo publica repositorios **públicos**: el código
-     y los documentos quedan a la vista (los datos no, viven en Supabase). Para que sea privado hace falta GitHub Pro.
-   - *Settings › Secrets and variables › Actions › Variables*: crear `SUPABASE_URL` (*Project URL*) y
-     `SUPABASE_ANON_KEY` (*anon / publishable key*). Son públicas por diseño; lo que protege los datos son los
-     permisos de la base. La llave de servicio **nunca** va en GitHub: el flujo de publicación la rechaza.
-   - *Settings › Pages › Source*: **GitHub Actions**. Cada cambio en `app/` en la rama `main` publica solo
-     (`.github/workflows/pages.yml`); también se puede lanzar a mano en *Actions*.
-   - Dirección: `https://<usuario>.github.io/<repositorio>/`. Es la que va en Supabase (paso 4) y en `APP_URL` (paso 5).
-   - Limitaciones de GitHub Pages: no permite encabezados de seguridad (la app lleva su política de contenido en
-     `index.html` y se niega a mostrarse dentro de otra página), y GitHub pide no usar Pages para manejar
-     contraseñas: úsese como beta con usuarios de prueba.
-8. **Migrar a GoDaddy** cuando se autorice: ver `deploy/godaddy/LEEME.md` (subir `app/` + `.htaccess`, cambiar
-   direcciones en Supabase y `APP_URL`). La base de datos no se mueve.
-9. **Importar inventarios**: las unidades llenan la plantilla (se descarga en *Administración*) o mandan su propio
-   Excel; `scripts/carga/procesar_carga.py` los convierte al formato de carga y marca lo que hay que revisar.
-   El administrador los importa en *Administración › Importar inventario* (ver `docs/formato_carga.md`).
 
 ## Versión
 
@@ -115,3 +224,6 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
   el acceso de inmediato.
 - Oficina regional, Coordinación y administrador sin verificación en dos pasos no ven ningún dato.
 - Directorios de personal y proveedores: los consultan y cargan oficina regional (sus unidades), Coordinación y administrador.
+- Herramientas: los reportes de falla los crea la unidad para sus equipos de alta tecnología; solo Coordinación y
+  administrador cambian su estado. Las visitas de validación las crean Coordinación y administrador; la unidad y
+  su región ven el resultado y las fotos solo al cerrarse la visita.
