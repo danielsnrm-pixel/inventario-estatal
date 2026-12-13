@@ -1,6 +1,7 @@
 import * as api from './api.js';
-import { $, esc, intentar, avisar } from './ui.js';
+import { $, esc, opciones, intentar, avisar } from './ui.js';
 
+const NIVELES_ATENCION = { 'Primer nivel': 'Primer nivel', 'Segundo nivel': 'Segundo nivel', 'Tercer nivel': 'Tercer nivel' };
 const COLUMNAS_CARGA = ['clues', 'area', 'area_original', 'nombre_original', 'cnis_clave', 'marca', 'modelo', 'serie',
   'num_inventario', 'estado', 'anio_adquisicion', 'tipo_mantenimiento', 'contrato', 'costo'];
 
@@ -11,9 +12,24 @@ export async function montarAdmin(raiz, ctx) {
     <div class="filtros"><label>Buscar unidad <input id="buscar-unidad" type="search"></label></div>
     <div style="max-height:280px;overflow:auto"><table id="tabla-altas"></table></div>
     <h2>Equipos pendientes de clave CNIS</h2><table id="tabla-pend"></table>
-    ${ctx.admin ? `<h2>Importar inventario</h2>
-      <p class="sutil">Archivo .xlsx con el formato de carga (primera hoja, encabezados en la primera fila).</p>
-      <input type="file" id="archivo" accept=".xlsx"><p id="resultado-imp"></p>` : ''}`;
+    ${ctx.admin ? `<h2>Importar inventario de una unidad</h2>
+      <p class="sutil">Capture los datos de la unidad y la región a la que pertenece; la unidad queda en la lista de esa región.
+        Si la CLUES ya existe se actualizan sus datos. El archivo es opcional: sin archivo solo se registra la unidad.</p>
+      <form id="form-imp" class="rejilla">
+        <label>CLUES <input name="clues" required autocomplete="off" list="lista-clues"></label>
+        <datalist id="lista-clues">${ctx.unidades.map(u => `<option value="${esc(u.clues)}">${esc(u.nombre)}</option>`).join('')}</datalist>
+        <label>Nombre de la unidad <input name="nombre" required></label>
+        <label>Centro de salud u hospital <select name="categoria" required>${opciones({ centro_salud: 'Centro de salud', hospital: 'Hospital' }, '', 'Elegir…')}</select></label>
+        <label>Tipo (opcional) <input name="tipo" list="lista-tipos" placeholder="Hospital General, Centro de Salud rural…"></label>
+        <datalist id="lista-tipos">${[...new Set(ctx.unidades.map(u => u.tipo).filter(Boolean))].map(t => `<option value="${esc(t)}">`).join('')}</datalist>
+        <label>Nivel de atención <select name="nivel_atencion">${opciones(NIVELES_ATENCION, '', '—')}</select></label>
+        <label>Municipio <input name="municipio"></label>
+        <label>Oficina regional <select name="oficina_id" required>${opciones(Object.fromEntries(ctx.oficinas.map(o => [o.id, o.nombre])), '', 'Elegir…')}</select></label>
+        <label>Inventario (.xlsx, opcional) <input type="file" name="archivo" id="archivo" accept=".xlsx"></label>
+        <p id="nota-unidad" class="sutil"></p>
+        <div><button type="submit" id="importar">Registrar unidad e importar</button></div>
+      </form>
+      <p id="resultado-imp"></p>` : ''}`;
 
   const pintarUnidades = () => {
     const t = $('#buscar-unidad', raiz).value.toLowerCase();
@@ -37,18 +53,55 @@ export async function montarAdmin(raiz, ctx) {
     '<thead><tr><th>Folio</th><th>CLUES</th><th>Equipo</th><th>Marca</th><th>Modelo</th><th>Serie</th></tr></thead><tbody>' +
     pend.map(e => `<tr><td>${esc(e.folio)}</td><td>${esc(e.clues)}</td><td>${esc(e.nombre_original)}</td><td>${esc(e.marca)}</td><td>${esc(e.modelo)}</td><td>${esc(e.serie)}</td></tr>`).join('') + '</tbody>';
 
-  const archivo = $('#archivo', raiz);
-  if (archivo) archivo.onchange = async () => {
-    const f = archivo.files[0]; if (!f) return;
-    const libro = window.XLSX.read(await f.arrayBuffer());
-    const filas = window.XLSX.utils.sheet_to_json(libro.Sheets[libro.SheetNames[0]], { defval: null, raw: false });
-    const faltan = COLUMNAS_CARGA.slice(0, 1).concat(['nombre_original', 'estado']).filter(c => filas.length && !(c in filas[0]));
-    if (!filas.length || faltan.length) { avisar(`El archivo no tiene el formato de carga${faltan.length ? ': faltan ' + faltan.join(', ') : ''}`); return; }
-    const renglones = filas.map(r => r.__rowNum__ + 1); // número real de renglón en Excel
-    const limpias = filas.map(r => Object.fromEntries(COLUMNAS_CARGA.filter(c => r[c] !== null && r[c] !== '').map(c => [c, c === 'costo' ? String(r[c]).replace(/[$,\s]/g, '') : String(r[c]).trim()])));
-    const r = await intentar(() => api.importarEquipos(f.name, limpias));
-    $('#resultado-imp', raiz).innerHTML = `${r.aceptados} aceptado(s), ${r.rechazados} rechazado(s)` +
-      (r.rechazos.length ? '<ul>' + r.rechazos.map(x => `<li>Renglón ${renglones[x.fila - 1]}: ${esc(x.motivo)}</li>`).join('') + '</ul>' : '');
-    archivo.value = '';
+  const form = $('#form-imp', raiz);
+  if (!form) return;
+  const region = (id) => ctx.oficinas.find(o => o.id === Number(id))?.nombre;
+  const existente = () => ctx.unidades.find(u => u.clues === form.clues.value.replace(/\s/g, '').toUpperCase());
+  const actualizarNota = () => {
+    const u = existente();
+    let nota = u ? `Unidad ya registrada en la región ${region(u.oficina_id)}; se actualizarán sus datos.` : '';
+    if (u && form.oficina_id.value && Number(form.oficina_id.value) !== u.oficina_id) {
+      nota += ` Se moverá a la región ${region(form.oficina_id.value)}.`;
+    }
+    $('#nota-unidad', raiz).textContent = nota;
+  };
+  form.clues.onchange = () => {
+    const u = existente();
+    if (u) {
+      form.nombre.value = u.nombre; form.categoria.value = u.es_hospital ? 'hospital' : 'centro_salud';
+      form.tipo.value = u.tipo || ''; form.nivel_atencion.value = u.nivel_atencion || '';
+      form.municipio.value = u.municipio || ''; form.oficina_id.value = u.oficina_id;
+    }
+    actualizarNota();
+  };
+  form.oficina_id.onchange = actualizarNota;
+
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const d = Object.fromEntries(new FormData(form));
+    const unidad = { clues: d.clues, nombre: d.nombre, categoria: d.categoria, tipo: d.tipo, nivel_atencion: d.nivel_atencion,
+      municipio: d.municipio, oficina_id: Number(d.oficina_id) };
+    const f = form.archivo.files[0];
+    let r, renglones = [];
+    if (!f) {
+      r = await intentar(() => api.registrarUnidad(unidad));
+    } else {
+      const libro = window.XLSX.read(await f.arrayBuffer());
+      const filas = window.XLSX.utils.sheet_to_json(libro.Sheets[libro.SheetNames[0]], { defval: null, raw: false });
+      const faltan = ['nombre_original', 'estado'].filter(c => filas.length && !(c in filas[0]));
+      if (!filas.length || faltan.length) { avisar(`El archivo no tiene el formato de carga${faltan.length ? ': faltan ' + faltan.join(', ') : ''}`); return; }
+      renglones = filas.map(x => x.__rowNum__ + 1); // número real de renglón en Excel
+      const limpias = filas.map(x => Object.fromEntries(COLUMNAS_CARGA.filter(c => x[c] !== null && x[c] !== '').map(c => [c, c === 'costo' ? String(x[c]).replace(/[$,\s]/g, '') : String(x[c]).trim()])));
+      r = await intentar(() => api.importarInventarioUnidad(unidad, f.name, limpias));
+    }
+    const nombreRegion = region(unidad.oficina_id);
+    let html = `<strong>${esc(r.clues)}</strong> ${r.nueva ? 'registrada' : 'actualizada'} en la región ${esc(nombreRegion)}` +
+      (r.oficina_anterior ? ` (antes en ${esc(region(r.oficina_anterior))})` : '') + '.';
+    const imp = r.importacion;
+    if (imp) html += ` Inventario: ${imp.aceptados} aceptado(s), ${imp.rechazados} rechazado(s)` +
+      (imp.rechazos.length ? '<ul>' + imp.rechazos.map(x => `<li>Renglón ${renglones[x.fila - 1]}: ${esc(x.motivo)}</li>`).join('') + '</ul>' : '');
+    $('#resultado-imp', raiz).innerHTML = html;
+    Object.assign(ctx, await api.catalogos());
+    form.reset(); $('#nota-unidad', raiz).textContent = '';
   };
 }

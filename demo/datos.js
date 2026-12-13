@@ -1,9 +1,16 @@
 // Datos de ejemplo para las capturas de presentación (ficticios).
-const U = (clues, nombre, oficina_id, altas = false) => ({ clues, nombre, oficina_id, puede_dar_altas: altas });
+const U = (clues, nombre, oficina_id, tipo, municipio, altas = false) => ({ clues, nombre, oficina_id, tipo, municipio,
+  es_hospital: tipo.startsWith('Hospital'), nivel_atencion: tipo.startsWith('Hospital') ? 'Segundo nivel' : 'Primer nivel', puede_dar_altas: altas });
 const unidades = [
-  U('SPDEMO000001', 'Hospital General Rioverde', 1, true), U('SPDEMO000002', 'Hospital General Soledad', 2),
-  U('SPDEMO000003', 'Hospital General Ciudad Valles', 3), U('SPDEMO000004', 'Centro de Salud Cerritos', 1),
-  U('SPDEMO000005', 'Centro de Salud Rayón', 1), U('SPDEMO000006', 'Hospital Comunitario Matehuala', 4),
+  U('SPDEMO000001', 'Hospital General Rioverde', 1, 'Hospital General', 'Rioverde', true), U('SPDEMO000002', 'Hospital General Soledad', 2, 'Hospital General', 'Soledad de Graciano Sánchez'),
+  U('SPDEMO000003', 'Hospital General Ciudad Valles', 3, 'Hospital General', 'Ciudad Valles'), U('SPDEMO000004', 'Centro de Salud Cerritos', 1, 'Centro de Salud', 'Cerritos'),
+  U('SPDEMO000005', 'Centro de Salud Rayón', 1, 'Centro de Salud', 'Rayón'), U('SPDEMO000006', 'Hospital Comunitario Matehuala', 4, 'Hospital Comunitario', 'Matehuala'),
+];
+const oficinas = [
+  { id: 1, nombre: 'Zona Media', centros_salud_esperados: 38, hospitales_esperados: 3 },
+  { id: 2, nombre: 'Centro', centros_salud_esperados: 52, hospitales_esperados: 4 },
+  { id: 3, nombre: 'Huasteca', centros_salud_esperados: null, hospitales_esperados: null },
+  { id: 4, nombre: 'Altiplano', centros_salud_esperados: 41, hospitales_esperados: 3 },
 ];
 const areas = ['Urgencias', 'Terapia intensiva', 'Quirófano', 'Tococirugía', 'Hospitalización', 'Consulta externa', 'Imagenología', 'Inmunizaciones', 'CEyE', 'Laboratorio']
   .map((nombre, i) => ({ id: i + 1, nombre }));
@@ -60,7 +67,7 @@ module.exports = () => ({
     'coordinacion@demo': { id: 'u3', nombre: 'Coordinación Estatal', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true },
     'admin@demo': { id: 'u4', nombre: 'Administrador', nivel: 'admin', clues: null, oficina_id: null, activo: true },
   },
-  areas, unidades, cnis, equipos, costos,
+  areas, oficinas, unidades, cnis, equipos, costos,
   solicitudes: [
     { id: 501, equipo_id: 3, clues: R, campo: 'serie', valor_actual: 'EB-87410', valor_nuevo: 'EB-87416', motivo: 'Placa de serie verificada en sitio; error de captura', estado: 'pendiente', solicitada_en: '2026-12-10T16:00:00Z' },
     { id: 502, equipo_id: 17, clues: 'SPDEMO000002', campo: 'modelo', valor_actual: 'HeartStart XL+', valor_nuevo: 'HeartStart MRx', motivo: 'Modelo incorrecto en padrón', estado: 'pendiente', solicitada_en: '2026-12-11T09:30:00Z' },

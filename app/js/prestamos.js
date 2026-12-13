@@ -2,7 +2,7 @@ import * as api from './api.js';
 import { $, esc, intentar } from './ui.js';
 
 export async function montarPrestamos(raiz, ctx) {
-  const nombre = Object.fromEntries(ctx.unidades.map(u => [u.clues, u.nombre]));
+  const nombre = Object.fromEntries(ctx.directorio.map(u => [u.clues, u.nombre]));
   raiz.innerHTML = '<h2>Préstamos abiertos</h2><table id="tabla-pre"></table>';
   async function cargar() {
     const filas = await intentar(() => api.listarPrestamos());

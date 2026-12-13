@@ -4,6 +4,7 @@ import { montarInventario } from './inventario.js';
 import { montarSolicitudes } from './solicitudes.js';
 import { montarPrestamos } from './prestamos.js';
 import { montarAdmin } from './admin.js';
+import { montarUnidades } from './unidades.js';
 
 const NOMBRES = { unidad: 'Unidad', oficina_regional: 'Oficina regional', coordinacion: 'Coordinación', admin: 'Administrador' };
 
@@ -11,20 +12,22 @@ async function iniciar() {
   if (!(await api.sesionActiva())) return mostrarLogin();
   let perfil;
   try { perfil = await api.miPerfil(); } catch (e) { await api.logout(); return mostrarLogin(e.message); }
-  const { areas, unidades } = await api.catalogos();
   const ctx = {
-    perfil, areas, unidades,
+    perfil, ...(await api.catalogos()),
     central: ['coordinacion', 'admin'].includes(perfil.nivel),
     admin: perfil.nivel === 'admin',
-    unidadPropia: unidades.find(u => u.clues === perfil.clues) || null,
+    unidadPropia: null,
   };
+  ctx.unidadPropia = ctx.unidades.find(u => u.clues === perfil.clues) || null;
   $('#login').hidden = true; $('#app').hidden = false;
   $('#usuario').textContent = `${perfil.nombre} · ${NOMBRES[perfil.nivel]}${ctx.unidadPropia ? ' · ' + ctx.unidadPropia.nombre : ''}`;
   document.querySelectorAll('[data-solo="central"]').forEach(b => { b.hidden = !ctx.central; });
+  document.querySelectorAll('[data-solo="region"]').forEach(b => { b.hidden = perfil.nivel === 'unidad'; });
   const vistas = {
     inventario: () => montarInventario($('#vista-inventario'), ctx),
     solicitudes: () => montarSolicitudes($('#vista-solicitudes'), ctx),
     prestamos: () => montarPrestamos($('#vista-prestamos'), ctx),
+    unidades: () => montarUnidades($('#vista-unidades'), ctx),
     admin: () => montarAdmin($('#vista-admin'), ctx),
   };
   $('#pestanas').onclick = (e) => {

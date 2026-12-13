@@ -28,8 +28,18 @@ export async function miPerfil() {
 
 export const catalogos = async () => ({
   areas: ok(await sb.from('areas').select('id,nombre').order('nombre')),
-  unidades: ok(await sb.from('unidades').select('clues,nombre,oficina_id,puede_dar_altas').order('nombre')),
+  // La base solo devuelve las unidades que el usuario puede ver (su región, o todas si es central).
+  unidades: ok(await sb.from('unidades').select('clues,nombre,tipo,es_hospital,nivel_atencion,municipio,oficina_id,puede_dar_altas').order('nombre')),
+  oficinas: ok(await sb.from('oficinas_regionales').select('id,nombre,centros_salud_esperados,hospitales_esperados').order('nombre')),
+  // Nombre de todas las unidades, solo para préstamos.
+  directorio: ok(await sb.rpc('directorio_unidades')),
 });
+
+export const resumenUnidades = async () => ok(await sb.from('resumen_unidades').select('*').order('nombre'));
+export async function actualizarOficina(id, cambios) {
+  const filas = ok(await sb.from('oficinas_regionales').update(cambios).eq('id', id).select('id'));
+  if (!filas.length) throw new Error('No se pudo guardar la región');
+}
 
 function aplicarFiltros(q, f) {
   if (f.clues) q = q.eq('clues', f.clues);
@@ -99,6 +109,9 @@ export const listarPrestamos = async () =>
 export const pendientesCnis = async () =>
   ok(await sb.from('equipos_pendientes_cnis').select('id,folio,clues,nombre_original,marca,modelo,serie').order('folio'));
 export const importarEquipos = (archivo, filas) => rpc('importar_equipos', { p_archivo: archivo, p_filas: filas });
+export const registrarUnidad = (unidad) => rpc('registrar_unidad', { p_unidad: unidad });
+export const importarInventarioUnidad = (unidad, archivo, filas) =>
+  rpc('importar_inventario_unidad', { p_unidad: unidad, p_archivo: archivo, p_filas: filas });
 
 export function descargarExcel(filas, nombreArchivo) {
   const hoja = window.XLSX.utils.json_to_sheet(filas);

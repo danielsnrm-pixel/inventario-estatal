@@ -50,7 +50,9 @@ plataforma-inventario/
 │   │   ├── 0006_solicitudes.sql         solicitudes de cambio + autorizar
 │   │   ├── 0007_altas_bajas.sql         alta habilitable, baja y reversión
 │   │   ├── 0008_prestamos.sql           préstamos y reasignación
-│   │   └── 0009_importacion.sql         importaciones + importar_equipos
+│   │   ├── 0009_importacion.sql         importaciones + importar_equipos
+│   │   ├── 0010_endurecimiento.sql      ajustes de la revisión
+│   │   └── 0011_unidades_por_region.sql registrar unidad al importar, unidades visibles por región
 │   ├── seed.sql                         datos mínimos de prueba (2 oficinas, 3 unidades, 5 CNIS, usuarios por nivel)
 │   └── tests/
 │       ├── 01_catalogos.test.sql … 09_importacion.test.sql   (pgTAP, uno por migración)
@@ -225,6 +227,27 @@ plataforma-inventario/
 
 - [ ] **Step 1: Tests fallidos** — unidad solicita cambio de serie y coord lo autoriza desde la bandeja; botón "Dar de alta" ausente hasta que coord habilita; unidad A presta a B y B ve el equipo marcado "En préstamo"; admin importa el archivo de 4 filas de Task 7 y ve "1 aceptado, 3 rechazados".
 - [ ] **Step 2:** FAIL. **Step 3:** implementar. **Step 4:** PASS. **Step 5:** Commit `feat: flujos de solicitudes, altas, préstamos e importación`.
+
+### Task 11: Unidades por región al importar (cambio del 13 dic 2026)
+
+**Files:**
+- Create: `supabase/migrations/0011_unidades_por_region.sql`, `supabase/tests/11_unidades_por_region.test.sql`, `app/js/unidades.js`
+- Modify: `app/js/admin.js`, `app/js/api.js`, `app/js/app.js`, `app/js/inventario.js`, `app/js/prestamos.js`, `app/index.html`, `tests/e2e/mock.js`, `tests/e2e/flujos.spec.js`, `docs/formato_carga.md`
+
+**Interfaces:**
+- Consumes: Tasks 1–7.
+- Produces:
+  - `oficinas_regionales.centros_salud_esperados int`, `hospitales_esperados int` (opcionales, los captura central).
+  - `unidades.municipio text`, `registrada_por uuid`, `registrada_en timestamptz`; `importaciones.clues text`.
+  - Política `leer` de `unidades`: central todas; oficina regional `oficina_id = mi_oficina()`; unidad `clues = mi_clues()`.
+  - RPC `directorio_unidades() returns table(clues, nombre)`: todas las unidades, solo CLUES y nombre, para préstamos.
+  - Vista `resumen_unidades` (security_invoker): unidad + región + número de equipos activos.
+  - RPC `registrar_unidad(p_unidad jsonb) returns jsonb` — solo central. Campos: `clues, nombre, categoria ('centro_salud'|'hospital'), tipo, nivel_atencion, municipio, oficina_id`. Crea o actualiza; devuelve `{clues, nueva, oficina_anterior}`.
+  - RPC `importar_inventario_unidad(p_unidad jsonb, p_archivo text, p_filas jsonb) returns jsonb` — solo admin. Registra la unidad y llama `importar_equipos` con la CLUES de la unidad en cada fila; rechaza el archivo completo si trae otra CLUES. Todo o nada.
+  - Pestaña "Unidades" (oficina regional y central) y formulario "Importar inventario de una unidad" (admin).
+
+- [x] **Step 1: Tests** — 22 pruebas pgTAP (visibilidad por nivel, validaciones, alta y actualización con cambio de región, archivo con otra CLUES, bitácora) y 3 de Playwright (importar unidad nueva y verla desde la región, coordinación ve todo y captura esperados, la unidad no ve la pestaña).
+- [x] **Step 2–4:** implementar y PASS. **Step 5:** Commit `feat: registrar unidades y su región al importar inventario`.
 
 ### Task 10: Despliegue
 

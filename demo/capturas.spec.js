@@ -70,15 +70,36 @@ test('capturas', async ({ page }) => {
   await page.getByRole('button', { name: 'Administración' }).click(); await page.waitForTimeout(300);
   const XLSX = require('xlsx'); const os = require('os');
   const hoja = XLSX.utils.json_to_sheet([
-    { clues: 'SPDEMO000003', nombre_original: 'MONITOR', estado: 'funcional', serie: 'NEW-1' },
-    { clues: 'SPDEMO000003', nombre_original: 'BOMBA INFUSION', estado: 'funcional', serie: 'NEW-2' },
-    { clues: 'SPXXXX999999', nombre_original: 'VENTILADOR', estado: 'funcional', serie: 'NEW-3' },
-    { clues: 'SPDEMO000003', nombre_original: 'DESFIBRILADOR', estado: 'descompuesto', serie: 'NEW-4' },
+    { nombre_original: 'MONITOR', estado: 'funcional', serie: 'NEW-1' },
+    { nombre_original: 'BOMBA INFUSION', estado: 'funcional', serie: 'NEW-2' },
+    { nombre_original: 'REFRIGERADOR BIOLOGICOS', estado: 'funcional', serie: 'NEW-3' },
+    { nombre_original: 'DESFIBRILADOR', estado: 'descompuesto', serie: 'NEW-4' },
   ]);
   const libro = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(libro, hoja, 'Carga');
-  const f = path.join(os.tmpdir(), 'HG_CIUDAD_VALLES.xlsx'); XLSX.writeFile(libro, f);
-  await page.locator('#archivo').setInputFiles(f);
+  const f = path.join(os.tmpdir(), 'CS_CIUDAD_FERNANDEZ.xlsx'); XLSX.writeFile(libro, f);
+  const form = page.locator('#form-imp');
+  await form.getByLabel('CLUES').fill('SPDEMO000007');
+  await form.getByLabel('Nombre de la unidad').fill('Centro de Salud Ciudad Fernández');
+  await form.getByLabel('Centro de salud u hospital').selectOption('centro_salud');
+  await form.getByLabel('Tipo (opcional)').fill('Centro de Salud');
+  await form.getByLabel('Nivel de atención').selectOption('Primer nivel');
+  await form.getByLabel('Municipio').fill('Ciudad Fernández');
+  await form.getByLabel('Oficina regional').selectOption({ label: 'Zona Media' });
+  await form.locator('#archivo').setInputFiles(f);
+  await form.scrollIntoViewIfNeeded();
+  await foto(page, '14_admin_importar_inventario.png');
+  await form.getByRole('button', { name: 'Registrar unidad e importar' }).click();
   await page.locator('#resultado-imp').getByText('aceptado').waitFor();
   await page.locator('#resultado-imp').scrollIntoViewIfNeeded();
-  await foto(page, '14_admin_importar_inventario.png');
+  await foto(page, '15_admin_unidad_registrada.png');
+  await page.getByRole('button', { name: 'Salir' }).click(); await page.locator('#form-login').waitFor();
+
+  await entrar(page, 'regional.media@demo');
+  await page.getByRole('button', { name: 'Unidades' }).click(); await page.waitForTimeout(300);
+  await foto(page, '16_region_sus_unidades.png');
+  await page.getByRole('button', { name: 'Salir' }).click(); await page.locator('#form-login').waitFor();
+
+  await entrar(page, 'coordinacion@demo');
+  await page.getByRole('button', { name: 'Unidades' }).click(); await page.waitForTimeout(300);
+  await foto(page, '17_coordinacion_todas_las_unidades.png');
 });

@@ -64,22 +64,65 @@ test('la unidad A presta un equipo y la unidad B lo ve en préstamo', async ({ p
   await expect(fila.getByLabel('Estado')).toHaveCount(0);
 });
 
-test('el administrador importa un archivo y ve aceptados y rechazados', async ({ page }) => {
+test('el administrador importa el inventario de una unidad nueva y la región la ve en su lista', async ({ page }) => {
   await instalarMock(page);
   const hoja = XLSX.utils.json_to_sheet([
-    { clues: 'SLTEST000001', nombre_original: 'ELECTROCAUTERIO', estado: 'funcional', serie: 'Q-1', costo: '$350,000' },
-    { clues: 'SLFALSA00001', nombre_original: 'X', estado: 'funcional' },
-    { clues: 'SLTEST000001', nombre_original: 'VENTILADOR', estado: 'funcional', serie: 'A-VENT-1' },
-    { clues: 'SLTEST000001', nombre_original: 'MONITOR', estado: 'roto', serie: 'Q-9' },
+    { nombre_original: 'BASCULA', estado: 'funcional', serie: 'N-1', costo: '$9,000' },
+    { nombre_original: 'MONITOR', estado: 'roto', serie: 'N-2' },
+    { nombre_original: 'REFRIGERADOR', estado: 'funcional', serie: 'N-3' },
   ]);
   const libro = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(libro, hoja, 'Carga');
-  const archivo = path.join(os.tmpdir(), 'carga_prueba.xlsx'); XLSX.writeFile(libro, archivo);
+  const archivo = path.join(os.tmpdir(), 'carga_unidad.xlsx'); XLSX.writeFile(libro, archivo);
 
   await entrar(page, 'admin@test');
   await page.getByRole('button', { name: 'Administración' }).click();
-  await page.locator('#archivo').setInputFiles(archivo);
-  await expect(page.locator('#resultado-imp')).toContainText('1 aceptado(s), 3 rechazado(s)');
-  await expect(page.locator('#resultado-imp')).toContainText('Renglón 3: CLUES inexistente');
-  await expect(page.locator('#resultado-imp')).toContainText('Renglón 5: Estado inválido');
+  const f = page.locator('#form-imp');
+  await f.getByLabel('CLUES').fill('slnueva00001');
+  await f.getByLabel('Nombre de la unidad').fill('Centro de Salud Nuevo');
+  await f.getByLabel('Centro de salud u hospital').selectOption('centro_salud');
+  await f.getByLabel('Municipio').fill('Soledad');
+  await f.getByLabel('Oficina regional').selectOption({ label: 'Centro' });
+  await f.locator('#archivo').setInputFiles(archivo);
+  await f.getByRole('button', { name: 'Registrar unidad e importar' }).click();
+  await expect(page.locator('#resultado-imp')).toContainText('SLNUEVA00001 registrada en la región Centro');
+  await expect(page.locator('#resultado-imp')).toContainText('2 aceptado(s), 1 rechazado(s)');
+  await expect(page.locator('#resultado-imp')).toContainText('Renglón 3: Estado inválido');
   fs.unlinkSync(archivo);
+
+  // Una CLUES ya registrada precarga sus datos y avisa si cambia de región.
+  await f.getByLabel('CLUES').fill('SLTEST000003');
+  await f.getByLabel('CLUES').dispatchEvent('change');
+  await expect(f.getByLabel('Nombre de la unidad')).toHaveValue('Hospital de Prueba C');
+  await f.getByLabel('Oficina regional').selectOption({ label: 'Centro' });
+  await expect(page.locator('#nota-unidad')).toContainText('ya registrada en la región Huasteca Norte');
+  await expect(page.locator('#nota-unidad')).toContainText('Se moverá a la región Centro');
+
+  await salir(page);
+  await entrar(page, 'regional.centro@test');
+  await page.getByRole('button', { name: 'Unidades' }).click();
+  const tabla = page.locator('#tabla-unidades');
+  await expect(tabla).toContainText('Centro de Salud Nuevo');
+  await expect(tabla).toContainText('Hospital de Prueba A');
+  await expect(tabla).not.toContainText('Hospital de Prueba C');
+  await expect(page.locator('#tabla-regiones')).toContainText('2 de 10');
+  await expect(page.locator('#tabla-regiones')).not.toContainText('Huasteca');
+});
+
+test('Coordinación ve todas las unidades y captura cuántas supervisa cada región', async ({ page }) => {
+  const s = await instalarMock(page);
+  await entrar(page, 'coord@test');
+  await page.getByRole('button', { name: 'Unidades' }).click();
+  await expect(page.locator('#tabla-unidades')).toContainText('Hospital de Prueba C');
+  await expect(page.locator('#conteo-unidades')).toHaveText('3 unidad(es)');
+  await page.getByLabel('Región').selectOption({ label: 'Huasteca Norte' });
+  await expect(page.locator('#conteo-unidades')).toHaveText('1 unidad(es)');
+  const esperados = page.getByLabel('Hospitales esperados Huasteca Norte');
+  await esperados.fill('4'); await esperados.dispatchEvent('change');
+  await expect.poll(() => s.oficinas[1].hospitales_esperados).toBe(4);
+});
+
+test('la unidad no ve la pestaña Unidades', async ({ page }) => {
+  await instalarMock(page);
+  await entrar(page, 'unidad.a@test');
+  await expect(page.getByRole('button', { name: 'Unidades' })).toBeHidden();
 });

@@ -9,13 +9,15 @@ function estadoInicial() {
       'unidad.a@test': { id: 'u-a', nombre: 'Usuario Unidad A', nivel: 'unidad', clues: 'SLTEST000001', oficina_id: null, activo: true },
       'unidad.b@test': { id: 'u-b', nombre: 'Usuario Unidad B', nivel: 'unidad', clues: 'SLTEST000002', oficina_id: null, activo: true },
       'coord@test': { id: 'u-c', nombre: 'Coordinación', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true },
+      'regional.centro@test': { id: 'u-r', nombre: 'Oficina Centro', nivel: 'oficina_regional', clues: null, oficina_id: 1, activo: true },
       'admin@test': { id: 'u-adm', nombre: 'Administrador', nivel: 'admin', clues: null, oficina_id: null, activo: true },
     },
     areas: [{ id: 1, nombre: 'Urgencias' }, { id: 2, nombre: 'Terapia intensiva' }],
+    oficinas: [{ id: 1, nombre: 'Centro', centros_salud_esperados: 10, hospitales_esperados: 2 }, { id: 2, nombre: 'Huasteca Norte', centros_salud_esperados: null, hospitales_esperados: null }],
     unidades: [
-      { clues: 'SLTEST000001', nombre: 'Hospital de Prueba A', oficina_id: 1, puede_dar_altas: false },
-      { clues: 'SLTEST000002', nombre: 'Centro de Salud Prueba B', oficina_id: 1, puede_dar_altas: false },
-      { clues: 'SLTEST000003', nombre: 'Hospital de Prueba C', oficina_id: 2, puede_dar_altas: false },
+      { clues: 'SLTEST000001', nombre: 'Hospital de Prueba A', tipo: 'Hospital General', es_hospital: true, oficina_id: 1, puede_dar_altas: false },
+      { clues: 'SLTEST000002', nombre: 'Centro de Salud Prueba B', tipo: 'Centro de Salud', es_hospital: false, oficina_id: 1, puede_dar_altas: false },
+      { clues: 'SLTEST000003', nombre: 'Hospital de Prueba C', tipo: 'Hospital Comunitario', es_hospital: true, oficina_id: 2, puede_dar_altas: false },
     ],
     cnis: { '531.001': 'Ventilador volumétrico', '531.002': 'Monitor de signos vitales', '531.003': 'Desfibrilador' },
     equipos: [
@@ -30,6 +32,7 @@ function estadoInicial() {
 }
 
 const central = (u) => ['coordinacion', 'admin'].includes(u.nivel);
+const unidadesVisibles = (s, u) => s.unidades.filter(x => central(u) || x.clues === u.clues || x.oficina_id === u.oficina_id);
 function visibles(s, u) {
   const deOficina = (c) => u.nivel === 'oficina_regional' && s.unidades.some(x => x.clues === c && x.oficina_id === u.oficina_id);
   return s.equipos.filter(e => central(u) || e.clues === u.clues || deOficina(e.clues) ||
@@ -81,7 +84,10 @@ async function instalarMock(page, estado) {
       let filas;
       if (tabla === 'perfiles') filas = [{ user_id: yo.id, ...yo }];
       else if (tabla === 'areas') filas = s.areas;
-      else if (tabla === 'unidades') filas = s.unidades;
+      else if (tabla === 'unidades') filas = unidadesVisibles(s, yo);
+      else if (tabla === 'oficinas_regionales') filas = s.oficinas;
+      else if (tabla === 'resumen_unidades') filas = unidadesVisibles(s, yo).map(u => ({ ...u, oficina: s.oficinas.find(o => o.id === u.oficina_id).nombre,
+        equipos: s.equipos.filter(e => e.clues === u.clues && e.estado_registro === 'activo').length }));
       else if (tabla === 'equipos') filas = visibles(s, yo).map(enEquipo);
       else if (tabla === 'equipo_costos') filas = central(yo) ? Object.entries(s.costos).map(([id, costo]) => ({ equipo_id: Number(id), costo })) : [];
       else if (tabla === 'solicitudes_cambio') filas = s.solicitudes.filter(x => central(yo) || x.clues === yo.clues).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
@@ -100,8 +106,23 @@ async function instalarMock(page, estado) {
       if (e) Object.assign(e, cuerpo);
       return json(route, e ? [{ id }] : []);
     }
+    if (req.method() === 'PATCH' && tabla === 'oficinas_regionales') {
+      const id = Number(url.searchParams.get('id').slice(3));
+      const o = central(yo) && s.oficinas.find(x => x.id === id);
+      if (o) Object.assign(o, cuerpo);
+      return json(route, o ? [{ id }] : []);
+    }
     if (tabla.startsWith('rpc/')) {
       const fn = tabla.slice(4), a = cuerpo;
+      const registrar = (p) => {
+        const clues = p.clues.replace(/\s/g, '').toUpperCase();
+        const ant = s.unidades.find(u => u.clues === clues);
+        const datos = { clues, nombre: p.nombre, tipo: p.tipo || null, municipio: p.municipio || null, nivel_atencion: p.nivel_atencion || null, oficina_id: p.oficina_id, es_hospital: p.categoria === 'hospital' };
+        if (ant) Object.assign(ant, datos); else s.unidades.push({ ...datos, puede_dar_altas: false });
+        return { clues, nueva: !ant, oficina_anterior: ant && ant.oficina_id !== p.oficina_id ? ant.oficina_id : null };
+      };
+      if (fn === 'directorio_unidades') return json(route, s.unidades.map(u => ({ clues: u.clues, nombre: u.nombre })));
+      if (fn === 'registrar_unidad') return json(route, registrar(a.p_unidad));
       if (fn === 'solicitar_cambio') {
         const e = s.equipos.find(x => x.id === a.p_equipo_id);
         s.solicitudes.push({ id: ++s.sig, equipo_id: e.id, clues: e.clues, campo: a.p_campo, valor_actual: e[a.p_campo], valor_nuevo: a.p_valor_nuevo, motivo: a.p_motivo, estado: 'pendiente', solicitada_en: new Date().toISOString() });
@@ -124,15 +145,18 @@ async function instalarMock(page, estado) {
         s.prestamos.push({ id: ++s.sig, equipo_id: e.id, clues_origen: e.clues, clues_destino: a.p_clues_destino, motivo: a.p_motivo, prestado_en: '2026-12-11', devuelto_en: null });
         return json(route, s.sig);
       }
-      if (fn === 'importar_equipos') {
+      if (fn === 'importar_equipos' || fn === 'importar_inventario_unidad') {
         const rechazos = []; let ok = 0;
+        const reg = fn === 'importar_inventario_unidad' ? registrar(a.p_unidad) : null;
+        if (reg) a.p_filas = a.p_filas.map(f => ({ ...f, clues: reg.clues }));
         a.p_filas.forEach((f, i) => {
           if (!s.unidades.some(u => u.clues === f.clues)) rechazos.push({ fila: i + 1, motivo: 'CLUES inexistente' });
           else if (!['funcional', 'no_funcional', 'espera_baja'].includes(f.estado)) rechazos.push({ fila: i + 1, motivo: 'Estado inválido' });
           else if (s.equipos.some(e => e.clues === f.clues && e.serie === f.serie)) rechazos.push({ fila: i + 1, motivo: 'Serie repetida en la unidad' });
           else { ok++; s.equipos.push({ id: ++s.sig, folio: `EM-${String(s.sig).padStart(6, '0')}`, ...f, estado_registro: 'activo' }); }
         });
-        return json(route, { id: 1, archivo: a.p_archivo, total: a.p_filas.length, aceptados: ok, rechazados: rechazos.length, rechazos });
+        const imp = { id: 1, archivo: a.p_archivo, total: a.p_filas.length, aceptados: ok, rechazados: rechazos.length, rechazos };
+        return json(route, reg ? { ...reg, importacion: imp } : imp);
       }
       return json(route, { message: `rpc ${fn} no simulada` }, 400);
     }

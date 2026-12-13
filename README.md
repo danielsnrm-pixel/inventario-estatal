@@ -40,8 +40,10 @@ npm run test:app                        # 9 pruebas de la app
    npx supabase link --project-ref <ID_DEL_PROYECTO>
    npx supabase db push          # aplica supabase/migrations; NO sube seed.sql
    ```
-3. **Cargar catálogos** (oficinas regionales, 342 unidades, CAT_CNIS, costos de referencia, áreas estándar).
-   Claude puede preparar el SQL a partir de CAT_UNIDADES y CAT_CNIS del formato INV2026; se pega en *SQL Editor*.
+3. **Cargar catálogos** (oficinas regionales, CAT_CNIS, costos de referencia, áreas estándar).
+   Claude puede preparar el SQL a partir de CAT_CNIS del formato INV2026; se pega en *SQL Editor*.
+   Las unidades no se cargan aquí: cada una se registra con su región en *Administración › Importar inventario
+   de una unidad* (con o sin archivo). El usuario de una unidad se crea después de registrar su unidad.
 4. **Crear usuarios**: en *Authentication › Users › Add user* (correo + contraseña, marcar "Auto confirm").
    Luego, en *SQL Editor*, darle su perfil:
    ```sql

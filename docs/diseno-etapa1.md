@@ -57,6 +57,8 @@ Hay cuatro niveles: **unidad → oficina regional → Coordinación Estatal → 
 | Descargar inventario (Excel) | Solo su unidad, con los filtros aplicados | Sus unidades | Todo | Todo |
 | Importar datos, administrar catálogos y usuarios | No | No | Por definir | Sí |
 | Ver la bitácora | De su unidad | De sus unidades | Toda | Toda |
+| Ver la lista de unidades (pestaña Unidades) | No | Solo las de su región | Todas, de todas las regiones | Todas |
+| Registrar una unidad y su región | No | No | Sí | Sí, también al importar su inventario |
 
 - **Autorizan cambios:** solo la Coordinación y el administrador (Daniel).
 - **Baja (propuesta de Claude):** la unidad avisa poniendo el estado "en espera de baja"; solo la Coordinación o el administrador dan de baja el registro, y pueden revertirlo.
@@ -89,12 +91,44 @@ Cada equipo es un registro ligado a una unidad (CLUES) y a una clave CNIS. Sus d
 
 **Catálogos y tablas de apoyo**
 
-- **Oficinas regionales** y **unidades** (342 de SLP, con CLUES, tipo, nivel y oficina regional).
+- **Oficinas regionales**, con cuántos centros de salud y hospitales supervisa cada una (dato opcional que captura la Coordinación, para ver el avance de registro).
+- **Unidades**: no hay una lista previa de unidades por región, así que cada unidad se registra al importar su inventario (ver la sección de unidades por región).
 - **CAT_CNIS** con los 752 equipos, su nivel tecnológico y su criticidad por defecto.
 - **Áreas estándar**, para que "UCI", "Terapia intensiva" y "T.I." queden como una sola.
 - **Usuarios**, con su nivel y la unidad u oficina que tienen asignada.
 - **Bitácora** y **solicitudes de cambio** (sección de bitácora y autorizaciones).
 - **Importaciones**: registro de cada carga, con su archivo y su resultado.
+
+## Unidades por región (cambio del 13 dic 2026)
+
+Cada oficina regional supervisa cierto número de centros de salud y hospitales, pero no se tiene la lista de cuáles son. Por eso la lista de unidades de cada región se arma conforme se carga el inventario: al importar el inventario de una unidad se capturan también los datos de la unidad y la región a la que pertenece.
+
+**Datos de la unidad que se capturan al importar** (propuesta de Claude)
+
+| Dato | Obligatorio | Nota |
+| --- | --- | --- |
+| CLUES | Sí | Se guarda en mayúsculas y sin espacios. Si ya existe, se actualizan sus datos en lugar de crear otra |
+| Nombre de la unidad | Sí | |
+| Centro de salud u hospital | Sí | Sirve para contar el avance de cada región y para la clasificación de criticidad |
+| Tipo | No | Texto libre: Hospital General, Hospital Comunitario, Centro de Salud rural, UNEME… |
+| Nivel de atención | No | Primer, segundo o tercer nivel |
+| Municipio | No | |
+| Oficina regional | Sí | Se elige de la lista de regiones |
+
+**Cómo funciona**
+
+1. El administrador abre Administración → "Importar inventario de una unidad", captura los datos de la unidad, elige la región y adjunta el Excel de carga de esa unidad. El archivo es opcional: sin archivo solo se registra la unidad.
+2. Si la CLUES ya existe, el formulario muestra sus datos y avisa si se va a mover de región. Todo cambio de datos o de región queda en la bitácora.
+3. La unidad y su inventario se guardan juntos: si la importación falla, la unidad tampoco queda registrada. Un archivo con renglones de otra CLUES se rechaza completo (un archivo por unidad).
+4. La unidad aparece de inmediato en la lista de su región.
+
+**Quién ve qué**
+
+- La oficina regional ve en la pestaña **Unidades** solo las unidades de su región, con su número de equipos y el avance "registrados X de Y" de centros de salud y hospitales.
+- La Coordinación y el administrador ven todas las unidades, pueden filtrar por región y capturan cuántos centros de salud y hospitales supervisa cada región.
+- La unidad solo ve su propio registro.
+- Esto lo aplica la base de datos (reglas por fila), no solo la pantalla.
+- Excepción: para registrar un préstamo, cualquier usuario puede ver el nombre y la CLUES de todas las unidades (solo esos dos datos), porque necesita elegir la unidad que recibe el equipo.
 
 ## Clasificación tecnológica y de criticidad
 
@@ -127,7 +161,7 @@ Las unidades entregan su inventario en el Excel que ya manejan; la limpieza se h
 2. Se procesan con Claude: reconocer columnas, normalizar áreas, asignar clave CNIS con la coincidencia más probable, detectar duplicados y agregar clasificación, costo y mantenimiento.
 3. El equipo de trabajo revisa lo que quedó marcado como dudoso.
 4. Se genera un archivo de carga con el formato de la base.
-5. La plataforma lo importa: valida que cada CLUES y clave CNIS existan, rechaza lo que no cumpla y registra la importación en la bitácora.
+5. La plataforma lo importa unidad por unidad: con el archivo se capturan los datos de la unidad y su región (la unidad se crea o se actualiza), se valida que cada clave CNIS exista, se rechaza lo que no cumpla y se registra la importación en la bitácora.
 
 Cada equipo conserva el texto original que mandó la unidad (nombre, área) y el archivo del que vino, para poder rastrear cualquier dato a su origen. La carga desde Excel se hace una sola vez por unidad: después, la unidad mantiene su inventario dentro de la plataforma.
 
@@ -186,6 +220,16 @@ Se eligió **Supabase** (PostgreSQL administrado), porque los permisos por jerar
 - **Archivos y fotos:** Supabase Storage, para las etapas de validación.
 
 **Costo.** El plan gratuito sirve para desarrollo, pero pausa el proyecto tras una semana sin uso y no incluye respaldos. Para producción se recomienda el plan Pro, desde 25 USD al mes: 8 GB de base, 100 GB de archivos, respaldos diarios y sin pausas ([precios de Supabase](https://supabase.com/pricing), consultados el 11 dic 2026).
+
+## Etapas siguientes: pestaña Herramientas
+
+Pedido de Daniel (11 dic 2026): agregar a la plataforma una pestaña **Herramientas** que reúna herramientas que ya existen en sus otras plataformas. No es parte de la etapa 1; queda registrada para diseñarse después.
+
+- **Validación de inventarios:** recorridos de validación con foto y trabajo sin conexión, tomando como base la app de activo fijo del HG Rioverde y los levantamientos escalonados por criticidad, nivel tecnológico y costo.
+- **Buscador de claves CNIS:** consulta del catálogo CNIS para identificar la clave de un equipo, tomando como base el Buscador CNIS 2025 del sistema de reportes de biomédica.
+- **Base de reportes de fallas de equipos de alta tecnología:** registro y seguimiento de fallas, tomando como base el sistema de reportes de falla (reportedefallaibm.com).
+
+Por definir: qué usuarios ven cada herramienta y si se integran a esta base de datos o se enlazan a las plataformas existentes.
 
 ## Restricciones y pendientes
 

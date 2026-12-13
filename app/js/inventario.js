@@ -7,6 +7,7 @@ export async function montarInventario(raiz, ctx) {
   const { perfil, central } = ctx;
   const mapaAreas = Object.fromEntries(ctx.areas.map(a => [a.id, a.nombre]));
   const mapaUnidades = Object.fromEntries(ctx.unidades.map(u => [u.clues, u.nombre]));
+  const nombreUnidad = Object.fromEntries(ctx.directorio.map(u => [u.clues, u.nombre]));
   const puedeAltas = central || ctx.unidadPropia?.puede_dar_altas;
   const verUnidad = perfil.nivel !== 'unidad';
   const filtros = {};
@@ -38,8 +39,8 @@ export async function montarInventario(raiz, ctx) {
   }
   const textoPrestamo = (e) => {
     const p = prestamos[e.id]; if (!p) return '';
-    return p.clues_destino === perfil.clues ? `En préstamo de ${mapaUnidades[p.clues_origen] || p.clues_origen}`
-      : `Prestado a ${mapaUnidades[p.clues_destino] || p.clues_destino}`;
+    return p.clues_destino === perfil.clues ? `En préstamo de ${nombreUnidad[p.clues_origen] || p.clues_origen}`
+      : `Prestado a ${nombreUnidad[p.clues_destino] || p.clues_destino}`;
   };
   const propio = (e) => central || (perfil.nivel === 'unidad' && e.clues === perfil.clues);
 
@@ -55,7 +56,7 @@ export async function montarInventario(raiz, ctx) {
         const editable = propio(e) && e.estado_registro === 'activo';
         const prestamo = textoPrestamo(e);
         return `<tr data-id="${e.id}">
-        <td>${esc(e.folio)}</td>${verUnidad ? `<td>${esc(e.unidades?.nombre)}</td>` : ''}
+        <td>${esc(e.folio)}</td>${verUnidad ? `<td>${esc(e.unidades?.nombre ?? nombreUnidad[e.clues])}</td>` : ''}
         <td>${editable ? `<select data-campo="area_id" aria-label="Área">${opciones(mapaAreas, e.area_id, '—')}</select>` : esc(e.areas?.nombre)}</td>
         <td class="equipo">${esc(e.cat_cnis?.nombre || e.nombre_original)}${e.cnis_clave ? '' : '<span class="etiqueta">Pendiente CNIS</span>'}${prestamo ? `<span class="etiqueta">${esc(prestamo)}</span>` : ''}</td>
         <td>${esc(e.marca)}</td><td>${esc(e.modelo)}</td><td>${esc(e.serie)}</td><td>${esc(e.num_inventario)}</td>
@@ -95,7 +96,7 @@ export async function montarInventario(raiz, ctx) {
         <label>Motivo <textarea name="motivo" required></textarea></label>`, 'Enviar solicitud');
       if (d) await intentar(() => api.solicitarCambio(id, d.campo, d.valor, d.motivo), 'Solicitud enviada; la revisará Coordinación');
     } else if (accion === 'prestar') {
-      const otras = Object.fromEntries(ctx.unidades.filter(u => u.clues !== eq.clues).map(u => [u.clues, u.nombre]));
+      const otras = Object.fromEntries(ctx.directorio.filter(u => u.clues !== eq.clues).map(u => [u.clues, u.nombre]));
       const d = await pedir(`Prestar ${eq.folio}`, `
         <label>Unidad que lo recibe <select name="destino" required>${opciones(otras, '', 'Elegir…')}</select></label>
         <label>Motivo <textarea name="motivo" required></textarea></label>`, 'Registrar préstamo');
@@ -112,7 +113,7 @@ export async function montarInventario(raiz, ctx) {
     const costos = central ? await api.costos(filas.map(e => e.id)) : {};
     prestamos = await cargarPrestamos();
     api.descargarExcel(filas.map(e => ({
-      Folio: e.folio, CLUES: e.clues, Unidad: e.unidades?.nombre, Área: e.areas?.nombre, 'Clave CNIS': e.cnis_clave,
+      Folio: e.folio, CLUES: e.clues, Unidad: e.unidades?.nombre ?? nombreUnidad[e.clues], Área: e.areas?.nombre, 'Clave CNIS': e.cnis_clave,
       'Nombre CNIS': e.cat_cnis?.nombre, 'Nombre en la unidad': e.nombre_original, Marca: e.marca, Modelo: e.modelo,
       Serie: e.serie, Inventario: e.num_inventario, 'Año adquisición': e.anio_adquisicion, Estado: ESTADOS[e.estado],
       'Nivel tecnológico': NIVELES[e.nivel_tecnologico], Criticidad: e.criticidad, Mantenimiento: e.tipo_mantenimiento, Contrato: e.contrato, Préstamo: textoPrestamo(e),
