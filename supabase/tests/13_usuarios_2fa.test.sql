@@ -32,8 +32,10 @@ select throws_ok($$insert into perfiles(user_id, nombre, nivel, clues) values ('
 reset role; select login_como('coord@test');
 select lives_ok($$insert into perfiles(user_id, nombre, nivel, clues, correo) values ('00000000-0000-0000-0000-0000000000c7', 'Nueva Unidad', 'unidad', 'SLTEST000001', ' Nuevo.Unidad@Test ')$$,
   'coordinación da de alta un usuario de unidad');
+reset role; -- creado_por ya no se lee desde la app (0022)
 select is((select correo || '|' || (creado_por = '00000000-0000-0000-0000-0000000000e1')::text from perfiles where user_id = '00000000-0000-0000-0000-0000000000c7'),
   'nuevo.unidad@test|true', 'la base registra quién dio el alta y normaliza el correo');
+select login_como('coord@test');
 select lives_ok($$insert into perfiles(user_id, nombre, nivel, correo) values ('00000000-0000-0000-0000-0000000000c9', 'Otra Coord', 'coordinacion', 'nuevo.coord@test')$$,
   'coordinación da de alta a otra persona de coordinación');
 select throws_ok($$insert into perfiles(user_id, nombre, nivel) values ('00000000-0000-0000-0000-0000000000c8', 'X', 'admin')$$,

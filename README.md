@@ -27,6 +27,7 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0018 Herramientas: validación por muestreo (crea la carpeta privada `validacion` de Storage)
                        0019 v1.1: visitas con muestra definida (área, tipo de equipo, nivel, clasificación, criticidad)
                        0021 v1.2: consulta de la bitácora desde la app (solo administrador)
+                       0022 v1.3: la cuenta de administrador no se ve ni se deduce desde otras cuentas
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
@@ -259,6 +260,13 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.3.0**: la cuenta de administrador queda oculta para todos los demás. Coordinación ya no la ve en
+  *Administración › Usuarios* (ni en el filtro de nivel); lo que registra el administrador (reportes de falla, notas,
+  visitas, sobrantes) aparece a nombre de "Coordinación", también lo que ya existía; la base ya no entrega a la app
+  los identificadores de quién hizo cada cosa; los mensajes de error no nombran al administrador. La bitácora
+  conserva quién fue. La guía de capacitación ya no menciona al administrador; su parte pasó a
+  `docs/v1/guia-administrador.md` (no se reparte). Para actualizar desde la v1.2: `npx supabase db push --remote`
+  (aplica la 0022), `npx supabase functions deploy gestionar-usuario` (cambia un mensaje) y publicar.
 - **v1.2.0**: respaldo automático diario fuera de Supabase, cifrado y comprobado (`docs/respaldos.md`; se configura
   una vez con dos secretos en GitHub). El administrador consulta la bitácora desde la app, con filtros y descarga a Excel.
   Para actualizar desde la v1.1: `npx supabase db push --remote` (aplica la 0021) y publicar.
@@ -278,6 +286,7 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 - La unidad cambia directo solo área y estado; serie, marca, modelo, inventario y año van por solicitud.
 - Solo Coordinación y administrador autorizan solicitudes, dan bajas, reasignan y habilitan altas.
 - Nada se borra: los equipos se dan de baja y la bitácora no se puede editar ni borrar. Solo el administrador consulta la bitácora.
+- La cuenta de administrador solo la ve el propio administrador; ante los demás, lo que hace figura como "Coordinación".
 - Usuarios: solo administrador y Coordinación dan de alta y de baja (Coordinación no toca administradores; nadie
   se gestiona a sí mismo). La regional solo consulta los usuarios de sus unidades. Un usuario desactivado pierde
   el acceso de inmediato.

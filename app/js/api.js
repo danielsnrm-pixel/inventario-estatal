@@ -8,8 +8,12 @@ const COLUMNAS = 'id,folio,clues,area_id,area_original,nombre_original,cnis_clav
   'anio_adquisicion,estado,nivel_tecnologico,criticidad,tipo_mantenimiento,contrato,estado_registro,' +
   'unidades(nombre),cat_cnis(nombre),areas(nombre)';
 
+// Los mensajes de la base no nombran al administrador ante los demás niveles.
+const sinAdmin = (m) => String(m ?? '').replace(/Coordinación o administrador/g, 'Coordinación')
+  .replace(/^Solo el administrador .*/, 'No tiene permiso para esta acción');
+
 function ok({ data, error }) {
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(sinAdmin(error.message));
   return data;
 }
 
@@ -99,7 +103,7 @@ export const solicitarCambio = (equipoId, campo, valorNuevo, motivo) =>
 export const resolverSolicitud = (id, autorizar, comentario) =>
   rpc('resolver_solicitud', { p_id: id, p_autorizar: autorizar, p_comentario: comentario });
 export const listarSolicitudes = async (estado = 'pendiente') =>
-  ok(await sb.from('solicitudes_cambio').select('*, equipos(folio,nombre_original)').eq('estado', estado).order('solicitada_en'));
+  ok(await sb.from('solicitudes_cambio').select('id,equipo_id,clues,campo,valor_actual,valor_nuevo,motivo,solicitada_en,estado,resuelta_en,comentario, equipos(folio,nombre_original)').eq('estado', estado).order('solicitada_en'));
 export const habilitarAltas = (clues, habilitar) => rpc('habilitar_altas', { p_clues: clues, p_habilitar: habilitar });
 export const darAlta = (d) => rpc('dar_alta_equipo', {
   p_clues: d.clues, p_nombre_original: d.nombre_original, p_marca: d.marca || null, p_modelo: d.modelo || null,
@@ -111,7 +115,7 @@ export const registrarPrestamo = (equipoId, destino, motivo) =>
   rpc('registrar_prestamo', { p_equipo_id: equipoId, p_clues_destino: destino, p_motivo: motivo });
 export const registrarDevolucion = (id) => rpc('registrar_devolucion', { p_prestamo_id: id });
 export const listarPrestamos = async () =>
-  ok(await sb.from('prestamos').select('*, equipos(folio,nombre_original)').is('devuelto_en', null).order('prestado_en'));
+  ok(await sb.from('prestamos').select('id,equipo_id,clues_origen,clues_destino,motivo,prestado_en,devuelto_en, equipos(folio,nombre_original)').is('devuelto_en', null).order('prestado_en'));
 export const pendientesCnis = async () =>
   ok(await sb.from('equipos_pendientes_cnis').select('id,folio,clues,nombre_original,marca,modelo,serie').order('folio'));
 export const importarEquipos = (archivo, filas) => rpc('importar_equipos', { p_archivo: archivo, p_filas: filas });
@@ -145,9 +149,13 @@ export async function listarCnis() {
 export const costosCnis = async () =>
   Object.fromEntries(ok(await sb.from('cnis_costos').select('clave,costo_referencia')).map(r => [r.clave, r.costo_referencia]));
 
+// Columnas que se leen (quién hizo algo se lee por nombre, nunca por identificador: la base no lo entrega).
+const COLS_FALLA = 'id,folio,equipo_id,clues,descripcion,fuera_servicio,estado,proveedor,reportado_por_nombre,reportado_en,actualizado_en,resuelto_en';
+const COLS_VISITA = 'id,folio,clues,fecha,porcentaje,estado,observaciones,creada_por_nombre,creada_en,cerrada_en,tipo_muestra,criterios';
+
 // Reportes de falla de alta tecnología (la base filtra por unidad o región; se escribe solo por funciones).
 export const listarFallas = async () =>
-  ok(await sb.from('reportes_falla').select('*, equipos(folio,nombre_original,marca,modelo,serie)').order('reportado_en', { ascending: false }));
+  ok(await sb.from('reportes_falla').select(`${COLS_FALLA}, equipos(folio,nombre_original,marca,modelo,serie)`).order('reportado_en', { ascending: false }));
 export const notasFalla = async (id) =>
   ok(await sb.from('reportes_falla_notas').select('texto,autor_nombre,escrita_en').eq('reporte_id', id).order('escrita_en'));
 export const reportarFalla = (equipoId, descripcion, fueraServicio) =>
@@ -158,10 +166,10 @@ export const seguimientoFalla = (id, estado, proveedor, nota) =>
 
 // Validación por muestreo. La base solo devuelve a la unidad y a la región las visitas cerradas.
 export const listarVisitas = async () =>
-  ok(await sb.from('visitas_validacion').select('*, visita_equipos(equipo_id,resultado)').order('creada_en', { ascending: false }));
+  ok(await sb.from('visitas_validacion').select(`${COLS_VISITA}, visita_equipos(equipo_id,resultado)`).order('creada_en', { ascending: false }));
 export async function detalleVisita(id) {
   const [visita, muestra, sobrantes] = await Promise.all([
-    sb.from('visitas_validacion').select('*').eq('id', id).then(ok).then(f => f[0]),
+    sb.from('visitas_validacion').select(COLS_VISITA).eq('id', id).then(ok).then(f => f[0]),
     sb.from('visita_equipos').select('*, equipos(folio,nombre_original,marca,modelo,serie)').eq('visita_id', id).order('equipo_id').then(ok),
     sb.from('visita_sobrantes').select('*').eq('visita_id', id).order('id').then(ok),
   ]);

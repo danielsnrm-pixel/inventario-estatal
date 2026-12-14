@@ -9,12 +9,12 @@ de sesión y junto al nombre de la plataforma (debe decir **v1.0.0**).
 ## Para todos
 
 **Primer ingreso.** Llega un correo de invitación. El enlace abre la plataforma para definir la contraseña:
-al menos 12 caracteres con mayúsculas, minúsculas y números. Las oficinas regionales, Coordinación y el
-administrador además registran la **verificación en dos pasos**: se escanea el código con una app de autenticación
+al menos 12 caracteres con mayúsculas, minúsculas y números. Las oficinas regionales y Coordinación
+además registran la **verificación en dos pasos**: se escanea el código con una app de autenticación
 del celular y, en cada ingreso, se escribe el código de 6 dígitos que muestra.
 
 **Olvidé mi contraseña.** En la pantalla de entrada, *¿Olvidó su contraseña?*: llega un enlace al correo.
-Si se cambió o perdió el celular de la verificación en dos pasos, pedir a Coordinación o al administrador que la reinicie.
+Si se cambió o perdió el celular de la verificación en dos pasos, pedir a Coordinación que la reinicie.
 
 **Cierre automático.** Tras 30 minutos sin usar la plataforma la sesión se cierra sola. No compartir la cuenta ni
 dejarla abierta en equipos compartidos.
@@ -80,7 +80,7 @@ dar seguimiento al equipo crítico no funcional.
 **Puede:**
 - *Solicitudes*: **autorizar o rechazar** los cambios que piden las unidades (al autorizar, el dato se cambia solo).
 - *Administración*: dar o retirar el **permiso de altas** por unidad; ver los **equipos pendientes de clave CNIS**;
-  **invitar, desactivar o reactivar usuarios** de cualquier nivel salvo administrador, y **reiniciar la verificación en dos pasos**.
+  **invitar, desactivar o reactivar usuarios** de unidad, oficina regional y Coordinación, y **reiniciar la verificación en dos pasos**.
 - *Inventario*: dar de **baja** un equipo con motivo y revertir una baja.
 - *Unidades*: capturar cuántos centros de salud y hospitales supervisa cada región.
 - *Tablero estatal*: totales por región y estado, y equipo crítico sin funcionar.
@@ -101,22 +101,9 @@ invitar a un usuario de unidad; revisar el tablero estatal y la lista de pendien
    conexión; lo capturado no se pierde y se envía al volver a entrar con el mismo usuario en el mismo teléfono.
    No usar ventanas de incógnito: al cerrarlas se borra lo guardado.
 
-## Administrador (Daniel)
-
-Todo lo de Coordinación, más:
-- *Administración › Catálogos*: cargar desde Excel **oficinas regionales**, **claves CNIS con su clasificación**
-  y el **catálogo de CLUES**. Se agregan y actualizan registros; no se borra nada.
-- *Administración › Importar inventario de una unidad*: registrar la unidad con su región (si la CLUES está en el
-  catálogo, sus datos se llenan solos) y cargar su archivo de inventario procesado.
-- Dar de alta usuarios **administradores**.
-- **Bitácora**: solo el administrador la consulta (por ahora en el panel de Supabase, tabla `bitacora`):
-  quién, cuándo, qué dato cambió, valor anterior y nuevo, incluidas bajas y cargas.
-
-**Procesamiento de la carga inicial:** ver `pasos-supabase-real.md`, paso 10.
-
 ## Plan sugerido para el piloto
 
-1. **Semana 1:** sesión con Coordinación y administrador; cargar catálogos; registrar 1 oficina regional y 3 a 5 unidades
+1. **Semana 1:** sesión con Coordinación; cargar catálogos; registrar 1 oficina regional y 3 a 5 unidades
    (al menos un hospital y un centro de salud).
 2. **Semana 2:** sesión con la oficina regional y las unidades del piloto; recibir sus Excel, procesarlos e importarlos.
 3. **Semanas 3 y 4:** uso diario: cambios de estado, solicitudes, préstamos, tablero.

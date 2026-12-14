@@ -90,13 +90,17 @@ test('el administrador invita, desactiva y reinicia la 2FA de usuarios', async (
   await expect(page.locator('#tabla-usuarios tr', { hasText: 'admin@test' }).getByRole('button')).toHaveCount(0);
 });
 
-test('Coordinación no puede crear ni gestionar administradores', async ({ page }) => {
+test('Coordinación no ve ni puede crear la cuenta de administrador', async ({ page }) => {
   await instalarMock(page);
   await entrar(page, 'coord@test');
   await page.getByRole('button', { name: 'Administración' }).click();
-  await expect(page.locator('#tabla-usuarios tr', { hasText: 'admin@test' }).getByRole('button')).toHaveCount(0);
+  await expect(page.locator('#tabla-usuarios')).toContainText('Usuario Unidad A');
+  await expect(page.locator('#tabla-usuarios')).not.toContainText('admin@test');
+  await expect(page.locator('#tabla-usuarios')).not.toContainText('Administrador');
+  await expect(page.locator('#u-nivel option')).toHaveText(['Todos', 'Unidad', 'Oficina regional', 'Coordinación']);
   await page.getByRole('button', { name: 'Invitar usuario' }).click();
   await expect(page.locator('dialog').getByLabel('Nivel').locator('option')).toHaveText(['Unidad', 'Oficina regional', 'Coordinación']);
+  await expect(page.locator('dialog')).not.toContainText(/administrador/i);
 });
 
 test('la regional solo consulta los usuarios de sus unidades', async ({ page }) => {

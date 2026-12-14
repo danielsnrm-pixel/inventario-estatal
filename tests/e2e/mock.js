@@ -147,7 +147,7 @@ async function instalarMock(page, estado) {
       let filas;
       if (tabla === 'perfiles') {
         const todos = Object.entries(s.usuarios).map(([correo, u]) => ({ user_id: u.id, correo, ...u }));
-        filas = todos.filter(u => u.user_id === yo.id || central(yo)
+        filas = todos.filter(u => u.user_id === yo.id || yo.nivel === 'admin' || (yo.nivel === 'coordinacion' && u.nivel !== 'admin') // 0022
           || (yo.nivel === 'oficina_regional' && u.nivel === 'unidad' && unidadesVisibles(s, yo).some(x => x.clues === u.clues)));
       }
       else if (tabla === 'areas') filas = s.areas;

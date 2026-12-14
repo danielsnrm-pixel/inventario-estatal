@@ -92,6 +92,6 @@ Deno.serve(async (req) => {
     return negar('Acción desconocida', 400);
   } catch (e) {
     console.error('gestionar-usuario', e); // el detalle queda en los registros de Supabase, no en la respuesta
-    return negar('Error interno; intente de nuevo o avise al administrador', 500);
+    return negar('Error interno; intente de nuevo o avise a Coordinación', 500);
   }
 });

@@ -13,7 +13,7 @@ export async function montarUsuarios(raiz, ctx) {
   raiz.innerHTML = `
     <h2>${gestiona ? 'Usuarios' : 'Usuarios con acceso en mis unidades'}</h2>
     <div class="filtros">
-      ${gestiona ? `<label>Nivel <select id="u-nivel">${opciones(NIVELES, '', 'Todos')}</select></label>` : ''}
+      ${gestiona ? `<label>Nivel <select id="u-nivel">${opciones(nivelesAlta, '', 'Todos')}</select></label>` : ''}
       <label>Buscar <input id="u-texto" type="search" placeholder="Nombre, correo o unidad"></label>
       <label>Mostrar <select id="u-activos">${opciones({ si: 'Activos', todos: 'Todos' }, 'si')}</select></label>
       ${gestiona ? '<button type="button" id="u-invitar">Invitar usuario</button>' : ''}
@@ -42,7 +42,7 @@ export async function montarUsuarios(raiz, ctx) {
   if (gestiona) {
     $('#u-invitar', raiz).onclick = async () => {
       const d = await pedir('Invitar usuario', `
-        <p class="sutil">La persona recibe un correo para definir su contraseña. Coordinación y administrador
+        <p class="sutil">La persona recibe un correo para definir su contraseña. ${ctx.admin ? 'Oficina regional, Coordinación y administrador' : 'Oficina regional y Coordinación'}
           deberán activar la verificación en dos pasos al entrar.</p>
         <label>Nombre completo <input name="nombre" required></label>
         <label>Correo <input name="correo" type="email" required></label>
