@@ -228,6 +228,7 @@ solo agrega y actualiza; nunca borra. Cada carga dice cuántos registros entraro
 - [ ] Un usuario de oficina regional de prueba ve solo las unidades de su región en *Inventario*, *Tablero* y *Unidades*.
 - [ ] El *Tablero* muestra los totales y *Herramientas › Buscador CNIS* encuentra una clave cargada.
 - [ ] En una visita de validación de prueba se sube una foto (comprueba la carpeta `validacion`).
+- [ ] Con el teléfono en modo avión, en esa visita marcar un equipo (queda *Por enviar*); al quitar el modo avión se envía solo.
 - [ ] Desactivar al usuario de prueba: ya no puede entrar.
 - [ ] *Actions › Respaldo diario › Run workflow* termina en verde y el `.7z` abre con la `RESPALDO_CLAVE` (`docs/respaldos.md`).
 - [ ] Recorrer la lista de `docs/seguridad/protocolos-seguridad.md` (sección 10) antes de abrir a todas las unidades.
@@ -261,6 +262,10 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 - **v1.2.0**: respaldo automático diario fuera de Supabase, cifrado y comprobado (`docs/respaldos.md`; se configura
   una vez con dos secretos en GitHub). El administrador consulta la bitácora desde la app, con filtros y descarga a Excel.
   Para actualizar desde la v1.1: `npx supabase db push --remote` (aplica la 0021) y publicar.
+  Las **visitas de validación funcionan sin señal**: al abrir una visita en curso se guarda en el teléfono; lo
+  capturado (resultado, foto, nota, equipos no inventariados) queda *Por enviar* y se envía solo al volver la conexión,
+  y la app abre sin internet con las visitas guardadas (`app/sw.js`; cerrar la visita sigue necesitando conexión).
+  Esta parte no usa migraciones.
 - **v1.1.0**: al descargar el Excel del inventario se pregunta si se quiere todo o solo lo que deja el filtro, y
   regiones, Coordinación y administrador pueden elegir varias unidades. En Validación de inventarios la muestra puede
   ser aleatoria o definida por área, tipo de equipo (CNIS), nivel tecnológico, clasificación del catálogo CNIS o

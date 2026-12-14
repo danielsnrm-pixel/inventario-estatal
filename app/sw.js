@@ -6,7 +6,7 @@ const VERSION = '1.2.0';
 const CACHE = `inventario-app-${VERSION}`;
 const ARCHIVOS = [
   './', 'index.html', 'css/app.css', 'vendor/supabase.js',
-  'js/admin.js', 'js/api.js', 'js/app.js', 'js/catalogos.js', 'js/cnis.js', 'js/config.js', 'js/directorios.js',
+  'js/admin.js', 'js/api.js', 'js/app.js', 'js/bitacora.js', 'js/catalogos.js', 'js/cnis.js', 'js/config.js', 'js/directorios.js',
   'js/fallas.js', 'js/herramientas.js', 'js/inventario.js', 'js/prestamos.js', 'js/seguridad.js', 'js/sinconexion.js',
   'js/solicitudes.js', 'js/tablero.js', 'js/ui.js', 'js/unidades.js', 'js/usuarios.js', 'js/validacion.js', 'js/version.js',
   'plantillas/plantilla_inventario_unidad.xlsx',

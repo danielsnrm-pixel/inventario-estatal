@@ -88,6 +88,19 @@ dar seguimiento al equipo crítico no funcional.
 **Ejercicio (30 min):** autorizar una solicitud y rechazar otra con comentario; habilitar altas a una unidad;
 invitar a un usuario de unidad; revisar el tablero estatal y la lista de pendientes de clave CNIS.
 
+**Visitas de validación con mala señal (v1.2):**
+1. **Antes de salir, con internet**, entrar a la app en el teléfono y abrir la visita en *Herramientas › Validación de
+   inventarios*. Al abrirla queda guardada en el teléfono ("Guardada en este equipo").
+2. En la unidad se captura igual que siempre. Si no hay señal, cada resultado queda marcado **Por enviar**; las fotos
+   se pueden ver. Si el teléfono cierra la app, se vuelve a abrir la misma dirección y entra en modo **Sin conexión**
+   con las visitas guardadas (no hay que poner contraseña mientras no se haya cerrado la sesión).
+3. Al volver la señal todo se envía solo (o con **Enviar ahora**). Si la base rechaza algo (p. ej. alguien cerró la
+   visita), aparece en rojo para corregirlo o descartarlo.
+4. **Cerrar la visita** y dar de alta equipos no inventariados necesitan conexión.
+5. Ojo: la sesión se cierra tras 30 minutos sin tocar la app. Sin señal ya no se puede volver a entrar hasta tener
+   conexión; lo capturado no se pierde y se envía al volver a entrar con el mismo usuario en el mismo teléfono.
+   No usar ventanas de incógnito: al cerrarlas se borra lo guardado.
+
 ## Administrador (Daniel)
 
 Todo lo de Coordinación, más:
