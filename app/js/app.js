@@ -72,6 +72,13 @@ async function iniciar() {
   $('#usuario').textContent = `${perfil.nombre} · ${NOMBRES[perfil.nivel]}${ctx.unidadPropia ? ' · ' + ctx.unidadPropia.nombre : ''}`;
   document.querySelectorAll('[data-solo="central"]').forEach(b => { b.hidden = !ctx.central; });
   document.querySelectorAll('[data-solo="region"]').forEach(b => { b.hidden = perfil.nivel === 'unidad'; });
+  // La bitácora solo existe para el administrador: su pestaña y su código no se cargan para nadie más.
+  if (ctx.admin) {
+    const b = document.createElement('button'); b.dataset.vista = 'bitacora'; b.textContent = 'Bitácora';
+    $('#pestanas').append(b);
+    const v = document.createElement('div'); v.id = 'vista-bitacora'; v.className = 'vista'; v.hidden = true;
+    $('main').append(v);
+  }
   const vistas = {
     inventario: () => montarInventario($('#vista-inventario'), ctx),
     tablero: () => montarTablero($('#vista-tablero'), ctx),
@@ -81,6 +88,7 @@ async function iniciar() {
     directorios: () => montarDirectorios($('#vista-directorios'), ctx),
     herramientas: () => montarHerramientas($('#vista-herramientas'), ctx),
     admin: () => montarAdmin($('#vista-admin'), ctx),
+    bitacora: async () => (await import('./bitacora.js')).montarBitacora($('#vista-bitacora'), ctx),
   };
   $('#pestanas').onclick = (e) => {
     const v = e.target.dataset.vista; if (!v) return;

@@ -40,6 +40,12 @@ function estadoInicial() {
     proveedores: [{ id: 1, nombre: 'Biomédica del Centro', contacto: 'Carlos', telefono: '444 200 0000', correo: 'ventas@bio.mx', servicio: 'Mantenimiento de ventiladores', activo: true }],
     catClues: [{ clues: 'SPIMB000042', nombre: 'Hospital Básico Comunitario Aquismón', tipo: 'Hospital comunitario', categoria: 'hospital', nivel_atencion: 'Segundo nivel', municipio: 'Aquismón', oficina_id: 2 }],
     nivelCnis: {}, cargas: [],
+    bitacora: [
+      { id: 2, en: '2026-12-14T17:05:00Z', usuario: 'Coordinación', correo: 'coord@test', nivel: 'coordinacion', tabla: 'equipos', registro_id: '1', referencia: 'EM-000001',
+        accion: 'cambio_autorizado', dato: 'estado', antes: { estado: 'funcional' }, despues: { estado: 'no_funcional' }, solicitud_id: 7, clues: 'SLTEST000001' },
+      { id: 1, en: '2026-12-14T16:00:00Z', usuario: 'Administrador', correo: 'admin@test', nivel: 'admin', tabla: 'proveedores', registro_id: '1', referencia: null,
+        accion: 'alta', dato: null, antes: null, despues: { nombre: 'Biomédica del Centro', servicio: 'Mantenimiento' }, solicitud_id: null, clues: null },
+    ], consultasBitacora: [],
     solicitudes: [], prestamos: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {}, sig: 100,
   };
 }
@@ -254,6 +260,15 @@ async function instalarMock(page, estado) {
           }
         });
         return json(route, { nuevas, actualizadas, rechazos });
+      }
+      if (fn === 'consultar_bitacora' || fn === 'usuarios_en_bitacora') {
+        if (yo.nivel !== 'admin') return json(route, { code: '42501', message: 'Sin permiso' }, 403);
+        if (fn === 'usuarios_en_bitacora') return json(route, [{ user_id: 'u-c', nombre: 'Coordinación', correo: 'coord@test' }]);
+        s.consultasBitacora.push(a);
+        let filas = s.bitacora.filter(b => (!a.p_accion || b.accion === a.p_accion) && (!a.p_texto || JSON.stringify(b).toLowerCase().includes(a.p_texto.toLowerCase())));
+        const total = filas.length;
+        filas = filas.slice(a.p_desplazamiento, a.p_desplazamiento + a.p_limite).map(b => ({ ...b, total }));
+        return json(route, filas);
       }
       if (fn === 'directorio_unidades') return json(route, s.unidades.map(u => ({ clues: u.clues, nombre: u.nombre })));
       if (fn === 'registrar_unidad') return json(route, registrar(a.p_unidad));

@@ -1,0 +1,106 @@
+# Respaldo automático de la base de Supabase fuera de Supabase (no requiere el plan Pro).
+# Corre todos los días a las 3:00 a. m. (hora del centro de México) y también a mano desde Actions › "Respaldo diario" › Run workflow.
+# Guarda un .7z cifrado con contraseña (AES-256) como "artifact" del flujo; se conserva 35 días.
+# Configuración (Settings › Secrets and variables › Actions › Secrets):
+#   SUPABASE_DB_URL      cadena "Session pooler" de Supabase (Connect › Session pooler), con la contraseña de la base.
+#   RESPALDO_CLAVE       contraseña para abrir los respaldos (guárdela fuera de la computadora y de GitHub).
+#   SUPABASE_SERVICE_KEY (opcional) llave de servicio, solo para respaldar también las fotos de validación.
+# Detalles y cómo restaurar: docs/respaldos.md
+name: Respaldo diario
+
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: respaldo
+  cancel-in-progress: false
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Revisar configuración
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_DB_URL:-}" ]; then echo "::error::Falta el secreto SUPABASE_DB_URL (ver docs/respaldos.md)"; exit 1; fi
+          if [ -z "${RESPALDO_CLAVE:-}" ]; then echo "::error::Falta el secreto RESPALDO_CLAVE (ver docs/respaldos.md)"; exit 1; fi
+          if [ ${#RESPALDO_CLAVE} -lt 12 ]; then echo "::error::RESPALDO_CLAVE debe tener al menos 12 caracteres"; exit 1; fi
+          case "$SUPABASE_DB_URL" in
+            *pooler.supabase.com*) ;;
+            *) echo "::error::SUPABASE_DB_URL debe ser la cadena 'Session pooler' (…pooler.supabase.com:5432…); la conexión directa no funciona desde GitHub"; exit 1;;
+          esac
+
+      # Sin "version" usa la misma versión de la consola de Supabase que el repositorio (package-lock.json).
+      - uses: supabase/setup-cli@v3
+
+      - name: Respaldar la base (usuarios, estructura y datos)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p respaldo
+          supabase db dump --remote="$SUPABASE_DB_URL" -f respaldo/roles.sql --role-only
+          supabase db dump --remote="$SUPABASE_DB_URL" -f respaldo/schema.sql
+          supabase db dump --remote="$SUPABASE_DB_URL" -f respaldo/data.sql --use-copy --data-only \
+            -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          ls -l respaldo
+
+      - name: Respaldar fotos de validación (opcional)
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_SERVICE_KEY:-}" ]; then echo "Sin SUPABASE_SERVICE_KEY: no se respaldan las fotos."; exit 0; fi
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/respaldo/descargar-storage.mjs respaldo/storage validacion | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Cifrar con contraseña
+        id: cifrar
+        env:
+          RESPALDO_CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+        run: |
+          set -euo pipefail
+          command -v 7z >/dev/null || sudo apt-get install -y -q p7zip-full >/dev/null
+          nombre="respaldo-inventario-$(TZ=America/Mexico_City date +%Y-%m-%d_%H%M)"
+          cd respaldo
+          7z a -t7z -mhe=on -mx=9 "-p$RESPALDO_CLAVE" "../$nombre.7z" . >/dev/null
+          cd ..
+          7z t "-p$RESPALDO_CLAVE" "$nombre.7z" >/dev/null
+          echo "nombre=$nombre" >> "$GITHUB_OUTPUT"
+          echo "Respaldo: $nombre.7z ($(du -h "$nombre.7z" | cut -f1))" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.cifrar.outputs.nombre }}
+          path: ${{ steps.cifrar.outputs.nombre }}.7z
+          retention-days: 35
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Comprobar que el respaldo se puede restaurar (si falla, GitHub avisa por correo)
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d); cd "$tmp"
+          supabase init --force >/dev/null
+          supabase db start
+          eval "$(supabase status -o env --override-name db.url=DB_URL)"
+          psql -v ON_ERROR_STOP=1 --single-transaction \
+            -f "$GITHUB_WORKSPACE/respaldo/roles.sql" -f "$GITHUB_WORKSPACE/respaldo/schema.sql" \
+            -c 'set session_replication_role = replica' -f "$GITHUB_WORKSPACE/respaldo/data.sql" \
+            --dbname "$DB_URL" >/dev/null
+          psql -At "$DB_URL" -c \
+            "select 'Equipos: ' || count(*) from public.equipos union all select 'Bitácora: ' || count(*) from public.bitacora" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+          supabase stop --no-backup

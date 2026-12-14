@@ -115,10 +115,17 @@ export const registrarUnidad = (unidad) => rpc('registrar_unidad', { p_unidad: u
 export const importarInventarioUnidad = (unidad, archivo, filas) =>
   rpc('importar_inventario_unidad', { p_unidad: unidad, p_archivo: archivo, p_filas: filas });
 
-export function descargarExcel(filas, nombreArchivo) {
+// Bitácora: la base solo responde al administrador con 2FA; a cualquier otro le niega el acceso.
+export const consultarBitacora = (f = {}, limite = 100, desplazamiento = 0) => rpc('consultar_bitacora', {
+  p_desde: f.desde || null, p_hasta: f.hasta || null, p_tabla: f.tabla || null, p_accion: f.accion || null,
+  p_clues: f.clues || null, p_usuario: f.usuario || null, p_texto: f.texto || null,
+  p_limite: limite, p_desplazamiento: desplazamiento });
+export const usuariosEnBitacora = () => rpc('usuarios_en_bitacora', {});
+
+export function descargarExcel(filas, nombreArchivo, nombreHoja = 'Inventario') {
   const hoja = window.XLSX.utils.json_to_sheet(filas);
   const libro = window.XLSX.utils.book_new();
-  window.XLSX.utils.book_append_sheet(libro, hoja, 'Inventario');
+  window.XLSX.utils.book_append_sheet(libro, hoja, nombreHoja);
   window.XLSX.writeFile(libro, nombreArchivo);
 }
 
