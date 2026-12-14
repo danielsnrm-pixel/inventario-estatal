@@ -17,7 +17,11 @@ export async function login(email, password) {
   const { error } = await sb.auth.signInWithPassword({ email, password });
   if (error) throw new Error('Correo o contraseña incorrectos');
 }
-export async function logout() { await sb.auth.signOut(); }
+// Sin internet el cierre en el servidor falla: igual se borra la sesión de este navegador.
+export async function logout() {
+  const { error } = await sb.auth.signOut().catch(e => ({ error: e }));
+  if (error) await sb.auth.signOut({ scope: 'local' }).catch(() => {});
+}
 export async function sesionActiva() { return (await sb.auth.getSession()).data.session; }
 
 export async function miPerfil() {
@@ -147,7 +151,7 @@ export const seguimientoFalla = (id, estado, proveedor, nota) =>
 
 // Validación por muestreo. La base solo devuelve a la unidad y a la región las visitas cerradas.
 export const listarVisitas = async () =>
-  ok(await sb.from('visitas_validacion').select('*, visita_equipos(resultado)').order('creada_en', { ascending: false }));
+  ok(await sb.from('visitas_validacion').select('*, visita_equipos(equipo_id,resultado)').order('creada_en', { ascending: false }));
 export async function detalleVisita(id) {
   const [visita, muestra, sobrantes] = await Promise.all([
     sb.from('visitas_validacion').select('*').eq('id', id).then(ok).then(f => f[0]),
@@ -176,11 +180,15 @@ export const validarEquipo = (visita, equipo, resultado, estado, areaId, foto, n
 export const registrarSobrante = (visita, d) => rpc('registrar_sobrante', {
   p_visita_id: visita, p_nombre: d.nombre, p_marca: d.marca || null, p_modelo: d.modelo || null, p_serie: d.serie || null,
   p_area_id: d.area_id, p_estado: d.estado, p_foto: d.foto, p_nota: d.nota || null });
+export const sobranteConFoto = async (visita, foto) =>
+  ok(await sb.from('visita_sobrantes').select('id').eq('visita_id', visita).eq('foto', foto)).length > 0;
 export const cerrarVisita = (id, observaciones) => rpc('cerrar_visita', { p_visita_id: id, p_observaciones: observaciones || null });
 export const altaDeSobrante = (id) => rpc('alta_de_sobrante', { p_sobrante_id: id });
-export async function subirFotoValidacion(ruta, blob) {
+// yaSubida: al reenviar lo capturado sin conexión, si la foto ya había llegado no es error.
+export async function subirFotoValidacion(ruta, blob, { yaSubida = false } = {}) {
   const { error } = await sb.storage.from('validacion').upload(ruta, blob, { contentType: 'image/jpeg' });
-  if (error) throw new Error('No se pudo subir la foto: ' + error.message);
+  if (error && yaSubida && /already exists|duplicate/i.test(error.message)) return ruta;
+  if (error) throw new Error((/fetch|network/i.test(error.message) ? '' : 'No se pudo subir la foto: ') + error.message);
   return ruta;
 }
 export async function fotoValidacion(ruta) {

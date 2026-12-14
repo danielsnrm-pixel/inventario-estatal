@@ -1,9 +1,12 @@
 import * as api from './api.js';
+import * as local from './sinconexion.js';
 import { $, esc, opciones, pedir, intentar, avisar, ESTADOS, NIVELES } from './ui.js';
 
-// Visitas de validación por muestreo (con internet).
-// Coordinación y administrador planean la visita, registran el recorrido y la cierran;
+// Visitas de validación por muestreo.
+// Coordinación y administrador planean la visita (con internet), registran el recorrido y la cierran (con internet);
 // la unidad y su región ven el resultado solo cuando la visita está cerrada.
+// El recorrido funciona sin señal: cada visita en curso que se abre se guarda en el equipo, lo capturado
+// (resultado, foto, nota, equipos no inventariados) queda en cola y se envía solo al volver la conexión.
 const RESULTADOS = { pendiente: 'Pendiente', encontrado: 'Encontrado', no_localizado: 'No localizado' };
 const fecha = (v) => v ? new Date(v.length === 10 ? v + 'T12:00' : v).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
 // Criterios para una muestra definida (deben coincidir con equipos_por_criterio en la base).
@@ -24,37 +27,90 @@ async function reducirFoto(archivo) {
   return new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.8));
 }
 const campoFoto = '<label>Foto <input name="foto" type="file" accept="image/*" capture="environment" required></label>';
-// pedir() devuelve FormData como objeto: el archivo llega como File.
-async function subirFoto(visitaId, archivo, prefijo) {
+// pedir() devuelve FormData como objeto: el archivo llega como File. La foto se reduce aquí y se guarda con lo capturado.
+async function prepararFoto(visitaId, archivo, prefijo) {
   if (!(archivo instanceof File) || !archivo.size) throw new Error('Tome la foto del equipo');
-  return api.subirFotoValidacion(`${visitaId}/${prefijo}-${Date.now()}.jpg`, await reducirFoto(archivo));
+  return { foto: `${visitaId}/${prefijo}-${Date.now()}.jpg`, fotoBlob: await reducirFoto(archivo) };
 }
+// Lo capturado y aún no enviado se muestra encima de lo que dice la base.
+const aplicarPendientes = (muestra, pend) => muestra.map(m => {
+  const p = pend.findLast(x => x.tipo === 'validar' && x.equipo === m.equipo_id);
+  return p ? { ...m, resultado: p.resultado, estado_encontrado: p.estado, area_encontrada: p.area_id, nota: p.nota,
+    foto: p.foto && `local:${p.id}`, porEnviar: true } : m;
+});
+const describir = (p, muestra) => p.tipo === 'sobrante' ? `Equipo no inventariado "${p.datos.nombre}"`
+  : `${muestra?.find(m => m.equipo_id === p.equipo)?.equipos?.folio ?? 'Equipo ' + p.equipo} (${RESULTADOS[p.resultado].toLowerCase()})`;
+const porEnviar = '<span class="etiqueta estado-en_atencion" title="Guardado en este equipo; se enviará al volver la conexión">Por enviar</span>';
+
+// La app avisa cuando envió lo pendiente (al volver la señal) para refrescar la visita abierta.
+let refrescar = null;
+document.addEventListener('sincronizado', () => refrescar?.());
 
 export async function montarValidacion(raiz, ctx) {
   const unidades = Object.fromEntries(ctx.unidades.map(u => [u.clues, u.nombre]));
   const areas = Object.fromEntries(ctx.areas.map(a => [a.id, a.nombre]));
+  const usuario = ctx.perfil.user_id;
+  const sinRed = () => ctx.sinConexion || !navigator.onLine;
+
+  // Aviso de lo guardado en este equipo que falta enviar, con lo que la base rechazó (para corregir o descartar).
+  async function avisoPendientes(visitaId, muestra) {
+    if (!ctx.central) return '';
+    const pend = await local.pendientes(usuario, visitaId), errores = pend.filter(p => p.error);
+    if (!pend.length) return '';
+    return `<div class="pendientes-envio" role="status"><p><strong>${pend.length - errores.length ? `${pend.length - errores.length} cambio(s) guardados en este equipo, por enviar.` : 'Cambios que no se pudieron enviar.'}</strong>
+      ${pend.length - errores.length ? 'Se envían solos al volver la conexión.' : ''} <button type="button" data-accion="enviar" class="secundario">Enviar ahora</button></p>
+      ${errores.map(p => `<p class="error">${esc(describir(p, muestra))}: ${esc(p.error)} <button type="button" data-descartar="${p.id}" class="secundario">Descartar</button></p>`).join('')}</div>`;
+  }
+  // Intenta enviar lo pendiente y dice qué pasó. Devuelve el resultado de la sincronización.
+  async function enviar(exito) {
+    const r = await local.sincronizar(usuario);
+    if (r.sinRed) avisar('Sin conexión: quedó guardado en este equipo y se enviará al volver la señal');
+    else if (r.errores) avisar('Hay cambios que la base no aceptó; revise el aviso en rojo');
+    else if (exito) avisar(exito);
+    return r;
+  }
+  async function botonesPendientes(b, volver) {
+    if (b.dataset.accion === 'enviar') { await enviar('Cambios enviados'); await volver(); return true; }
+    if (b.dataset.descartar) {
+      if (!(await pedir('Descartar cambio', '<p>Se borrará de este equipo lo capturado (y su foto). No se puede deshacer.</p>', 'Descartar'))) return true;
+      await local.descartarPendiente(Number(b.dataset.descartar)); await volver(); return true;
+    }
+    return false;
+  }
 
   async function lista() {
     raiz.onclick = null;
+    refrescar = null;
     raiz.innerHTML = `
       <h2>Validación de inventarios</h2>
+      ${ctx.sinConexion ? '<p class="pendientes-envio"><strong>Sin conexión.</strong> Solo se muestran las visitas guardadas en este equipo; lo que capture se enviará al volver la señal.</p>' : ''}
       <p class="sutil">${ctx.central
         ? 'La muestra puede ser aleatoria (de todo el inventario de la unidad) o definida por área, tipo de equipo, nivel tecnológico, clasificación o criticidad. Al sortear se da más peso a los equipos más críticos, de mayor nivel tecnológico y de mayor costo.'
         : 'Resultados de las visitas de validación ya cerradas.'}</p>
-      ${ctx.central ? '<div class="filtros"><button type="button" id="v-nueva">Nueva visita</button></div>' : ''}
+      ${ctx.central && !ctx.sinConexion ? '<div class="filtros"><button type="button" id="v-nueva">Nueva visita</button></div>' : ''}
+      <div id="v-pendientes"></div>
       <div style="overflow:auto"><table id="tabla-visitas"></table></div>`;
-    const visitas = await intentar(() => api.listarVisitas());
+    let visitas = sinRed() ? null : await api.listarVisitas().catch(e => { if (!local.esErrorDeRed(e)) { avisar(e.message); throw e; } return null; });
+    if (!visitas) {
+      // Sin red: las visitas en curso guardadas en este equipo.
+      visitas = ctx.central ? (await local.visitasGuardadas(usuario)).map(g => ({ ...g.visita, visita_equipos: g.muestra, guardada: true })) : [];
+      if (!ctx.sinConexion && navigator.onLine) avisar('Sin conexión: se muestran las visitas guardadas en este equipo');
+    }
+    const pend = ctx.central ? await local.pendientes(usuario) : [];
+    visitas = visitas.map(v => ({ ...v, visita_equipos: aplicarPendientes(v.visita_equipos || [], pend.filter(p => p.visita === v.id)) }));
+    $('#v-pendientes', raiz).innerHTML = await avisoPendientes(null);
     $('#tabla-visitas', raiz).innerHTML = visitas.length === 0 ? '<tr><td class="sutil">Sin visitas.</td></tr>' :
       '<thead><tr><th>Folio</th><th>Fecha</th><th>Unidad</th><th>Muestra</th><th>Avance</th><th>Encontrados</th><th>Estado</th><th></th></tr></thead><tbody>' +
       visitas.map(v => {
         const m = v.visita_equipos || [], hechos = m.filter(x => x.resultado !== 'pendiente').length, enc = m.filter(x => x.resultado === 'encontrado').length;
         return `<tr data-id="${v.id}"><td>${esc(v.folio)}</td><td>${esc(fecha(v.fecha))}</td><td>${esc(unidades[v.clues] || v.clues)}</td>
           <td>${m.length} equipos (${esc(v.porcentaje)} %)${v.tipo_muestra === 'definida' ? '<br><span class="etiqueta">Definida</span>' : ''}</td><td>${hechos} de ${m.length}</td><td>${enc} · ${pct(enc, m.length)}</td>
-          <td><span class="etiqueta estado-${v.estado === 'cerrada' ? 'resuelto' : 'en_atencion'}">${v.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span></td>
+          <td><span class="etiqueta estado-${v.estado === 'cerrada' ? 'resuelto' : 'en_atencion'}">${v.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span>${pend.some(p => p.visita === v.id) ? porEnviar : ''}</td>
           <td><button data-accion="abrir" class="secundario">Abrir</button></td></tr>`;
       }).join('') + '</tbody>';
     $('#tabla-visitas', raiz).onclick = (ev) => { if (ev.target.dataset.accion === 'abrir') detalle(Number(ev.target.closest('tr').dataset.id)); };
-    if (ctx.central) $('#v-nueva', raiz).onclick = nueva;
+    $('#v-pendientes', raiz).onclick = (ev) => botonesPendientes(ev.target, lista);
+    if (ctx.central && !ctx.sinConexion) $('#v-nueva', raiz).onclick = nueva;
   }
 
   async function nueva() {
@@ -123,7 +179,22 @@ export async function montarValidacion(raiz, ctx) {
   }
 
   async function detalle(id) {
-    const { visita: v, muestra, sobrantes } = await intentar(() => api.detalleVisita(id));
+    // Con internet se lee de la base y, si está en curso, se guarda en el equipo para seguir sin señal.
+    let datos = null;
+    if (!sinRed()) {
+      try { datos = await api.detalleVisita(id); } catch (e) { if (!local.esErrorDeRed(e)) { avisar(e.message); throw e; } }
+    }
+    const copiaLocal = !datos;
+    if (datos && ctx.central) {
+      await (datos.visita.estado === 'en_curso' ? local.guardarVisita(usuario, datos) : local.olvidarVisita(usuario, id)).catch(() => {});
+    }
+    datos ??= ctx.central ? await local.leerVisita(usuario, id) : null;
+    if (!datos) return avisar('Sin conexión, y esta visita no está guardada en este equipo');
+    const pend = ctx.central ? await local.pendientes(usuario, id) : [];
+    const v = datos.visita, muestra = aplicarPendientes(datos.muestra, pend);
+    const sobrantes = [...datos.sobrantes, ...pend.filter(p => p.tipo === 'sobrante').map(p => ({ ...p.datos, id: `p${p.id}`,
+      foto: `local:${p.id}`, registrado_por_nombre: ctx.perfil.nombre, porEnviar: true }))];
+    refrescar = () => { if (raiz.isConnected && !document.querySelector('dialog[open]')) detalle(id); };
     const nombres = v.criterios?.cnis_clave ? await api.nombresCnis([v.criterios.cnis_clave]).catch(() => ({})) : {};
     const textoCriterio = (k, val) => ({ area_id: areas[val], cnis_clave: nombres[val] ? `${nombres[val]} (${val})` : val,
       nivel_tecnologico: NIVELES[val], criticidad: CRITICIDAD[val] }[k] ?? val);
@@ -149,12 +220,15 @@ export async function montarValidacion(raiz, ctx) {
         <div><strong>${sobrantes.length}</strong><span>no estaban en el inventario</span></div>
       </div>
       ${v.observaciones ? `<p class="motivo">${esc(v.observaciones)}</p>` : ''}
+      ${abierta ? `<p class="sutil">${copiaLocal ? '<strong>Sin conexión:</strong> se muestra la copia guardada en este equipo. Puede seguir capturando.'
+        : 'Guardada en este equipo: si se pierde la señal, puede seguir capturando y se enviará después.'}</p>` : ''}
+      <div id="v-pendientes">${await avisoPendientes(id, datos.muestra)}</div>
       ${abierta ? '<p class="sutil">Al cerrar la visita, lo pendiente cuenta como no localizado y el estado y área encontrados se actualizan en el inventario.</p>' : ''}
       <h3>Equipos de la muestra</h3>
       <div style="overflow:auto"><table id="tabla-muestra"><thead><tr><th>Equipo</th><th>Área</th><th>Estado</th><th>Resultado</th><th>Nota</th><th></th></tr></thead><tbody>
       ${muestra.map(x => `<tr data-id="${x.equipo_id}"><td class="equipo">${equipo(x.equipos)}</td>
         <td>${cambio(x.area_registrada, x.area_encontrada, areas)}</td><td>${cambio(x.estado_registrado, x.estado_encontrado, ESTADOS)}</td>
-        <td><span class="etiqueta estado-${x.resultado === 'encontrado' ? 'resuelto' : x.resultado === 'no_localizado' ? 'abierto' : 'pendiente'}">${RESULTADOS[x.resultado]}</span></td>
+        <td><span class="etiqueta estado-${x.resultado === 'encontrado' ? 'resuelto' : x.resultado === 'no_localizado' ? 'abierto' : 'pendiente'}">${RESULTADOS[x.resultado]}</span>${x.porEnviar ? porEnviar : ''}</td>
         <td class="motivo">${esc(x.nota)}</td>
         <td><div class="acciones">${x.foto ? `<button data-foto="${esc(x.foto)}" class="secundario">Ver foto</button>` : ''}
           ${abierta ? '<button data-accion="encontrado">Encontrado</button><button data-accion="no_localizado" class="secundario">No localizado</button>' : ''}</div></td></tr>`).join('')}
@@ -165,15 +239,25 @@ export async function montarValidacion(raiz, ctx) {
         '<thead><tr><th>Equipo</th><th>Área</th><th>Estado</th><th>Registró</th><th></th></tr></thead><tbody>' + sobrantes.map(s => `<tr data-id="${s.id}">
         <td class="equipo">${esc(s.nombre)}<br><span class="sutil">${esc([s.marca, s.modelo].filter(Boolean).join(' '))}${s.serie ? ' · S/N ' + esc(s.serie) : ''}</span></td>
         <td>${esc(areas[s.area_id] ?? '')}</td><td>${esc(ESTADOS[s.estado])}</td><td>${esc(s.registrado_por_nombre)}</td>
- <td><div class="acciones"><button data-foto="${esc(s.foto)}" class="secundario">Ver foto</button>
-          ${s.folio_alta ? `<span class="etiqueta">Alta ${esc(s.folio_alta)}</span>` : (ctx.central && v.estado === 'cerrada' ? '<button data-accion="alta">Dar de alta</button>' : '')}</div></td></tr>`).join('') + '</tbody>'}</table></div>
+ <td><div class="acciones">${s.porEnviar ? porEnviar : ''}<button data-foto="${esc(s.foto)}" class="secundario">Ver foto</button>
+          ${s.porEnviar ? '' : s.folio_alta ? `<span class="etiqueta">Alta ${esc(s.folio_alta)}</span>` : (ctx.central && v.estado === 'cerrada' ? '<button data-accion="alta">Dar de alta</button>' : '')}</div></td></tr>`).join('') + '</tbody>'}</table></div>
       ${abierta ? '<div class="filtros"><button type="button" id="v-cerrar">Cerrar visita</button></div>' : ''}`;
 
     $('#v-volver', raiz).onclick = lista;
     raiz.onclick = async (ev) => {
       const b = ev.target;
       if (b.dataset.foto) return verFoto(b.dataset.foto);
+      if (await botonesPendientes(b, () => detalle(id))) return;
       const fila = b.closest('tr');
+      // Lo capturado se guarda primero en el equipo y luego se intenta enviar: con o sin señal no se pierde.
+      const capturar = async (p, exito) => {
+        const nuevo = await local.agregarPendiente(usuario, { visita: id, ...p });
+        const r = await local.sincronizar(usuario);
+        const quedo = await local.pendiente(nuevo);
+        avisar(quedo?.error ? `No se pudo enviar: ${quedo.error}` : quedo ? 'Sin señal: quedó guardado en este equipo y se enviará al volver la conexión' : exito);
+        if (r.errores && !quedo?.error) avisar('Hay cambios que la base no aceptó; revise el aviso en rojo');
+        return detalle(id);
+      };
       if (b.dataset.accion === 'encontrado') {
         const x = muestra.find(m => m.equipo_id === Number(fila.dataset.id));
         const d = await pedir(`Encontrado: ${x.equipos?.folio}`, `
@@ -181,17 +265,18 @@ export async function montarValidacion(raiz, ctx) {
           <label>Área donde se encontró <select name="area_id">${opciones(areas, x.area_encontrada || x.area_registrada || '', 'Sin área')}</select></label>
           ${campoFoto}<label>Nota <textarea name="nota">${esc(x.nota ?? '')}</textarea></label>`);
         if (!d) return;
-        await intentar(async () => api.validarEquipo(id, x.equipo_id, 'encontrado', d.estado, Number(d.area_id) || null,
-          await subirFoto(id, d.foto, x.equipo_id), d.nota), 'Equipo validado');
-        return detalle(id);
+        const foto = await intentar(() => prepararFoto(id, d.foto, x.equipo_id));
+        return capturar({ tipo: 'validar', equipo: x.equipo_id, resultado: 'encontrado', estado: d.estado,
+          area_id: Number(d.area_id) || null, nota: d.nota || null, ...foto }, 'Equipo validado');
       }
       if (b.dataset.accion === 'no_localizado') {
         const d = await pedir('No localizado', '<label>Nota <textarea name="nota" placeholder="Opcional: dónde se buscó, a quién se preguntó"></textarea></label>', 'Marcar como no localizado');
         if (!d) return;
-        await intentar(() => api.validarEquipo(id, Number(fila.dataset.id), 'no_localizado', null, null, null, d.nota), 'Marcado como no localizado');
-        return detalle(id);
+        return capturar({ tipo: 'validar', equipo: Number(fila.dataset.id), resultado: 'no_localizado', estado: null, area_id: null,
+          nota: d.nota || null, foto: null, fotoBlob: null }, 'Marcado como no localizado');
       }
       if (b.dataset.accion === 'alta') {
+        if (sinRed()) return avisar('Para dar de alta el equipo necesita conexión a internet');
         const folio = await intentar(() => api.altaDeSobrante(Number(fila.dataset.id)));
         avisar(`Equipo dado de alta con folio ${folio}`);
         return detalle(id);
@@ -204,11 +289,21 @@ export async function montarValidacion(raiz, ctx) {
           <label>Estado <select name="estado">${opciones(ESTADOS, 'funcional')}</select></label>
           ${campoFoto}<label>Nota <textarea name="nota"></textarea></label>`);
         if (!d) return;
-        await intentar(async () => api.registrarSobrante(id, { ...d, area_id: Number(d.area_id) || null,
-          foto: await subirFoto(id, d.foto, 's') }), 'Equipo registrado');
-        return detalle(id);
+        const foto = await intentar(() => prepararFoto(id, d.foto, 's'));
+        const { foto: _archivo, ...datos } = d;
+        return capturar({ tipo: 'sobrante', datos: { ...datos, area_id: Number(d.area_id) || null }, ...foto }, 'Equipo registrado');
       }
       if (b.id === 'v-cerrar') {
+        // Para cerrar se necesita internet y que todo lo capturado ya esté en la base.
+        if ((await local.pendientes(usuario, id)).length) {
+          const r = await local.sincronizar(usuario);
+          if ((await local.pendientes(usuario, id)).length) {
+            await detalle(id);
+            return avisar(r.sinRed ? 'Para cerrar la visita necesita conexión: aún hay cambios guardados en este equipo sin enviar'
+              : 'Antes de cerrar, corrija o descarte los cambios que la base no aceptó');
+          }
+        }
+        if (sinRed()) return avisar('Para cerrar la visita necesita conexión a internet');
         const pend = muestra.filter(m => m.resultado === 'pendiente').length;
         const d = await pedir('Cerrar visita', `${pend ? `<p class="error">Quedan ${pend} equipos pendientes; contarán como no localizados.</p>` : ''}
           <p>Los estados y áreas encontrados se actualizarán en el inventario. La unidad y su región verán el resultado.</p>
@@ -221,7 +316,9 @@ export async function montarValidacion(raiz, ctx) {
   }
 
   async function verFoto(ruta) {
-    const blob = await intentar(() => api.fotoValidacion(ruta));
+    const blob = ruta.startsWith('local:') ? (await local.pendiente(Number(ruta.slice(6))))?.fotoBlob
+      : await intentar(() => api.fotoValidacion(ruta).catch(e => { throw local.esErrorDeRed(e) ? new Error('Sin conexión: la foto se podrá ver al volver la señal') : e; }));
+    if (!blob) return avisar('La foto ya se envió; ábrala de nuevo con conexión');
     const url = URL.createObjectURL(blob);
     await pedir('Foto', `<img class="foto" src="${url}" alt="Foto de validación">`, 'Cerrar');
     URL.revokeObjectURL(url);

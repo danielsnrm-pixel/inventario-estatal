@@ -67,3 +67,6 @@ label.opcion input { margin-top:3px; }
 dialog { max-height:90vh; overflow:auto; }
 .lista-unidades { display:grid; gap:4px; max-height:220px; overflow:auto; border:1px solid var(--borde); border-radius:6px; padding:6px 8px; }
 .lista-unidades label[hidden] { display:none; }
+/* Visitas sin conexión: lo guardado en el equipo que falta enviar. */
+.pendientes-envio { background:#fffaeb; border:1px solid #fedf89; border-radius:8px; padding:8px 12px; margin:8px 0; }
+.pendientes-envio p { margin:4px 0; }

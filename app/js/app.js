@@ -1,7 +1,7 @@
 import * as api from './api.js';
 import { VERSION } from './version.js';
 import { BUILD } from './config.js';
-import { $, avisar } from './ui.js';
+import { $, avisar, pedir } from './ui.js';
 import { montarInventario } from './inventario.js';
 import { montarTablero } from './tablero.js';
 import { montarSolicitudes } from './solicitudes.js';
@@ -10,6 +10,8 @@ import { montarAdmin } from './admin.js';
 import { montarUnidades } from './unidades.js';
 import { montarDirectorios } from './directorios.js';
 import { montarHerramientas } from './herramientas.js';
+import { montarValidacion } from './validacion.js';
+import * as local from './sinconexion.js';
 import { pedirContrasenaNueva, pedirRecuperacion, verificarDosPasos } from './seguridad.js';
 
 // Sin encabezados de seguridad (GitHub Pages no los permite) se impide que otra página muestre la app dentro
@@ -42,31 +44,49 @@ function vigilarInactividad() {
   }, 30 * 1000);
 }
 
+// Guarda la app en el equipo (service worker) para poder abrirla sin internet durante una visita de validación.
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
 const NOMBRES = { unidad: 'Unidad', oficina_regional: 'Oficina regional', coordinacion: 'Coordinación', admin: 'Administrador' };
 
 async function iniciar() {
   if (!api.configurada) return mostrarLogin('La app aún no está conectada a la base de datos (falta configurar config.js).');
-  if (!(await api.sesionActiva())) {
-    const porInactividad = sessionStorage.getItem('cierre_inactividad');
-    sessionStorage.removeItem('cierre_inactividad');
-    return mostrarLogin(porInactividad ? 'Su sesión se cerró por inactividad. Vuelva a entrar.' : '');
+  const porInactividad = sessionStorage.getItem('cierre_inactividad');
+  sessionStorage.removeItem('cierre_inactividad');
+  if (!navigator.onLine) {
+    if (await iniciarSinConexion()) return;
+    return mostrarLogin(porInactividad ? 'Su sesión se cerró por inactividad. Para volver a entrar necesita conexión.'
+      : 'No hay conexión a internet. Para entrar necesita conexión; lo capturado en este equipo se enviará al volver a entrar.');
   }
+  if (!(await api.sesionActiva())) return mostrarLogin(porInactividad ? 'Su sesión se cerró por inactividad. Vuelva a entrar.' : '');
   const enlace = window.__TIPO_ENLACE__; window.__TIPO_ENLACE__ = null;
   let perfil;
-  try { perfil = await api.miPerfil(); } catch (e) { await api.logout(); return mostrarLogin(e.message); }
+  try { perfil = await api.miPerfil(); } catch (e) {
+    // Con señal muy mala el teléfono dice estar conectado pero nada llega: se trabaja con lo guardado.
+    if (local.esErrorDeRed(e) && await iniciarSinConexion()) return;
+    await api.logout(); return mostrarLogin(e.message);
+  }
   // La 2FA va primero: con ella registrada, Supabase solo deja cambiar la contraseña en sesión verificada.
   if (!(await verificarDosPasos(perfil))) { await api.logout(); return mostrarLogin(); }
   // Llegó desde el correo de invitación o de recuperación: define su contraseña.
   if (enlace === 'invite' || enlace === 'recovery') {
     await pedirContrasenaNueva(enlace === 'invite' ? 'Bienvenido: defina su contraseña' : 'Defina su contraseña nueva');
   }
+  let cat;
+  try { cat = await api.catalogos(); } catch (e) { if (local.esErrorDeRed(e) && await iniciarSinConexion()) return; throw e; }
   const ctx = {
-    perfil, ...(await api.catalogos()),
+    perfil, ...cat,
     central: ['coordinacion', 'admin'].includes(perfil.nivel),
     admin: perfil.nivel === 'admin',
     unidadPropia: null,
   };
   ctx.unidadPropia = ctx.unidades.find(u => u.clues === perfil.clues) || null;
+  // Coordinación y administrador hacen las visitas: se guarda lo necesario para abrir la app sin internet,
+  // y se envía lo que haya quedado capturado sin conexión.
+  if (ctx.central) {
+    local.guardarContexto(perfil.user_id, { perfil, unidades: ctx.unidades.map(u => ({ clues: u.clues, nombre: u.nombre })), areas: ctx.areas }).catch(() => {});
+    vigilarPendientes(perfil.user_id);
+  }
   $('#login').hidden = true; $('#app').hidden = false;
   vigilarInactividad();
   $('#usuario').textContent = `${perfil.nombre} · ${NOMBRES[perfil.nivel]}${ctx.unidadPropia ? ' · ' + ctx.unidadPropia.nombre : ''}`;
@@ -91,6 +111,43 @@ async function iniciar() {
   vistas.inventario();
 }
 
+// Sin internet: solo la validación de inventarios, con las visitas guardadas en este equipo.
+// Requiere que la sesión siga abierta en este navegador (si se cerró, hay que entrar con conexión).
+async function iniciarSinConexion() {
+  const usuario = local.usuarioLocal();
+  const guardado = usuario && await local.leerContexto(usuario).catch(() => null);
+  if (!guardado) return false;
+  const ctx = { ...guardado, central: true, admin: guardado.perfil.nivel === 'admin', unidadPropia: null, sinConexion: true };
+  $('#login').hidden = true; $('#paso').hidden = true; $('#app').hidden = false;
+  vigilarInactividad();
+  $('#usuario').textContent = `${ctx.perfil.nombre} · ${NOMBRES[ctx.perfil.nivel]} · Sin conexión`;
+  document.querySelectorAll('#pestanas button').forEach(b => { b.hidden = b.dataset.vista !== 'herramientas'; b.classList.toggle('activa', !b.hidden); });
+  document.querySelectorAll('.vista').forEach(d => { d.hidden = d.id !== 'vista-herramientas'; });
+  $('#pestanas').onclick = null;
+  const raiz = $('#vista-herramientas');
+  raiz.innerHTML = '<p class="pendientes-envio" id="volver-en-linea" hidden><strong>Volvió la conexión.</strong> <button type="button">Usar la plataforma completa</button></p><div id="herramienta"></div>';
+  $('#volver-en-linea button').onclick = () => location.reload();
+  window.addEventListener('online', () => { $('#volver-en-linea').hidden = false; });
+  vigilarPendientes(usuario);
+  await montarValidacion($('#herramienta', raiz), ctx);
+  return true;
+}
+
+// Envía lo capturado sin conexión al volver la señal (y lo reintenta cada minuto mientras quede algo).
+let vigilandoPendientes = false;
+function vigilarPendientes(usuario) {
+  const enviar = async () => {
+    if (!navigator.onLine || !(await local.pendientes(usuario).catch(() => [])).some(p => !p.error)) return;
+    const r = await local.sincronizar(usuario);
+    if (r.enviados) { avisar(`Se enviaron ${r.enviados} cambio(s) capturados sin conexión`); document.dispatchEvent(new Event('sincronizado')); }
+  };
+  enviar();
+  if (vigilandoPendientes) return;
+  vigilandoPendientes = true;
+  window.addEventListener('online', enviar);
+  setInterval(enviar, 60 * 1000);
+}
+
 function mostrarLogin(mensaje = '') {
   $('#app').hidden = true; $('#paso').hidden = true; $('#login').hidden = false;
   $('#login-error').className = 'error'; $('#login-error').textContent = mensaje;
@@ -107,6 +164,13 @@ $('#olvide').onclick = async () => {
   mostrarLogin();
   if (enviado) { $('#login-error').textContent = 'Si el correo está registrado, recibirá un enlace en unos minutos.'; $('#login-error').className = 'aviso-ok'; }
 };
-$('#salir').onclick = async () => { await api.logout(); location.reload(); };
+$('#salir').onclick = async () => {
+  // Lo capturado sin conexión no se borra al salir: se envía cuando este usuario vuelva a entrar.
+  const usuario = local.usuarioLocal();
+  const n = usuario ? (await local.pendientes(usuario).catch(() => [])).length : 0;
+  if (n && !(await pedir('Salir', `<p>Hay ${n} cambio(s) de validación guardados en este equipo que aún no se envían.
+    Se quedan guardados y se enviarán cuando vuelva a entrar con su usuario en este mismo equipo y navegador.</p>`, 'Salir de todos modos'))) return;
+  await api.logout(); location.reload();
+};
 
 iniciar().catch(e => avisar(e.message));

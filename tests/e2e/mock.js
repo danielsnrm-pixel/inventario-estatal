@@ -81,6 +81,8 @@ async function instalarMock(page, estado) {
     const req = route.request();
     const url = new URL(req.url());
     const p = url.pathname;
+    // Simula que no hay señal (las pruebas de visitas sin conexión lo prenden y apagan).
+    if (s.sinRed) return route.abort('internetdisconnected');
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
     if (p === '/auth/v1/token') {
       const { email } = req.postDataJSON();
@@ -302,12 +304,14 @@ async function instalarMock(page, estado) {
         return json(route, id);
       }
       if (fn === 'validar_equipo') {
+        if (s.visitas.find(x => x.id === a.p_visita_id)?.estado !== 'en_curso') return json(route, { message: 'La visita ya está cerrada' }, 400);
         const m = s.muestra.find(x => x.visita_id === a.p_visita_id && x.equipo_id === a.p_equipo_id);
         const enc = a.p_resultado === 'encontrado';
         Object.assign(m, { resultado: a.p_resultado, estado_encontrado: enc ? a.p_estado : null, area_encontrada: enc ? a.p_area_id : null, foto: enc ? a.p_foto : null, nota: a.p_nota });
         return json(route, null);
       }
       if (fn === 'registrar_sobrante') {
+        if (s.visitas.find(x => x.id === a.p_visita_id)?.estado !== 'en_curso') return json(route, { message: 'La visita ya está cerrada' }, 400);
         s.sobrantes.push({ id: ++s.sig, visita_id: a.p_visita_id, nombre: a.p_nombre, marca: a.p_marca, modelo: a.p_modelo, serie: a.p_serie, area_id: a.p_area_id,
           estado: a.p_estado, foto: a.p_foto, nota: a.p_nota, registrado_por_nombre: yo.nombre, folio_alta: null });
         return json(route, s.sig);
