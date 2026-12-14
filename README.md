@@ -26,6 +26,7 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0017 Herramientas: reportes de falla de alta tecnología
                        0018 Herramientas: validación por muestreo (crea la carpeta privada `validacion` de Storage)
                        0019 v1.1: visitas con muestra definida (área, tipo de equipo, nivel, clasificación, criticidad)
+                       0021 v1.2: consulta de la bitácora desde la app (solo administrador)
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
@@ -35,7 +36,8 @@ app/                   index.html, css, js (api.js es lo único que habla con Su
 app/plantillas/        plantilla de Excel para las unidades (se descarga desde la app)
 scripts/carga/         plantilla_unidad.py · procesar_carga.py (Excel de las unidades → archivo de carga)
                        catalogos_desde_inv2026.py (archivos de catálogo a partir del libro INV2026)
-.github/workflows/     pages.yml: publica app/ en GitHub Pages
+.github/workflows/     pages.yml: publica app/ en GitHub Pages · respaldo.yml: respaldo diario cifrado (docs/respaldos.md)
+scripts/respaldo/      descarga de las fotos de Storage para el respaldo
 deploy/godaddy/        .htaccess y pasos para el hosting definitivo
 tests/e2e/             pruebas de la app (Playwright, con un backend simulado)
 docs/v1/               guía de capacitación por nivel y pasos comentados para Supabase real
@@ -227,6 +229,7 @@ solo agrega y actualiza; nunca borra. Cada carga dice cuántos registros entraro
 - [ ] El *Tablero* muestra los totales y *Herramientas › Buscador CNIS* encuentra una clave cargada.
 - [ ] En una visita de validación de prueba se sube una foto (comprueba la carpeta `validacion`).
 - [ ] Desactivar al usuario de prueba: ya no puede entrar.
+- [ ] *Actions › Respaldo diario › Run workflow* termina en verde y el `.7z` abre con la `RESPALDO_CLAVE` (`docs/respaldos.md`).
 - [ ] Recorrer la lista de `docs/seguridad/protocolos-seguridad.md` (sección 10) antes de abrir a todas las unidades.
 
 ### Más adelante: GoDaddy
@@ -255,6 +258,9 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.2.0**: respaldo automático diario fuera de Supabase, cifrado y comprobado (`docs/respaldos.md`; se configura
+  una vez con dos secretos en GitHub). El administrador consulta la bitácora desde la app, con filtros y descarga a Excel.
+  Para actualizar desde la v1.1: `npx supabase db push --remote` (aplica la 0021) y publicar.
 - **v1.1.0**: al descargar el Excel del inventario se pregunta si se quiere todo o solo lo que deja el filtro, y
   regiones, Coordinación y administrador pueden elegir varias unidades. En Validación de inventarios la muestra puede
   ser aleatoria o definida por área, tipo de equipo (CNIS), nivel tecnológico, clasificación del catálogo CNIS o
