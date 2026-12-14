@@ -44,6 +44,7 @@ export async function actualizarOficina(id, cambios) {
 
 function aplicarFiltros(q, f) {
   if (f.clues) q = q.eq('clues', f.clues);
+  if (f.varias_clues?.length) q = q.in('clues', f.varias_clues);
   if (f.area_id) q = q.eq('area_id', f.area_id);
   if (f.estado) q = q.eq('estado', f.estado);
   if (f.nivel_tecnologico) q = q.eq('nivel_tecnologico', f.nivel_tecnologico);
@@ -156,7 +157,20 @@ export async function detalleVisita(id) {
   if (!visita) throw new Error('La visita no existe o aún no está disponible para su usuario');
   return { visita, muestra, sobrantes };
 }
-export const crearVisita = (clues, fecha, porcentaje) => rpc('crear_visita', { p_clues: clues, p_fecha: fecha, p_porcentaje: porcentaje });
+export const crearVisita = (clues, fecha, porcentaje, criterios = null) =>
+  rpc('crear_visita', { p_clues: clues, p_fecha: fecha, p_porcentaje: porcentaje, p_criterios: criterios });
+// Equipos activos de una unidad con los datos que sirven para definir la muestra (solo Coordinación y administrador).
+export async function equiposParaMuestra(clues) {
+  const filas = [];
+  for (let i = 0; ; i += PAGINA) {
+    const pag = ok(await sb.from('equipos').select('id,area_id,cnis_clave,nivel_tecnologico,criticidad,nombre_original,cat_cnis(nombre,clasificacion)')
+      .eq('clues', clues).eq('estado_registro', 'activo').order('id').range(i, i + PAGINA - 1));
+    filas.push(...pag);
+    if (pag.length < PAGINA) return filas;
+  }
+}
+export const nombresCnis = async (claves) => claves.length
+  ? Object.fromEntries(ok(await sb.from('cat_cnis').select('clave,nombre').in('clave', claves)).map(r => [r.clave, r.nombre])) : {};
 export const validarEquipo = (visita, equipo, resultado, estado, areaId, foto, nota) => rpc('validar_equipo', {
   p_visita_id: visita, p_equipo_id: equipo, p_resultado: resultado, p_estado: estado || null, p_area_id: areaId, p_foto: foto, p_nota: nota || null });
 export const registrarSobrante = (visita, d) => rpc('registrar_sobrante', {

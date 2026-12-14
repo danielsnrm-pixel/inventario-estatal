@@ -77,9 +77,10 @@ test('Coordinación valida una muestra con foto y la unidad ve el resultado al c
   await page.getByRole('button', { name: 'Validación de inventarios' }).click();
   await page.getByRole('button', { name: 'Nueva visita' }).click();
   const d = page.locator('dialog');
-  await d.getByLabel('Unidad').selectOption('SLTEST000001');
-  await d.getByLabel('Porcentaje del inventario a validar').fill('60');
-  await d.getByRole('button', { name: 'Sortear muestra' }).click();
+  await d.locator('select[name="clues"]').selectOption('SLTEST000001');
+  await d.getByLabel('Porcentaje a validar').fill('60');
+  await expect(d.locator('#v-cuenta')).toContainText('3 equipo(s) en el inventario; la muestra será de 2');
+  await d.getByRole('button', { name: 'Crear visita' }).click();
   await expect(page.locator('#tabla-muestra tbody tr')).toHaveCount(2);
 
   // El ventilador se encuentra en otra área y sin funcionar.
@@ -126,4 +127,28 @@ test('la unidad no ve una visita en curso', async ({ page }) => {
   await page.getByRole('button', { name: 'Herramientas' }).click();
   await page.getByRole('button', { name: 'Validación de inventarios' }).click();
   await expect(page.locator('#tabla-visitas')).toContainText('Sin visitas');
+});
+
+test('Coordinación define la muestra por criterios', async ({ page }) => {
+  const s = await instalarMock(page);
+  await entrar(page, 'coord@test');
+  await page.getByRole('button', { name: 'Herramientas' }).click();
+  await page.getByRole('button', { name: 'Validación de inventarios' }).click();
+  await page.getByRole('button', { name: 'Nueva visita' }).click();
+  const d = page.locator('dialog');
+  await d.locator('select[name="clues"]').selectOption('SLTEST000001');
+  await d.getByLabel(/Definida/).check();
+  // Solo ofrece lo que existe en la unidad.
+  await expect(d.getByLabel(/Clasificación/).locator('option')).toHaveText(['Cualquiera', 'EQUIPO ELECTROMÉDICO', 'QUIRÓFANO/UNIDAD DE CUIDADOS INTENSIVOS']);
+  await d.getByLabel(/Clasificación/).selectOption('EQUIPO ELECTROMÉDICO');
+  await d.getByLabel('Criticidad').selectOption('1');
+  await d.getByLabel('Porcentaje a validar').fill('100');
+  await expect(d.locator('#v-cuenta')).toContainText('1 equipo(s) cumplen los criterios; la muestra será de 1. Se validarán todos.');
+  await d.getByRole('button', { name: 'Crear visita' }).click();
+  await expect(page.locator('#tabla-muestra tbody tr')).toHaveCount(1);
+  await expect(page.locator('#tabla-muestra')).toContainText('EM-000003');
+  await expect(page.locator('main')).toContainText('muestra definida del 100 % de los equipos con clasificación / grupo: EQUIPO ELECTROMÉDICO, criticidad: 1 · soporte de vida');
+  expect(s.visitas[0].criterios).toEqual({ clasificacion: 'EQUIPO ELECTROMÉDICO', criticidad: 1 });
+  await page.getByRole('button', { name: /Todas las visitas/ }).click();
+  await expect(page.locator('#tabla-visitas')).toContainText('Definida');
 });

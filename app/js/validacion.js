@@ -1,11 +1,17 @@
 import * as api from './api.js';
-import { $, esc, opciones, pedir, intentar, avisar, ESTADOS } from './ui.js';
+import { $, esc, opciones, pedir, intentar, avisar, ESTADOS, NIVELES } from './ui.js';
 
 // Visitas de validación por muestreo (con internet).
 // Coordinación y administrador planean la visita, registran el recorrido y la cierran;
 // la unidad y su región ven el resultado solo cuando la visita está cerrada.
 const RESULTADOS = { pendiente: 'Pendiente', encontrado: 'Encontrado', no_localizado: 'No localizado' };
 const fecha = (v) => v ? new Date(v.length === 10 ? v + 'T12:00' : v).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+// Criterios para una muestra definida (deben coincidir con equipos_por_criterio en la base).
+const CRITERIOS = { area_id: 'Área', cnis_clave: 'Tipo de equipo (CNIS)', nivel_tecnologico: 'Nivel tecnológico',
+  clasificacion: 'Clasificación / grupo (imagenología, quirófano…)', criticidad: 'Criticidad' };
+const CRITICIDAD = { 1: '1 · soporte de vida', 2: '2 · diagnóstico o tratamiento', 3: '3 · apoyo' };
+const cumple = (c) => (e) => Object.entries(c).every(([k, v]) =>
+  String(k === 'clasificacion' ? e.cat_cnis?.clasificacion : e[k]) === String(v));
 const pct = (a, b) => b ? `${Math.round(100 * a / b)} %` : '';
 
 // Reduce la foto antes de subirla (máximo 1600 px por lado, JPEG): ahorra datos móviles y espacio.
@@ -33,7 +39,7 @@ export async function montarValidacion(raiz, ctx) {
     raiz.innerHTML = `
       <h2>Validación de inventarios</h2>
       <p class="sutil">${ctx.central
-        ? 'La plataforma sortea la muestra dando más peso a los equipos más críticos, de mayor nivel tecnológico y de mayor costo.'
+        ? 'La muestra puede ser aleatoria (de todo el inventario de la unidad) o definida por área, tipo de equipo, nivel tecnológico, clasificación o criticidad. Al sortear se da más peso a los equipos más críticos, de mayor nivel tecnológico y de mayor costo.'
         : 'Resultados de las visitas de validación ya cerradas.'}</p>
       ${ctx.central ? '<div class="filtros"><button type="button" id="v-nueva">Nueva visita</button></div>' : ''}
       <div style="overflow:auto"><table id="tabla-visitas"></table></div>`;
@@ -43,7 +49,7 @@ export async function montarValidacion(raiz, ctx) {
       visitas.map(v => {
         const m = v.visita_equipos || [], hechos = m.filter(x => x.resultado !== 'pendiente').length, enc = m.filter(x => x.resultado === 'encontrado').length;
         return `<tr data-id="${v.id}"><td>${esc(v.folio)}</td><td>${esc(fecha(v.fecha))}</td><td>${esc(unidades[v.clues] || v.clues)}</td>
-          <td>${m.length} equipos (${esc(v.porcentaje)} %)</td><td>${hechos} de ${m.length}</td><td>${enc} · ${pct(enc, m.length)}</td>
+          <td>${m.length} equipos (${esc(v.porcentaje)} %)${v.tipo_muestra === 'definida' ? '<br><span class="etiqueta">Definida</span>' : ''}</td><td>${hechos} de ${m.length}</td><td>${enc} · ${pct(enc, m.length)}</td>
           <td><span class="etiqueta estado-${v.estado === 'cerrada' ? 'resuelto' : 'en_atencion'}">${v.estado === 'cerrada' ? 'Cerrada' : 'En curso'}</span></td>
           <td><button data-accion="abrir" class="secundario">Abrir</button></td></tr>`;
       }).join('') + '</tbody>';
@@ -52,17 +58,79 @@ export async function montarValidacion(raiz, ctx) {
   }
 
   async function nueva() {
+    let equipos = [];
     const d = await pedir('Nueva visita de validación', `
       <label>Unidad <select name="clues" required>${opciones(unidades, '', 'Elegir…')}</select></label>
       <label>Fecha de la visita <input name="fecha" type="date" required value="${new Date().toISOString().slice(0, 10)}"></label>
-      <label>Porcentaje del inventario a validar <input name="porcentaje" type="number" min="1" max="100" step="1" value="10" required></label>`, 'Sortear muestra');
+      <fieldset class="tipo-muestra"><legend>Tipo de muestra</legend>
+        <label class="opcion"><input type="radio" name="tipo" value="aleatoria" checked> Aleatoria: se sortea entre todo el inventario de la unidad</label>
+        <label class="opcion"><input type="radio" name="tipo" value="definida"> Definida: solo los equipos que cumplan los criterios</label>
+      </fieldset>
+      <fieldset id="v-criterios" hidden><legend>Criterios (se combinan; deje en "Cualquiera" lo que no importe)</legend>
+        <p class="sutil" id="v-sin-unidad">Elija primero la unidad para ver sus áreas y equipos.</p>
+        ${Object.entries(CRITERIOS).map(([k, t]) => `<label>${esc(t)} <select name="c_${k}" disabled><option value="">Cualquiera</option></select></label>`).join('')}
+      </fieldset>
+      <label>Porcentaje a validar <input name="porcentaje" type="number" min="1" max="100" step="1" value="10" required></label>
+      <p class="sutil" id="v-cuenta"></p>`, 'Crear visita', (dlg) => {
+      const f = dlg.querySelector('form');
+      const definida = () => f.tipo.value === 'definida';
+      const criterios = () => Object.fromEntries(Object.keys(CRITERIOS).map(k => [k, f['c_' + k].value]).filter(([, v]) => v));
+      const cuenta = () => {
+        if (!f.clues.value) { $('#v-cuenta', dlg).textContent = ''; return; }
+        const total = definida() ? equipos.filter(cumple(criterios())).length : equipos.length;
+        const n = Math.ceil(total * (Number(f.porcentaje.value) || 0) / 100);
+        $('#v-cuenta', dlg).textContent = total === 0
+          ? (definida() ? 'Ningún equipo activo cumple esos criterios.' : 'La unidad no tiene equipos activos.')
+          : `${total} equipo(s) ${definida() ? 'cumplen los criterios' : 'en el inventario'}; la muestra será de ${n}.`
+            + (Number(f.porcentaje.value) === 100 ? ' Se validarán todos.' : ' Se sortean dando más peso a los más críticos, de mayor tecnología y costo.');
+      };
+      const llenar = () => {
+        const presentes = { area_id: {}, cnis_clave: {}, nivel_tecnologico: {}, clasificacion: {}, criticidad: {} };
+        for (const e of equipos) {
+          if (e.area_id) presentes.area_id[e.area_id] = areas[e.area_id] ?? e.area_id;
+          if (e.cnis_clave) presentes.cnis_clave[e.cnis_clave] = `${e.cat_cnis?.nombre || e.nombre_original} (${e.cnis_clave})`;
+          if (e.nivel_tecnologico) presentes.nivel_tecnologico[e.nivel_tecnologico] = NIVELES[e.nivel_tecnologico];
+          if (e.cat_cnis?.clasificacion) presentes.clasificacion[e.cat_cnis.clasificacion] = e.cat_cnis.clasificacion;
+          if (e.criticidad) presentes.criticidad[e.criticidad] = CRITICIDAD[e.criticidad] ?? e.criticidad;
+        }
+        for (const k of Object.keys(CRITERIOS)) {
+          const orden = Object.fromEntries(Object.entries(presentes[k]).sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'es')));
+          const sel = f['c_' + k];
+          sel.innerHTML = opciones(orden, '', 'Cualquiera');
+          sel.disabled = !f.clues.value;
+          if (k === 'clasificacion' && f.clues.value && !Object.keys(orden).length) sel.innerHTML = '<option value="">Sin clasificación en el catálogo</option>';
+        }
+        $('#v-sin-unidad', dlg).hidden = !!f.clues.value;
+        cuenta();
+      };
+      f.onchange = async (ev) => {
+        if (ev.target.name === 'clues') {
+          equipos = f.clues.value ? await intentar(() => api.equiposParaMuestra(f.clues.value)) : [];
+          llenar();
+        }
+        $('#v-criterios', dlg).hidden = !definida();
+        cuenta();
+      };
+      f.oninput = cuenta;
+    });
     if (!d) return;
-    const id = await intentar(() => api.crearVisita(d.clues, d.fecha, Number(d.porcentaje)), 'Visita creada');
+    const criterios = d.tipo === 'definida'
+      ? Object.fromEntries(Object.keys(CRITERIOS).filter(k => d['c_' + k]).map(k => [k, ['area_id', 'criticidad'].includes(k) ? Number(d['c_' + k]) : d['c_' + k]]))
+      : null;
+    if (criterios && !Object.keys(criterios).length) return avisar('Elija al menos un criterio o use la muestra aleatoria');
+    const id = await intentar(() => api.crearVisita(d.clues, d.fecha, Number(d.porcentaje), criterios), 'Visita creada');
     await detalle(id);
   }
 
   async function detalle(id) {
     const { visita: v, muestra, sobrantes } = await intentar(() => api.detalleVisita(id));
+    const nombres = v.criterios?.cnis_clave ? await api.nombresCnis([v.criterios.cnis_clave]).catch(() => ({})) : {};
+    const textoCriterio = (k, val) => ({ area_id: areas[val], cnis_clave: nombres[val] ? `${nombres[val]} (${val})` : val,
+      nivel_tecnologico: NIVELES[val], criticidad: CRITICIDAD[val] }[k] ?? val);
+    const descripcionMuestra = v.tipo_muestra === 'definida'
+      ? `muestra definida del ${esc(v.porcentaje)} % de los equipos con ` +
+        Object.entries(v.criterios).map(([k, val]) => `${esc(CRITERIOS[k].split(' (')[0].toLowerCase())}: <strong>${esc(textoCriterio(k, val))}</strong>`).join(', ')
+      : `muestra aleatoria del ${esc(v.porcentaje)} %`;
     const abierta = v.estado === 'en_curso' && ctx.central;
     const enc = muestra.filter(x => x.resultado === 'encontrado').length, nl = muestra.filter(x => x.resultado === 'no_localizado').length;
     const difs = muestra.filter(x => x.resultado === 'encontrado' && (x.estado_encontrado !== x.estado_registrado || (x.area_encontrada && x.area_encontrada !== x.area_registrada)));
@@ -71,7 +139,7 @@ export async function montarValidacion(raiz, ctx) {
     raiz.innerHTML = `
       <p><button type="button" id="v-volver" class="enlace">← Todas las visitas</button></p>
       <h2>${esc(v.folio)} · ${esc(unidades[v.clues] || v.clues)}</h2>
-      <p class="sutil">${esc(fecha(v.fecha))} · planeó ${esc(v.creada_por_nombre)} · muestra del ${esc(v.porcentaje)} %
+      <p class="sutil">${esc(fecha(v.fecha))} · planeó ${esc(v.creada_por_nombre)} · ${descripcionMuestra}
         ${v.cerrada_en ? ' · cerrada el ' + esc(fecha(v.cerrada_en)) : ''}</p>
       <div class="resumen">
         <div><strong>${muestra.length}</strong><span>en la muestra</span></div>

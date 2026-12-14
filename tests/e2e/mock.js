@@ -21,6 +21,7 @@ function estadoInicial() {
       { clues: 'SLTEST000003', nombre: 'Hospital de Prueba C', tipo: 'Hospital Comunitario', es_hospital: true, oficina_id: 2, puede_dar_altas: false },
     ],
     cnis: { '531.001': 'Ventilador volumétrico', '531.002': 'Monitor de signos vitales', '531.003': 'Desfibrilador' },
+    clasificacion: { '531.001': 'QUIRÓFANO/UNIDAD DE CUIDADOS INTENSIVOS', '531.002': 'EQUIPO ELECTROMÉDICO', '531.003': 'EQUIPO ELECTROMÉDICO' },
     equipos: [
       { id: 1, folio: 'EM-000001', clues: 'SLTEST000001', area_id: 2, nombre_original: 'VENTILADOR', cnis_clave: '531.001', marca: 'Hamilton', modelo: 'C1', serie: 'A-VENT-1', num_inventario: 'INV-001', estado: 'funcional', nivel_tecnologico: 'alta', criticidad: 1, estado_registro: 'activo' },
       { id: 2, folio: 'EM-000002', clues: 'SLTEST000001', area_id: 1, nombre_original: 'MONITOR S.V.', cnis_clave: '531.002', marca: 'Mindray', modelo: 'uMEC10', serie: 'A-MON-1', estado: 'no_funcional', nivel_tecnologico: 'mediana', criticidad: 2, estado_registro: 'activo' },
@@ -132,7 +133,7 @@ async function instalarMock(page, estado) {
     const tabla = p.replace('/rest/v1/', '');
     const prm = [...url.searchParams];
     const cuerpo = req.postData() ? req.postDataJSON() : null;
-    const enEquipo = (e) => ({ ...e, unidades: { nombre: s.unidades.find(u => u.clues === e.clues)?.nombre }, cat_cnis: e.cnis_clave ? { nombre: s.cnis[e.cnis_clave] } : null, areas: e.area_id ? { nombre: s.areas.find(a => a.id === e.area_id)?.nombre } : null });
+    const enEquipo = (e) => ({ ...e, unidades: { nombre: s.unidades.find(u => u.clues === e.clues)?.nombre }, cat_cnis: e.cnis_clave ? { nombre: s.cnis[e.cnis_clave], clasificacion: s.clasificacion?.[e.cnis_clave] ?? null } : null, areas: e.area_id ? { nombre: s.areas.find(a => a.id === e.area_id)?.nombre } : null });
 
     if (['GET', 'HEAD'].includes(req.method())) {
       let filas;
@@ -286,10 +287,14 @@ async function instalarMock(page, estado) {
       }
       if (fn === 'crear_visita') {
         if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador planean visitas' }, 400);
-        const eqs = s.equipos.filter(e => e.clues === a.p_clues && e.estado_registro === 'activo');
+        const crit = a.p_criterios || {};
+        const eqs = s.equipos.filter(e => e.clues === a.p_clues && e.estado_registro === 'activo' && Object.entries(crit).every(([k, v]) =>
+          String(k === 'clasificacion' ? s.clasificacion[e.cnis_clave] : e[k]) === String(v)));
+        if (!eqs.length) return json(route, { message: 'Ningún equipo activo de la unidad cumple esos criterios' }, 400);
         const id = ++s.sig;
         s.visitas.push({ id, folio: `VV-${String(s.visitas.length + 1).padStart(5, '0')}`, clues: a.p_clues, fecha: a.p_fecha, porcentaje: a.p_porcentaje,
-          estado: 'en_curso', creada_por_nombre: yo.nombre, creada_en: new Date().toISOString(), cerrada_en: null, observaciones: null });
+          estado: 'en_curso', creada_por_nombre: yo.nombre, creada_en: new Date().toISOString(), cerrada_en: null, observaciones: null,
+          tipo_muestra: a.p_criterios ? 'definida' : 'aleatoria', criterios: a.p_criterios || null });
         // Determinista para la prueba: primero los de mayor peso.
         const peso = (e) => (4 - (e.criticidad || 3)) * ({ alta: 3, mediana: 2 }[e.nivel_tecnologico] || 1);
         eqs.sort((x, y) => peso(y) - peso(x)).slice(0, Math.ceil(eqs.length * a.p_porcentaje / 100)).forEach(e => s.muestra.push({

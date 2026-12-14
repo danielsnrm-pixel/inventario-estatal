@@ -25,6 +25,7 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0016 catálogos desde Excel (CNIS, CLUES, regiones) y tablero
                        0017 Herramientas: reportes de falla de alta tecnología
                        0018 Herramientas: validación por muestreo (crea la carpeta privada `validacion` de Storage)
+                       0019 v1.1: visitas con muestra definida (área, tipo de equipo, nivel, clasificación, criticidad)
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
@@ -113,7 +114,7 @@ El *Project ID* aparece en *Project Settings › General*.
 ```powershell
 npx supabase login                                  # abre el navegador para autorizar
 npx supabase link --project-ref <ID_DEL_PROYECTO>   # pide la contraseña de la base
-npx supabase db push --remote                       # aplica las migraciones 0001–0018 al proyecto ligado; NO sube seed.sql
+npx supabase db push --remote                       # aplica las migraciones 0001–0019 al proyecto ligado; NO sube seed.sql
 npx supabase migration list --remote                # comprobación: las 18 migraciones con fecha en la columna Remote
 npx supabase secrets set APP_URL=https://<usuario>.github.io/<repositorio>/
 npx supabase functions deploy gestionar-usuario --use-api
@@ -217,7 +218,7 @@ solo agrega y actualiza; nunca borra. Cada carga dice cuántos registros entraro
 
 ### 10. Verificación final
 
-- [ ] La pantalla de entrada dice **v1.0.0** abajo del formulario.
+- [ ] La pantalla de entrada dice **v1.1.0** abajo del formulario.
 - [ ] Daniel entra, registra la verificación en dos pasos y ve todas las pestañas, incluida *Herramientas*.
 - [ ] *¿Olvidó su contraseña?* manda el correo de recuperación y llega (revisar también *spam*).
 - [ ] Invitar a un usuario de prueba de una unidad: le llega el correo, define su contraseña y solo ve su
@@ -251,6 +252,14 @@ La versión se cambia en un solo lugar, `app/js/version.js` (y la misma en `pack
 coincidan). Se ve en el inicio de sesión y en el encabezado; en GitHub Pages se le agrega el código del cambio
 publicado (p. ej. `v1.0.0 · fb19728`). Antes de la 1.0 las versiones fueron `0.x-beta`. Desde la 1.0: arreglos = `1.0.x`,
 funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a recapacitar o migrar datos = `2.0.0`.
+
+## Cambios por versión
+
+- **v1.1.0**: al descargar el Excel del inventario se pregunta si se quiere todo o solo lo que deja el filtro, y
+  regiones, Coordinación y administrador pueden elegir varias unidades. En Validación de inventarios la muestra puede
+  ser aleatoria o definida por área, tipo de equipo (CNIS), nivel tecnológico, clasificación del catálogo CNIS o
+  criticidad. Para actualizar desde la v1.0: `npx supabase db push --remote` (aplica solo la 0019) y publicar.
+- **v1.0.0**: primera versión estable (inventario, solicitudes, préstamos, directorios, tablero, catálogos y Herramientas).
 
 ## Reglas que la base garantiza
 

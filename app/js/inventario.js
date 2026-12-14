@@ -107,18 +107,50 @@ export async function montarInventario(raiz, ctx) {
     }
   };
 
+  // Antes de descargar pregunta si quiere todo el inventario o solo lo que deja el filtro;
+  // regiones, Coordinación y administrador pueden además elegir varias unidades.
   $('#descargar', raiz).onclick = async () => {
+    leerFiltros();
+    const etiquetas = { area_id: ['Área', mapaAreas], estado: ['Estado', ESTADOS], nivel_tecnologico: ['Nivel', NIVELES],
+      criticidad: ['Criticidad'], estado_registro: ['Registros', { activo: 'activos', baja: 'dados de baja' }], texto: ['Búsqueda'] };
+    const descripcion = Object.entries(filtros).filter(([k, v]) => etiquetas[k] && !(k === 'estado_registro' && v === 'activo'))
+      .map(([k, v]) => `${etiquetas[k][0]}: ${etiquetas[k][1]?.[v] ?? v}`).join(' · ');
+    const hayFiltro = !!descripcion;
+    const listaUnidades = verUnidad ? `
+      <fieldset><legend>Unidades</legend>
+        <p class="sutil">Marque las que quiera incluir. Sin marcar: ${filtros.clues ? 'solo la del filtro' : 'todas las que puede ver'}.</p>
+        <input type="search" id="d-buscar-unidad" placeholder="Buscar unidad…" aria-label="Buscar unidad">
+        <div class="lista-unidades">${Object.entries(mapaUnidades).map(([c, n]) =>
+          `<label class="opcion" data-texto="${esc((c + ' ' + n).toLowerCase())}"><input type="checkbox" name="u_${esc(c)}"${c === filtros.clues ? ' checked' : ''}> ${esc(n)}</label>`).join('')}</div>
+      </fieldset>` : '';
+    const d = await pedir('Descargar inventario en Excel', `
+      <fieldset><legend>¿Qué equipos quiere descargar?</legend>
+        <label class="opcion"><input type="radio" name="modo" value="filtro"${hayFiltro ? ' checked' : ''}${hayFiltro ? '' : ' disabled'}>
+          <span>Solo los que cumplen el filtro actual<br><span class="sutil">${hayFiltro ? esc(descripcion) : 'No hay filtros aplicados'}</span></span></label>
+        <label class="opcion"><input type="radio" name="modo" value="todo"${hayFiltro ? '' : ' checked'}>
+          <span>Todos los equipos ${perfil.nivel === 'unidad' ? 'de la unidad' : 'de las unidades elegidas'}</span></label>
+      </fieldset>${listaUnidades}`, 'Descargar', (dlg) => {
+      const b = $('#d-buscar-unidad', dlg);
+      if (b) b.oninput = () => dlg.querySelectorAll('.lista-unidades label').forEach(l => { l.hidden = !l.dataset.texto.includes(b.value.trim().toLowerCase()); });
+    });
+    if (!d) return;
+    const elegidas = Object.keys(d).filter(k => k.startsWith('u_')).map(k => k.slice(2));
+    const base = d.modo === 'filtro' ? { ...filtros } : (filtros.clues ? { clues: filtros.clues } : {});
+    if (elegidas.length) { delete base.clues; base.varias_clues = elegidas; }
     avisar('Preparando archivo…');
-    const filas = await intentar(() => api.todosLosEquipos(filtros));
+    const filas = await intentar(() => api.todosLosEquipos(base));
+    if (!filas.length) return avisar('No hay equipos con esa selección');
     const costos = central ? await api.costos(filas.map(e => e.id)) : {};
     prestamos = await cargarPrestamos();
+    const sufijo = elegidas.length === 1 ? elegidas[0] : elegidas.length ? 'varias_unidades' : (base.clues || perfil.clues || 'estatal');
     api.descargarExcel(filas.map(e => ({
       Folio: e.folio, CLUES: e.clues, Unidad: e.unidades?.nombre ?? nombreUnidad[e.clues], Área: e.areas?.nombre, 'Clave CNIS': e.cnis_clave,
       'Nombre CNIS': e.cat_cnis?.nombre, 'Nombre en la unidad': e.nombre_original, Marca: e.marca, Modelo: e.modelo,
       Serie: e.serie, Inventario: e.num_inventario, 'Año adquisición': e.anio_adquisicion, Estado: ESTADOS[e.estado],
       'Nivel tecnológico': NIVELES[e.nivel_tecnologico], Criticidad: e.criticidad, Mantenimiento: e.tipo_mantenimiento, Contrato: e.contrato, Préstamo: textoPrestamo(e),
       ...(central ? { Costo: costos[e.id] ?? '' } : {}),
-    })), `inventario_${perfil.clues || 'estatal'}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    })), `inventario_${sufijo}${d.modo === 'filtro' ? '_filtrado' : ''}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    avisar(`Se descargaron ${filas.length} equipo(s)`);
   };
 
   const btnAlta = $('#alta', raiz);

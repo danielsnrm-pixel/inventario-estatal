@@ -33,11 +33,38 @@ test('descargar Excel con lo filtrado', async ({ page }) => {
   await entrar(page, 'unidad.a@test');
   await page.locator('select[name="criticidad"]').selectOption('1');
   await expect(page.locator('#tabla tbody tr')).toHaveCount(2);
-  const [descarga] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Descargar Excel' }).click()]);
+  await page.getByRole('button', { name: 'Descargar Excel' }).click();
+  const d = page.locator('dialog');
+  await expect(d).toContainText('Criticidad: 1');
+  await expect(d.getByLabel(/Solo los que cumplen el filtro/)).toBeChecked();
+  const [descarga] = await Promise.all([page.waitForEvent('download'), d.getByRole('button', { name: 'Descargar' }).click()]);
+  expect(descarga.suggestedFilename()).toMatch(/_filtrado_/);
   const libro = XLSX.readFile(await descarga.path());
   const filas = XLSX.utils.sheet_to_json(libro.Sheets[libro.SheetNames[0]]);
   expect(filas).toHaveLength(2);
   expect(Object.keys(filas[0])).not.toContain('Costo');
+
+  // Con el mismo filtro puede pedir todo el inventario de la unidad.
+  await page.getByRole('button', { name: 'Descargar Excel' }).click();
+  await d.getByLabel(/Todos los equipos de la unidad/).check();
+  const [todo] = await Promise.all([page.waitForEvent('download'), d.getByRole('button', { name: 'Descargar' }).click()]);
+  expect(XLSX.utils.sheet_to_json(XLSX.readFile(await todo.path()).Sheets.Inventario)).toHaveLength(3);
+});
+
+test('Coordinación descarga solo lo filtrado de varias unidades', async ({ page }) => {
+  await instalarMock(page);
+  await entrar(page, 'coord@test');
+  await page.locator('input[name="texto"]').fill('desfibrilador');
+  await expect(page.locator('#tabla tbody tr')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Descargar Excel' }).click();
+  const d = page.locator('dialog');
+  await d.getByPlaceholder('Buscar unidad…').fill('hospital');
+  await expect(d.getByLabel('Centro de Salud Prueba B')).toBeHidden();
+  await d.getByLabel('Hospital de Prueba C').check();
+  const [descarga] = await Promise.all([page.waitForEvent('download'), d.getByRole('button', { name: 'Descargar' }).click()]);
+  const filas = XLSX.utils.sheet_to_json(XLSX.readFile(await descarga.path()).Sheets.Inventario);
+  expect(filas.map(f => f.Serie)).toEqual(['C-DESF-1']);
+  expect(descarga.suggestedFilename()).toMatch(/^inventario_SLTEST000003_filtrado_/);
 });
 
 test('coordinación ve todas las unidades y la columna de costo', async ({ page }) => {
