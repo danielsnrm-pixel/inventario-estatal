@@ -46,7 +46,7 @@ function estadoInicial() {
       { id: 1, en: '2026-12-14T16:00:00Z', usuario: 'Administrador', correo: 'admin@test', nivel: 'admin', tabla: 'proveedores', registro_id: '1', referencia: null,
         accion: 'alta', dato: null, antes: null, despues: { nombre: 'Biomédica del Centro', servicio: 'Mantenimiento' }, solicitud_id: null, clues: null },
     ], consultasBitacora: [],
-    solicitudes: [], prestamos: [], bajas: [], pasosBaja: [], proyectos: [], proyectoEquipos: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {}, sig: 100,
+    solicitudes: [], prestamos: [], bajas: [], pasosBaja: [], proyectos: [], proyectoEquipos: [], contratos: [], equipoContratos: [], servicios: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {}, sig: 100,
   };
 }
 
@@ -171,7 +171,11 @@ async function instalarMock(page, estado) {
         .map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
       else if (tabla === 'solicitudes_baja_pasos') filas = s.pasosBaja;
       else if (tabla === 'proyecto_equipos') filas = s.proyectoEquipos.filter(x => visibles(s, yo).some(e => e.id === x.equipo_id))
-        .map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
+        .map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id), proyectos_sustitucion: s.proyectos.find(p => p.id === x.proyecto_id) }));
+      else if (tabla === 'contratos') filas = s.contratos;
+      else if (tabla === 'equipo_contratos') filas = s.equipoContratos.filter(x => visibles(s, yo).some(e => e.id === x.equipo_id))
+        .map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id), contratos: s.contratos.find(c => c.id === x.contrato_id) }));
+      else if (tabla === 'servicios_equipo') filas = s.servicios.filter(x => visibles(s, yo).some(e => e.id === x.equipo_id));
       else if (tabla === 'proyectos_sustitucion') filas = s.proyectos.filter(p => central(yo)
         || s.proyectoEquipos.some(x => x.proyecto_id === p.id && visibles(s, yo).some(e => e.id === x.equipo_id)));
       else if (tabla === 'cat_clues') filas = central(yo) ? s.catClues : [];
@@ -391,6 +395,32 @@ async function instalarMock(page, estado) {
       }
       if (['crear_proyecto', 'editar_proyecto', 'agregar_equipo_proyecto', 'quitar_equipo_proyecto'].includes(fn) && !central(yo))
         return json(route, { message: 'Solo Coordinación o administrador manejan proyectos de sustitución' }, 400);
+      if (['crear_contrato', 'editar_contrato', 'asignar_contrato', 'cerrar_contrato_equipo', 'fijar_propiedad'].includes(fn) && !central(yo))
+        return json(route, { message: 'Solo Coordinación o administrador manejan contratos' }, 400);
+      if (fn === 'crear_contrato') {
+        s.contratos.push({ id: ++s.sig, numero: a.p_numero, tipo: a.p_tipo, proveedor: a.p_proveedor, objeto: a.p_objeto, vigencia_inicio: a.p_inicio, vigencia_fin: a.p_fin });
+        return json(route, s.sig);
+      }
+      if (fn === 'editar_contrato') {
+        Object.assign(s.contratos.find(x => x.id === a.p_id), { numero: a.p_numero, tipo: a.p_tipo, proveedor: a.p_proveedor, objeto: a.p_objeto, vigencia_inicio: a.p_inicio, vigencia_fin: a.p_fin });
+        return json(route, null);
+      }
+      if (fn === 'asignar_contrato') {
+        const c = s.contratos.find(x => x.id === a.p_contrato_id), desde = a.p_desde || c.vigencia_inicio;
+        for (const ec of s.equipoContratos) if (ec.equipo_id === a.p_equipo_id && !ec.hasta && s.contratos.find(x => x.id === ec.contrato_id).tipo === c.tipo) ec.hasta = desde;
+        s.equipoContratos.push({ equipo_id: a.p_equipo_id, contrato_id: c.id, desde, hasta: null });
+        if (c.tipo !== 'mantenimiento') s.equipos.find(e => e.id === a.p_equipo_id).propiedad = c.tipo;
+        return json(route, null);
+      }
+      if (fn === 'fijar_propiedad') { s.equipos.find(e => e.id === a.p_equipo_id).propiedad = a.p_propiedad; return json(route, null); }
+      if (fn === 'registrar_servicio') {
+        const e = s.equipos.find(x => x.id === a.p_equipo_id);
+        if (!puedeEquipo(e)) return json(route, { message: 'Solo la unidad dueña, su oficina regional o Coordinación registran servicios' }, 400);
+        const folio = `SV-${String(s.servicios.length + 1).padStart(5, '0')}`, d = a.p_datos;
+        s.servicios.push({ id: ++s.sig, folio, equipo_id: e.id, clues: e.clues, ...d, contrato_id: d.contrato_id ? Number(d.contrato_id) : null,
+          reporte_falla_id: d.reporte_falla_id ? Number(d.reporte_falla_id) : null, registrado_por_nombre: yo.nombre, registrado_en: new Date().toISOString() });
+        return json(route, folio);
+      }
       if (fn === 'crear_proyecto') {
         const folio = `PS-${String(s.proyectos.length + 1).padStart(4, '0')}`;
         s.proyectos.push({ id: ++s.sig, folio, nombre: a.p_nombre, descripcion: a.p_descripcion, ejercicio: a.p_ejercicio, fuente_financiamiento: a.p_fuente,

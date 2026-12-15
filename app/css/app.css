@@ -76,3 +76,21 @@ dialog { max-height:90vh; overflow:auto; }
 .etiqueta.baja-autorizada, .etiqueta.proyecto-concluido { background:#ecfdf3; color:var(--acento); }
 .etiqueta.baja-no_procede, .etiqueta.baja-cancelada, .etiqueta.proyecto-cancelado { background:#fef3f2; color:var(--error); }
 dialog table { font-size:12px; }
+/* Expediente por equipo (v1.5.0). */
+.acciones-ficha { display:flex; gap:8px; margin:8px 0; }
+.ficha { background:#fff; border:1px solid var(--borde); border-radius:8px; padding:12px 16px; }
+.ficha h2 { margin-top:0; }
+dl.datos { display:grid; grid-template-columns:max-content 1fr; gap:4px 16px; margin:0 0 8px; }
+dl.datos dt { color:var(--sutil); font-size:12px; } dl.datos dd { margin:0; }
+table.historial td { white-space:normal; }
+#impresion { display:none; }
+.membrete { display:grid; gap:2px; border-bottom:2px solid var(--acento); padding-bottom:6px; margin-bottom:10px; }
+@media print {
+  body.imprimiendo > *:not(#impresion) { display:none !important; }
+  body.imprimiendo #impresion { display:block; }
+  body.imprimiendo { background:#fff; }
+  #impresion .ficha { border:none; padding:0; }
+  #impresion th { position:static; }
+  #impresion td, #impresion th { white-space:normal; }
+  #impresion tr { break-inside:avoid; }
+}

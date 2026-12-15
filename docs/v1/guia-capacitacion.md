@@ -28,6 +28,8 @@ dejarla abierta en equipos compartidos.
 - *Solicitudes* y *Préstamos*: ver más abajo.
 - *Bajas* (v1.4): solicitudes de baja y su avance paso a paso (solicitada, en dictamen, en revisión, autorizada,
   no procede o cancelada), con el proyecto de sustitución en que esté el equipo.
+- *Expediente* (v1.5): todo lo de un equipo en una ficha (contratos, propiedad, fallas, servicios, préstamos, bajas),
+  con *Descargar PDF*. Se abre buscando el equipo o con el botón *Expediente* de cada renglón del Inventario.
 - *Proyectos* (v1.4): proyectos de sustitución; cada quien ve los que incluyen equipo de sus unidades.
 
 **Estados del equipo.** *Funcional* (trabaja, aunque tenga detalles), *No funcional* (no se puede usar),
@@ -46,6 +48,8 @@ los asigna el equipo estatal.
 - **Solicitar cambio** de serie, marca, modelo, número de inventario o año: se escribe el valor correcto y el motivo;
   Coordinación lo autoriza o lo rechaza. Mientras tanto el dato no cambia.
 - **Prestar** un equipo a otra unidad y registrar la **devolución**. El equipo prestado aparece también en la unidad que lo recibe.
+- **Registrar servicio** (mantenimiento preventivo o correctivo, calibración…) en el *Expediente* del equipo: quién lo
+  dio, proveedor, contrato, orden de servicio, diagnóstico, acciones, refacciones y estado final (v1.5).
 - **Solicitar baja** de un equipo con su motivo (botón en *Inventario* o en *Bajas*); puede cancelarla mientras no se dictamine.
 - **Dar de alta** equipo solo si Coordinación le habilitó el permiso; el equipo nuevo queda pendiente de clave CNIS.
 - Descargar su inventario en Excel.
@@ -90,6 +94,8 @@ dar seguimiento al equipo crítico no funcional.
   **invitar, desactivar o reactivar usuarios** de unidad, oficina regional y Coordinación, y **reiniciar la verificación en dos pasos**.
 - *Inventario*: dar de **baja** un equipo con motivo y revertir una baja.
 - *Bajas*: revisar dictámenes y **autorizar**, decir que **no procede** o **regresar** con nota (v1.4).
+- *Expediente › Contratos*: dar de alta contratos de mantenimiento, comodato o arrendamiento y asignarles equipos por
+  folio; en la ficha del equipo, marcar si es propio, comodato o arrendamiento (v1.5).
 - *Proyectos*: crear proyectos de sustitución, cambiar su estado y agregar o quitar equipos; ve el costo de los equipos (v1.4).
 - *Unidades*: capturar cuántos centros de salud y hospitales supervisa cada región.
 - *Tablero estatal*: totales por región y estado, y equipo crítico sin funcionar.

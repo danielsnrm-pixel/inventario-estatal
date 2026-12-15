@@ -29,6 +29,7 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0021 v1.2: consulta de la bitácora desde la app (solo administrador)
                        0022 v1.3: la cuenta de administrador no se ve ni se deduce desde otras cuentas
                        0023 v1.4: préstamos por la oficina regional, solicitudes de baja con seguimiento, proyectos de sustitución
+                       0024 v1.5: expediente por equipo (contratos vigentes y anteriores, propiedad, servicios y mantenimientos)
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
@@ -261,6 +262,14 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.5.0**: pestaña **Expediente**: se busca un equipo (o se abre con el botón *Expediente* del Inventario) y se ve su
+  ficha, propiedad (propio, comodato o arrendamiento), contrato vigente y anteriores, y un historial con fallas y sus
+  notas, servicios, préstamos y solicitudes de baja; botón **Descargar PDF** (la impresión del navegador, "Guardar como
+  PDF"). La unidad dueña, su regional o Coordinación **registran servicios** (preventivo, correctivo, calibración…): quién
+  lo dio, proveedor, contrato, orden de servicio, falla que atiende, diagnóstico, acciones, refacciones y estado final.
+  Sub-pestaña **Contratos**: Coordinación los da de alta y les asigna equipos por folio; un contrato nuevo del mismo
+  tipo pasa el anterior a "anteriores". Para actualizar desde la v1.4: `npx supabase db push --remote` (aplica la 0024)
+  y después publicar la app.
 - **v1.4.0**: la **oficina regional presta** equipo de sus unidades a cualquier unidad y registra la devolución.
   Pestaña **Bajas**: la unidad, su regional o Coordinación piden la baja (el equipo pasa a *En espera de baja*); la
   regional o Coordinación capturan el dictamen y lo envían a revisión; Coordinación autoriza (el equipo sale del
@@ -298,6 +307,7 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 - Solo Coordinación y administrador autorizan solicitudes, dan bajas (directas o al autorizar un dictamen), reasignan y habilitan altas.
 - Préstamos y solicitudes de baja: los hacen la unidad dueña, su oficina regional y Coordinación; dictaminan la regional y Coordinación.
 - Proyectos de sustitución: solo Coordinación y administrador los crean y les agregan o quitan equipos.
+- Contratos y propiedad del equipo: solo Coordinación y administrador; los servicios los registran la unidad dueña, su regional y Coordinación (no se editan ni se borran).
 - Nada se borra: los equipos se dan de baja y la bitácora no se puede editar ni borrar. Solo el administrador consulta la bitácora.
 - La cuenta de administrador solo la ve el propio administrador; ante los demás, lo que hace figura como "Coordinación".
 - Usuarios: solo administrador y Coordinación dan de alta y de baja (Coordinación no toca administradores; nadie

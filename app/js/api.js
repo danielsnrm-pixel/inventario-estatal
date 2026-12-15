@@ -5,7 +5,7 @@ export const configurada = /^https:\/\//.test(SUPABASE_URL) || /^http:\/\/mock\.
 const sb = window.supabase.createClient(configurada ? SUPABASE_URL : 'https://sin-configurar.invalid', SUPABASE_ANON_KEY);
 const PAGINA = 1000;
 const COLUMNAS = 'id,folio,clues,area_id,area_original,nombre_original,cnis_clave,marca,modelo,serie,num_inventario,' +
-  'anio_adquisicion,estado,nivel_tecnologico,criticidad,tipo_mantenimiento,contrato,estado_registro,' +
+  'anio_adquisicion,estado,nivel_tecnologico,criticidad,tipo_mantenimiento,contrato,propiedad,estado_registro,' +
   'unidades(nombre),cat_cnis(nombre),areas(nombre)';
 
 // Los mensajes de la base no nombran al administrador ante los demás niveles.
@@ -315,3 +315,39 @@ export const agregarEquipoProyecto = (proyectoId, equipoId) => rpc('agregar_equi
 export const quitarEquipoProyecto = (proyectoId, equipoId) => rpc('quitar_equipo_proyecto', { p_proyecto_id: proyectoId, p_equipo_id: equipoId });
 export const equiposPorFolio = async (folios) => folios.length
   ? ok(await sb.from('equipos').select('id,folio').in('folio', folios)) : [];
+
+// Expediente por equipo (v1.5.0): contratos, propiedad, servicios y todo el historial de un equipo.
+const COLS_CONTRATO = 'id,numero,tipo,proveedor,objeto,vigencia_inicio,vigencia_fin';
+const COLS_SERVICIO = 'id,folio,equipo_id,clues,tipo,fecha,realizado_por,proveedor,contrato_id,orden_servicio,reporte_falla_id,' +
+  'diagnostico,acciones,refacciones,estado_final,observaciones,registrado_por_nombre,registrado_en';
+export const listarContratos = async () => ok(await sb.from('contratos').select(COLS_CONTRATO).order('numero'));
+export const equiposDeContratos = async () =>
+  ok(await sb.from('equipo_contratos').select('equipo_id,contrato_id,desde,hasta, equipos(folio,clues,nombre_original,marca,modelo,serie)').is('hasta', null));
+export const crearContrato = (d) => rpc('crear_contrato', { p_numero: d.numero, p_tipo: d.tipo, p_proveedor: d.proveedor,
+  p_objeto: d.objeto || null, p_inicio: d.vigencia_inicio || null, p_fin: d.vigencia_fin || null });
+export const editarContrato = (id, d) => rpc('editar_contrato', { p_id: id, p_numero: d.numero, p_tipo: d.tipo, p_proveedor: d.proveedor,
+  p_objeto: d.objeto || null, p_inicio: d.vigencia_inicio || null, p_fin: d.vigencia_fin || null });
+export const asignarContrato = (equipoId, contratoId, desde) =>
+  rpc('asignar_contrato', { p_equipo_id: equipoId, p_contrato_id: contratoId, p_desde: desde || null });
+export const cerrarContratoEquipo = (equipoId, contratoId, hasta) =>
+  rpc('cerrar_contrato_equipo', { p_equipo_id: equipoId, p_contrato_id: contratoId, p_hasta: hasta || null });
+export const fijarPropiedad = (equipoId, propiedad) => rpc('fijar_propiedad', { p_equipo_id: equipoId, p_propiedad: propiedad || null });
+export const registrarServicio = (equipoId, datos) => rpc('registrar_servicio', { p_equipo_id: equipoId, p_datos: datos });
+
+export async function expediente(equipoId) {
+  const [equipo, contratos, servicios, fallas, prestamos, bajas, proyecto] = await Promise.all([
+    sb.from('equipos').select(COLUMNAS).eq('id', equipoId).maybeSingle(),
+    sb.from('equipo_contratos').select(`contrato_id,desde,hasta, contratos(${COLS_CONTRATO})`).eq('equipo_id', equipoId).order('desde', { ascending: false }),
+    sb.from('servicios_equipo').select(COLS_SERVICIO).eq('equipo_id', equipoId).order('fecha', { ascending: false }),
+    sb.from('reportes_falla').select(COLS_FALLA).eq('equipo_id', equipoId).order('reportado_en', { ascending: false }),
+    sb.from('prestamos').select('id,clues_origen,clues_destino,motivo,prestado_en,devuelto_en').eq('equipo_id', equipoId).order('prestado_en', { ascending: false }),
+    sb.from('solicitudes_baja').select(COLS_BAJA).eq('equipo_id', equipoId).order('solicitada_en', { ascending: false }),
+    sb.from('proyecto_equipos').select('proyecto_id, proyectos_sustitucion(folio,nombre,estado)').eq('equipo_id', equipoId).maybeSingle(),
+  ]);
+  const e = ok(equipo);
+  if (!e) throw new Error('El equipo no existe o no tiene acceso a él');
+  const f = ok(fallas);
+  const notas = f.length ? ok(await sb.from('reportes_falla_notas').select('reporte_id,texto,autor_nombre,escrita_en').in('reporte_id', f.map(x => x.id)).order('escrita_en')) : [];
+  return { equipo: e, contratos: ok(contratos), servicios: ok(servicios), fallas: f.map(x => ({ ...x, notas: notas.filter(n => n.reporte_id === x.id) })),
+    prestamos: ok(prestamos), bajas: ok(bajas), proyecto: ok(proyecto)?.proyectos_sustitucion ?? null };
+}

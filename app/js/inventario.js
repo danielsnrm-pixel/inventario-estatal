@@ -1,4 +1,5 @@
 import * as api from './api.js';
+import { abrirExpediente, PROPIEDAD } from './expediente.js';
 import { $, esc, ESTADOS, NIVELES, opciones, pedir, intentar, avisar } from './ui.js';
 
 const CAMPOS_SOLICITUD = { serie: 'Número de serie', marca: 'Marca', modelo: 'Modelo', num_inventario: 'Número de inventario', anio_adquisicion: 'Año de adquisición' };
@@ -66,7 +67,8 @@ export async function montarInventario(raiz, ctx) {
         <td>${editable ? `<select data-campo="estado" aria-label="Estado">${opciones(ESTADOS, e.estado)}</select>` : esc(ESTADOS[e.estado])}</td>
         <td>${esc(NIVELES[e.nivel_tecnologico])}</td><td>${esc(e.criticidad)}</td>
         ${central ? `<td>${costos[e.id] != null ? Number(costos[e.id]).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }) : ''}</td>` : ''}
-        <td class="acciones">${editable && !central ? '<button data-accion="solicitar" class="secundario">Solicitar cambio</button>' : ''}
+        <td class="acciones"><button data-accion="expediente" class="secundario">Expediente</button>
+          ${editable && !central ? '<button data-accion="solicitar" class="secundario">Solicitar cambio</button>' : ''}
           ${puedePrestar(e) && !prestamos[e.id] ? '<button data-accion="prestar" class="secundario">Prestar</button>' : ''}
           ${puedePrestar(e) && e.estado !== 'espera_baja' ? '<button data-accion="pedir_baja" class="secundario">Solicitar baja</button>' : ''}
           ${editable && central ? '<button data-accion="baja" class="peligro">Dar de baja</button>' : ''}
@@ -92,6 +94,7 @@ export async function montarInventario(raiz, ctx) {
     const accion = ev.target.dataset.accion; if (!accion) return;
     const id = Number(ev.target.closest('tr').dataset.id);
     const eq = raiz._datos.find(x => x.id === id);
+    if (accion === 'expediente') return abrirExpediente(ctx, id);
     if (accion === 'solicitar') {
       const d = await pedir(`Solicitar cambio · ${eq.folio}`, `
         <label>Dato <select name="campo">${opciones(CAMPOS_SOLICITUD, 'serie')}</select></label>
@@ -155,7 +158,7 @@ export async function montarInventario(raiz, ctx) {
       Folio: e.folio, CLUES: e.clues, Unidad: e.unidades?.nombre ?? nombreUnidad[e.clues], Área: e.areas?.nombre, 'Clave CNIS': e.cnis_clave,
       'Nombre CNIS': e.cat_cnis?.nombre, 'Nombre en la unidad': e.nombre_original, Marca: e.marca, Modelo: e.modelo,
       Serie: e.serie, Inventario: e.num_inventario, 'Año adquisición': e.anio_adquisicion, Estado: ESTADOS[e.estado],
-      'Nivel tecnológico': NIVELES[e.nivel_tecnologico], Criticidad: e.criticidad, Mantenimiento: e.tipo_mantenimiento, Contrato: e.contrato, Préstamo: textoPrestamo(e),
+      'Nivel tecnológico': NIVELES[e.nivel_tecnologico], Criticidad: e.criticidad, Mantenimiento: e.tipo_mantenimiento, Contrato: e.contrato, Propiedad: PROPIEDAD[e.propiedad] ?? '', Préstamo: textoPrestamo(e),
       ...(central ? { Costo: costos[e.id] ?? '' } : {}),
     })), `inventario_${sufijo}${d.modo === 'filtro' ? '_filtrado' : ''}_${new Date().toISOString().slice(0, 10)}.xlsx`);
     avisar(`Se descargaron ${filas.length} equipo(s)`);
