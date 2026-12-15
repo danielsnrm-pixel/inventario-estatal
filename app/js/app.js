@@ -126,7 +126,7 @@ async function iniciar() {
     vistas[v]();
   };
   vistas.inventario();
-  if (perfil.nivel !== 'unidad') vigilarAvisos(ctx);
+  vigilarAvisos(ctx);
 }
 
 // Sin internet: solo la validación de inventarios, con las visitas guardadas en este equipo.

@@ -1,5 +1,6 @@
 import * as api from './api.js';
 import { $, esc, intentar, avisar, ESTADOS, NIVELES } from './ui.js';
+import { montarResumen } from './resumen.js';
 
 // Tablero: totales por región y por estado, y el equipo crítico (criticidad 1) que no funciona.
 // La base limita el alcance: la unidad ve lo suyo, la oficina regional su región, Coordinación todo el estado.
@@ -32,6 +33,7 @@ export async function montarTablero(raiz, ctx) {
   raiz.innerHTML = `<h2>Tablero ${alcance}</h2>
     <p class="sutil">Equipo médico activo. Los números se calculan al abrir esta pestaña.</p>
     <div id="cifras" class="cifras"></div>
+    <h2>Resumen de la semana</h2><div id="resumen-semanal"></div>
     <h2>Por región</h2><div class="desplazable"><table id="t-region"></table></div>
     <h2>Por nivel tecnológico</h2><div class="desplazable"><table id="t-nivel"></table></div>
     <h2>Equipo crítico que no funciona</h2>
@@ -40,6 +42,7 @@ export async function montarTablero(raiz, ctx) {
     <div class="desplazable"><table id="t-criticos"></table></div>`;
 
   const [filas, criticos] = await Promise.all([intentar(() => api.tableroTotales()), intentar(() => api.tableroCriticos())]);
+  montarResumen($('#resumen-semanal', raiz), ctx);
   const total = sumar(filas);
   const cifra = (titulo, valor, nota, alerta) =>
     `<div class="cifra${alerta ? ' alerta' : ''}"><span class="sutil">${esc(titulo)}</span><strong>${esc(valor)}</strong>${nota ? `<span class="sutil">${esc(nota)}</span>` : ''}</div>`;

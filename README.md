@@ -32,6 +32,7 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0024 v1.5: expediente por equipo (contratos vigentes y anteriores, propiedad, servicios y mantenimientos)
                        0025 v1.6: la unidad elabora o sube el dictamen de baja y pide la cancelación (crea la carpeta privada `bajas` de Storage)
                        0026 v1.7: riesgo automático en fallas, avisos en la plataforma, áreas críticas, calendario de preventivos
+                       0027 v1.8: tiempo de servicio, insumos, vales de equipo, garantías y vencimientos, alertas sanitarias
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
@@ -264,6 +265,17 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.8.0**: el resto de las ideas aprobadas, todo dentro de la plataforma (nada sale por correo):
+  **tiquete de orden de servicio** en PDF desde el historial del *Expediente* (con tiempo del servicio en horas y firmas);
+  **vales de equipo** (salida a reparación, préstamo, resguardo) en *Préstamos*, con PDF para firmar y registro de regreso;
+  **garantía** por equipo y **vencimientos** de contratos y garantías (60 días) en *Avisos*, en *Contratos* y en el resumen;
+  pestaña *Mantenimiento* con sub-pestañas **Indicadores** (fallas, tiempo de reparación, tiempo entre fallas, días fuera de
+  servicio, % funcionando, cumplimiento de preventivo, por unidad), **Prioridad de sustitución** (puntaje 0–100 por
+  antigüedad, criticidad, fallas, días fuera de servicio y estado), **Insumos** (catálogo por clave CNIS con consumo anual;
+  necesidad = equipos que funcionan × consumo) y **Alertas sanitarias** (Coordinación las registra por marca y modelo, la
+  plataforma ubica los equipos y avisa a cada unidad, que registra su atención); **resumen semanal** en el *Tablero*
+  (imprimible). Las reglas de puntaje, consumo y plazos son propuestas para revisar en la reunión. Para actualizar desde
+  la v1.7: **primero** `npx supabase db push --remote` (aplica la 0027) y **después** publicar la app.
 - **v1.7.0**: **riesgo automático** en los reportes de falla: *alto* si el equipo queda fuera de servicio y es de soporte
   de vida (criticidad 1) o está en un **área crítica**; *medio* si queda fuera de servicio, o si es de soporte de vida
   y sigue operando; *bajo* lo demás. Coordinación puede ajustarlo con nota y marcar las áreas críticas (se proponen

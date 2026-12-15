@@ -3,6 +3,8 @@ import { $, esc, ESTADOS, NIVELES, opciones, pedir, intentar, avisar } from './u
 import { ESTADOS_FALLA } from './fallas.js';
 import { ESTADOS_BAJA } from './bajas.js';
 import { ESTADOS_PROYECTO } from './proyectos.js';
+import { imprimirHoja, firmas } from './impresion.js';
+import { TIPOS_VALE } from './vales.js';
 
 // Pestaña Expediente (v1.5.0): todo lo que ha pasado con un equipo en un solo lugar, con descarga en PDF
 // (se imprime la ficha y el navegador la guarda como PDF). Contratos: los da de alta Coordinación.
@@ -78,6 +80,10 @@ async function montarFicha(raiz, ctx) {
       </div>
       ${fichaHtml(x, unidades)}`;
     if (puedeServicio) $('#x-servicio', raiz).onclick = () => servicio();
+    $('.historial', raiz)?.addEventListener('click', (ev) => {
+      if (ev.target.dataset.accion !== 'tiquete') return;
+      imprimirTiquete(x.servicios.find(sv => sv.id === Number(ev.target.dataset.id)), x, unidades);
+    });
     if (central) $('#x-contrato', raiz).onclick = () => contrato();
     $('#x-pdf', raiz).onclick = () => imprimir(x, unidades);
   }
@@ -98,6 +104,7 @@ async function montarFicha(raiz, ctx) {
       <label>Diagnóstico <textarea name="diagnostico"></textarea></label>
       <label>Acciones realizadas <textarea name="acciones"></textarea></label>
       <label>Refacciones o materiales <textarea name="refacciones"></textarea></label>
+      <label>Tiempo del servicio (horas) <input name="tiempo_horas" type="number" min="0" step="0.5"></label>
       <label>Estado final del equipo <select name="estado_final">${opciones(ESTADOS_FINALES, 'operativo', 'Sin dato')}</select></label>
       <label>Observaciones <textarea name="observaciones"></textarea></label>
       <p class="sutil">Si el estado del equipo cambió, actualícelo también en el inventario.</p>`, 'Registrar');
@@ -115,6 +122,7 @@ async function montarFicha(raiz, ctx) {
     const cerrar = x.contratos.filter(c => !c.hasta);
     const d = await pedir(`Contrato y propiedad · ${e.folio}`, `
       <label>Propiedad <select name="propiedad">${opciones(PROPIEDAD, e.propiedad ?? '', 'Sin dato')}</select></label>
+      <label>Fin de la garantía <input name="garantia_fin" type="date" value="${esc(e.garantia_fin ?? '')}"></label>
       <label>Agregar contrato <select name="contrato_id">${opciones(lista, '', 'No agregar')}</select></label>
       <label>Desde <input name="desde" type="date"></label>
       <p class="sutil">Al agregar un contrato de mantenimiento, el anterior de ese tipo pasa a "anteriores". Sin fecha, se usa el inicio de vigencia del contrato.</p>
@@ -123,6 +131,7 @@ async function montarFicha(raiz, ctx) {
         <label>Fecha de término <input name="hasta" type="date" value="${hoy()}"></label></fieldset>` : ''}`);
     if (!d) return;
     if ((d.propiedad || null) !== (e.propiedad || null)) await intentar(() => api.fijarPropiedad(e.id, d.propiedad));
+    if ((d.garantia_fin || null) !== (e.garantia_fin || null)) await intentar(() => api.fijarGarantia(e.id, d.garantia_fin));
     for (const c of cerrar) if (d['cerrar_' + c.contrato_id]) await intentar(() => api.cerrarContratoEquipo(e.id, c.contrato_id, d.hasta));
     if (d.contrato_id) await intentar(() => api.asignarContrato(e.id, Number(d.contrato_id), d.desde));
     avisar('Expediente actualizado');
@@ -137,14 +146,18 @@ function eventos(x, unidades) {
     texto: [s.proveedor && `Proveedor: ${s.proveedor}`, s.orden_servicio && `Orden de servicio: ${s.orden_servicio}`,
       s.reporte_falla_id && `Atiende: ${x.fallas.find(f => f.id === s.reporte_falla_id)?.folio ?? ''}`,
       s.diagnostico && `Diagnóstico: ${s.diagnostico}`, s.acciones && `Acciones: ${s.acciones}`, s.refacciones && `Refacciones: ${s.refacciones}`,
+      s.tiempo_horas != null && `Tiempo: ${s.tiempo_horas} h`,
       s.estado_final && `Estado final: ${ESTADOS_FINALES[s.estado_final]}`, s.observaciones].filter(Boolean),
-    nota: `Registró ${s.registrado_por_nombre}` });
+    nota: `Registró ${s.registrado_por_nombre}`, servicio: s.id });
   for (const r of x.fallas) ev.push({ f: r.reportado_en, tipo: 'Reporte de falla', folio: r.folio, quien: r.reportado_por_nombre,
     texto: [r.descripcion, `Estado: ${ESTADOS_FALLA[r.estado]}${r.fuera_servicio ? ' · fuera de servicio' : ''}`, r.proveedor && `Atendió: ${r.proveedor}`,
       ...r.notas.map(n => `${fecha(n.escrita_en)} · ${n.autor_nombre}: ${n.texto}`)].filter(Boolean) });
   for (const p of x.prestamos) ev.push({ f: p.prestado_en, tipo: 'Préstamo', folio: '', quien: '',
     texto: [`De ${unidades[p.clues_origen] ?? p.clues_origen} a ${unidades[p.clues_destino] ?? p.clues_destino}`, p.motivo,
       p.devuelto_en ? `Devuelto el ${fecha(p.devuelto_en)}` : 'Sin devolver'].filter(Boolean) });
+  for (const v of x.vales || []) ev.push({ f: v.salida_en, tipo: `Vale: ${TIPOS_VALE[v.tipo]}`, folio: v.folio, quien: v.entrega,
+    texto: [`Recibe: ${v.recibe}`, v.destino && `Destino: ${v.destino}`, v.motivo,
+      v.regreso_en ? `Regresó el ${fecha(v.regreso_en)}${v.regreso_nota ? ': ' + v.regreso_nota : ''}` : v.tipo === 'resguardo' ? '' : 'Sin regreso'].filter(Boolean) });
   for (const b of x.bajas) ev.push({ f: b.solicitada_en, tipo: 'Solicitud de baja', folio: b.folio, quien: b.solicitada_por_nombre,
     texto: [b.motivo, `Estado: ${ESTADOS_BAJA[b.estado]}`, b.dictamen?.diagnostico && `Dictamen: ${b.dictamen.diagnostico}`].filter(Boolean) });
   return ev.sort((a, b) => String(b.f).localeCompare(String(a.f)));
@@ -170,6 +183,7 @@ function fichaHtml(x, unidades) {
         <dt>Estado</dt><dd>${e.estado_registro === 'baja' ? 'Eliminado del inventario' : esc(ESTADOS[e.estado])}</dd>
         <dt>Nivel tecnológico / criticidad</dt><dd>${esc(NIVELES[e.nivel_tecnologico])} / ${esc(e.criticidad)}</dd>
         <dt>Propiedad</dt><dd>${esc(PROPIEDAD[e.propiedad]) || '<span class="sutil">Sin dato</span>'}</dd>
+        <dt>Garantía</dt><dd>${e.garantia_fin ? `hasta ${esc(fecha(e.garantia_fin))}${e.garantia_fin < hoy() ? ' (vencida)' : ''}` : '<span class="sutil">Sin dato</span>'}</dd>
         <dt>Proyecto de sustitución</dt><dd>${x.proyecto ? `${esc(x.proyecto.folio)} · ${esc(x.proyecto.nombre)} (${esc(ESTADOS_PROYECTO[x.proyecto.estado])})` : '<span class="sutil">Ninguno</span>'}</dd>
         ${e.tipo_mantenimiento || e.contrato ? `<dt>Dato de la carga inicial</dt><dd>${esc([e.tipo_mantenimiento, e.contrato].filter(Boolean).join(' · '))}</dd>` : ''}
       </dl>
@@ -185,8 +199,28 @@ function fichaHtml(x, unidades) {
       ${ev.length === 0 ? '<p class="sutil">Sin fallas, servicios, préstamos ni bajas registrados.</p>' :
         `<table class="historial"><thead><tr><th>Fecha</th><th>Qué</th><th>Folio</th><th>Quién</th><th>Detalle</th></tr></thead><tbody>${ev.map(v => `<tr>
           <td>${esc(fecha(v.f))}</td><td>${esc(v.tipo)}</td><td>${esc(v.folio)}</td><td>${esc(v.quien)}</td>
-          <td class="motivo">${v.texto.map(esc).join('<br>')}${v.nota ? `<br><span class="sutil">${esc(v.nota)}</span>` : ''}</td></tr>`).join('')}</tbody></table>`}
+          <td class="motivo">${v.texto.map(esc).join('<br>')}${v.nota ? `<br><span class="sutil">${esc(v.nota)}</span>` : ''}${v.servicio ? `<br><button type="button" class="secundario solo-pantalla" data-accion="tiquete" data-id="${v.servicio}">Tiquete de servicio</button>` : ''}</td></tr>`).join('')}</tbody></table>`}
     </section>`;
+}
+
+// Tiquete de orden de servicio (v1.8.0): para que lo firmen quien dio el servicio y quien recibe el equipo.
+function imprimirTiquete(sv, x, unidades) {
+  const e = x.equipo, c = x.contratos.find(k => k.contrato_id === sv.contrato_id)?.contratos;
+  const falla = x.fallas.find(f => f.id === sv.reporte_falla_id);
+  const fila = (t, v) => v ? `<dt>${esc(t)}</dt><dd>${esc(v)}</dd>` : '';
+  imprimirHoja(`Orden de servicio · ${sv.folio}`, `tiquete_${sv.folio}`, `
+    <h3>Equipo</h3><dl class="datos">${fila('Equipo', equipoTxt(e))}${fila('Unidad', `${e.unidades?.nombre ?? unidades[e.clues]} (${e.clues})`)}
+      ${fila('Área', e.areas?.nombre)}${fila('Número de inventario', e.num_inventario)}${fila('Clave CNIS', e.cnis_clave)}</dl>
+    <h3>Servicio</h3><dl class="datos">${fila('Tipo', TIPOS_SERVICIO[sv.tipo])}${fila('Fecha', fecha(sv.fecha))}${fila('Orden de servicio', sv.orden_servicio)}
+      ${fila('Realizó', sv.realizado_por)}${fila('Proveedor', sv.proveedor)}${fila('Contrato', c ? `${c.numero} · ${c.proveedor}` : '')}
+      ${fila('Atiende el reporte', falla ? `${falla.folio} · ${falla.descripcion}` : '')}${fila('Tiempo', sv.tiempo_horas != null ? `${sv.tiempo_horas} horas` : '')}</dl>
+    <h3>Diagnóstico</h3><p>${esc(sv.diagnostico || '—')}</p>
+    <h3>Acciones realizadas</h3><p>${esc(sv.acciones || '—')}</p>
+    <h3>Refacciones o materiales</h3><p>${esc(sv.refacciones || '—')}</p>
+    <h3>Estado final del equipo</h3><p><strong>${esc(ESTADOS_FINALES[sv.estado_final] || 'Sin dato')}</strong></p>
+    ${sv.observaciones ? `<h3>Observaciones</h3><p>${esc(sv.observaciones)}</p>` : ''}
+    ${firmas([[sv.realizado_por, 'Realizó el servicio'], ['', 'Recibe el equipo (área usuaria)'], ['', 'Conservación o Ingeniería Biomédica']])}`,
+  [`Registró ${sv.registrado_por_nombre}`]);
 }
 
 // PDF: se arma una hoja con membrete y se abre la impresión del navegador ("Guardar como PDF").
@@ -204,6 +238,13 @@ function imprimir(x, unidades) {
   window.print();
   document.title = titulo;
 }
+
+// Contratos que vencen en 60 días o ya vencieron (v1.8.0).
+const porVencer = (c) => {
+  if (!c.vigencia_fin) return '';
+  const n = Math.round((new Date(c.vigencia_fin + 'T12:00:00') - new Date()) / 86400000);
+  return n < 0 ? ' <span class="etiqueta alerta">Vencido</span>' : n <= 60 ? ` <span class="etiqueta prev-proximo">Vence en ${n} días</span>` : '';
+};
 
 async function montarContratos(raiz, ctx) {
   const { central } = ctx;
@@ -228,7 +269,7 @@ async function montarContratos(raiz, ctx) {
     $('#tabla-contratos', raiz).innerHTML = v.length === 0 ? '<tr><td class="sutil">Sin contratos.</td></tr>' :
       `<thead><tr><th>Número</th><th>Tipo</th><th>Proveedor</th><th>Objeto</th><th>Vigencia</th><th class="num">Equipos</th><th></th></tr></thead><tbody>` +
       v.map(c => `<tr data-id="${c.id}"><td>${esc(c.numero)}</td><td>${esc(TIPOS_CONTRATO[c.tipo])}</td><td>${esc(c.proveedor)}</td>
-        <td class="motivo">${esc(c.objeto)}</td><td>${esc(vigencia(c))}</td><td class="num">${equiposDe(c).length}</td>
+        <td class="motivo">${esc(c.objeto)}</td><td>${esc(vigencia(c))}${porVencer(c)}</td><td class="num">${equiposDe(c).length}</td>
         <td><button data-accion="ver" class="secundario">${central ? 'Ver y editar' : 'Ver equipos'}</button></td></tr>`).join('') + '</tbody>';
   };
   const cargar = async () => { [contratos, asignados] = await intentar(() => Promise.all([api.listarContratos(), api.equiposDeContratos()])); pintar(); };

@@ -46,7 +46,7 @@ function estadoInicial() {
       { id: 1, en: '2026-12-14T16:00:00Z', usuario: 'Administrador', correo: 'admin@test', nivel: 'admin', tabla: 'proveedores', registro_id: '1', referencia: null,
         accion: 'alta', dato: null, antes: null, despues: { nombre: 'Biomédica del Centro', servicio: 'Mantenimiento' }, solicitud_id: null, clues: null },
     ], consultasBitacora: [],
-    solicitudes: [], prestamos: [], bajas: [], pasosBaja: [], proyectos: [], proyectoEquipos: [], contratos: [], equipoContratos: [], servicios: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {}, avisos: [], avisosLeidos: [], frecuencias: {}, sig: 100,
+    solicitudes: [], prestamos: [], bajas: [], pasosBaja: [], proyectos: [], proyectoEquipos: [], contratos: [], equipoContratos: [], servicios: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {}, avisos: [], avisosLeidos: [], frecuencias: {}, vales: [], insumos: [], alertas: [], atenciones: [], sig: 100,
   };
 }
 
@@ -212,6 +212,30 @@ async function instalarMock(page, estado) {
       // v1.7.0: avisos (región y Coordinación) y calendario de preventivos (las reglas completas se prueban en la base).
       else if (tabla === 'avisos') filas = yo.nivel === 'unidad' ? [] : s.avisos.filter(a => unidadesVisibles(s, yo).some(u => u.clues === a.clues));
       else if (tabla === 'avisos_leidos') filas = s.avisosLeidos.filter(x => x.user_id === yo.id);
+      // v1.8.0
+      else if (tabla === 'vales_equipo') filas = s.vales.filter(v => visibles(s, yo).some(e => e.id === v.equipo_id)).map(v => ({ ...v, equipos: s.equipos.find(e => e.id === v.equipo_id) }));
+      else if (tabla === 'insumos') filas = s.insumos;
+      else if (tabla === 'necesidades_insumos') filas = s.insumos.filter(i => i.activo).flatMap(i => {
+        const g = {};
+        visibles(s, yo).filter(e => e.cnis_clave === i.cnis_clave && e.estado === 'funcional' && e.estado_registro === 'activo').forEach(e => { g[e.clues] = (g[e.clues] || 0) + 1; });
+        return Object.entries(g).map(([clues, n]) => ({ clues, unidad: s.unidades.find(u => u.clues === clues)?.nombre, insumo_id: i.id, insumo: i.nombre, tipo: i.tipo,
+          unidad_medida: i.unidad_medida, cnis_clave: i.cnis_clave, nombre_cnis: s.cnis[i.cnis_clave], equipos: n, consumo_anual: i.consumo_anual, necesidad_anual: n * i.consumo_anual }));
+      });
+      else if (tabla === 'vencimientos') {
+        const lim = new Date(Date.now() + 60 * 86400000).toISOString().slice(0, 10);
+        filas = visibles(s, yo).filter(e => e.garantia_fin && e.garantia_fin <= lim).map(e => ({ tipo: 'garantia', referencia_id: e.id, referencia: e.folio, detalle: e.nombre_original, vence: e.garantia_fin, clues: e.clues, equipos: 1 }))
+          .concat(s.contratos.filter(c => c.vigencia_fin && c.vigencia_fin <= lim).map(c => ({ tipo: 'contrato', referencia_id: c.id, referencia: c.numero, detalle: c.proveedor, vence: c.vigencia_fin, clues: null, equipos: 0 })));
+      }
+      else if (tabla === 'alertas_sanitarias') filas = s.alertas;
+      else if (tabla === 'alertas_equipos') {
+        const n = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+        filas = s.alertas.flatMap(a => visibles(s, yo).filter(e => e.estado_registro === 'activo' && n(e.marca) === n(a.marca) && (!a.modelo || n(e.modelo).includes(n(a.modelo)))).map(e => {
+          const t = s.atenciones.find(x => x.alerta_id === a.id && x.equipo_id === e.id);
+          return { alerta_id: a.id, alerta: a.folio, equipo_id: e.id, folio: e.folio, clues: e.clues, unidad: s.unidades.find(u => u.clues === e.clues)?.nombre,
+            nombre_original: e.nombre_original, marca: e.marca, modelo: e.modelo, serie: e.serie, estado: e.estado,
+            atendida_en: t?.atendida_en ?? null, nota: t?.nota ?? null, atendida_por_nombre: t?.atendida_por_nombre ?? null };
+        }));
+      }
       else if (tabla === 'calendario_preventivo') filas = visibles(s, yo).filter(e => e.estado_registro === 'activo').map(e => {
         const u = s.unidades.find(x => x.clues === e.clues), frec = e.frecuencia_preventivo ?? s.frecuencias[e.cnis_clave] ?? null;
         const ult = s.servicios.filter(x => x.equipo_id === e.id && x.tipo === 'preventivo').map(x => x.fecha).sort().pop() ?? null;
@@ -337,6 +361,35 @@ async function instalarMock(page, estado) {
         const r = s.fallas.find(x => x.id === a.p_reporte_id);
         s.notasFalla.push({ reporte_id: r.id, texto: `Riesgo ${r.riesgo} → ${a.p_riesgo}: ${a.p_nota}`, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() });
         r.riesgo = a.p_riesgo;
+        return json(route, null);
+      }
+      if (fn === 'registrar_vale') {
+        const e = s.equipos.find(x => x.id === a.p_equipo_id), d = a.p_datos;
+        if (!d.entrega || !d.recibe) return json(route, { message: 'Escriba quién entrega y quién recibe' }, 400);
+        const folio = `VE-${String(s.vales.length + 1).padStart(5, '0')}`;
+        s.vales.unshift({ id: ++s.sig, folio, equipo_id: e.id, clues: e.clues, tipo: d.tipo, entrega: d.entrega, recibe: d.recibe, destino: d.destino || null,
+          motivo: d.motivo, accesorios: d.accesorios || null, salida_en: d.salida_en || new Date().toISOString().slice(0, 10), regreso_estimado: d.regreso_estimado || null,
+          regreso_en: null, regreso_nota: null, registrado_por_nombre: yo.nombre });
+        return json(route, folio);
+      }
+      if (fn === 'cerrar_vale') { Object.assign(s.vales.find(v => v.id === a.p_vale_id), { regreso_en: a.p_fecha, regreso_nota: a.p_nota }); return json(route, null); }
+      if (fn === 'guardar_insumo') {
+        if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador manejan el catálogo de insumos' }, 400);
+        const d = { ...a.p_datos, consumo_anual: Number(a.p_datos.consumo_anual) };
+        if (a.p_id) { Object.assign(s.insumos.find(i => i.id === a.p_id), d); return json(route, a.p_id); }
+        s.insumos.push({ id: ++s.sig, activo: true, ...d }); return json(route, s.sig);
+      }
+      if (fn === 'fijar_garantia') { s.equipos.find(x => x.id === a.p_equipo_id).garantia_fin = a.p_fin; return json(route, null); }
+      if (fn === 'registrar_alerta_sanitaria') {
+        if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador registran alertas sanitarias' }, 400);
+        const folio = `AS-${String(s.alertas.length + 1).padStart(4, '0')}`;
+        s.alertas.unshift({ id: ++s.sig, folio, vigente: true, fecha: new Date().toISOString().slice(0, 10), ...a.p_datos });
+        return json(route, folio);
+      }
+      if (fn === 'cerrar_alerta_sanitaria') { s.alertas.find(x => x.id === a.p_id).vigente = false; return json(route, null); }
+      if (fn === 'atender_alerta') {
+        s.atenciones = s.atenciones.filter(x => !(x.alerta_id === a.p_alerta_id && x.equipo_id === a.p_equipo_id));
+        s.atenciones.push({ alerta_id: a.p_alerta_id, equipo_id: a.p_equipo_id, nota: a.p_nota, atendida_por_nombre: yo.nombre, atendida_en: new Date().toISOString() });
         return json(route, null);
       }
       if (fn === 'marcar_avisos_leidos') { a.p_ids.forEach(id => s.avisosLeidos.push({ aviso_id: id, user_id: yo.id })); return json(route, null); }

@@ -1,6 +1,7 @@
 import * as api from './api.js';
 import { $, esc, opciones, pedir, intentar, avisar } from './ui.js';
 import { abrirExpediente } from './expediente.js';
+import { montarIndicadores, montarSustitucion, montarInsumos, montarAlertas } from './gestion.js';
 
 // Pestaña Mantenimiento (v1.7.0): calendario de mantenimiento preventivo.
 // Frecuencia en meses por clave CNIS (la fija Coordinación; un equipo puede tener la suya). El próximo preventivo
@@ -14,7 +15,22 @@ const mesDe = (v) => v ? v.slice(0, 7) : '';
 const nombreMes = (m) => new Date(m + '-15T12:00:00').toLocaleDateString('es-MX', { month: 'long', year: 'numeric' });
 const hoy = () => new Date().toLocaleDateString('en-CA');
 
-export async function montarMantenimiento(raiz, ctx) {
+const SUBS = [
+  ['calendario', 'Calendario de preventivos', montarCalendario], ['indicadores', 'Indicadores', montarIndicadores],
+  ['sustitucion', 'Prioridad de sustitución', montarSustitucion], ['insumos', 'Insumos', montarInsumos],
+  ['alertas', 'Alertas sanitarias', montarAlertas],
+];
+export async function montarMantenimiento(raiz, ctx, sub = 'calendario') {
+  raiz.innerHTML = `<nav id="sub-mantenimiento" class="subnav">${SUBS.map(([id, t]) => `<button data-sub="${id}">${esc(t)}</button>`).join('')}</nav><div id="sub-mant"></div>`;
+  const abrir = (id) => {
+    raiz.querySelectorAll('#sub-mantenimiento button').forEach(b => b.classList.toggle('activa', b.dataset.sub === id));
+    return SUBS.find(x => x[0] === id)[2]($('#sub-mant', raiz), ctx);
+  };
+  $('#sub-mantenimiento', raiz).onclick = (e) => { if (e.target.dataset.sub) abrir(e.target.dataset.sub); };
+  await abrir(sub);
+}
+
+async function montarCalendario(raiz, ctx) {
   const { perfil, central } = ctx;
   const unidades = Object.fromEntries(ctx.unidades.map(u => [u.clues, u.nombre]));
   const meses = Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setDate(15); d.setMonth(d.getMonth() + i); return d.toLocaleDateString('en-CA').slice(0, 7); });

@@ -4,7 +4,7 @@ const { instalarMock, entrar, salir } = require('./mock');
 test('v1.7: falla de riesgo alto avisa a la región y a Coordinación dentro de la plataforma', async ({ page }) => {
   const s = await instalarMock(page);
   await entrar(page, 'unidad.a@test');
-  await expect(page.locator('#avisos')).toBeHidden(); // la unidad no tiene avisos
+  await expect(page.locator('#avisos-n')).toBeHidden(); // la unidad no recibe avisos de fallas
   await page.getByRole('button', { name: 'Herramientas' }).click();
   await page.getByRole('button', { name: 'Reportes de falla' }).click();
   await page.getByRole('button', { name: 'Reportar falla' }).click();

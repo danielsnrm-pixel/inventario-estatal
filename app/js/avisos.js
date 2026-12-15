@@ -2,7 +2,9 @@ import * as api from './api.js';
 import { $, esc, pedir } from './ui.js';
 
 // Avisos dentro de la plataforma (v1.7.0). Por decisión de Daniel no salen por correo ni Telegram: se ven en el
-// botón "Avisos" de la barra (oficina regional y Coordinación), con el número de los que no ha leído.
+// botón "Avisos" de la barra, con el número de los que no ha leído. Fallas de riesgo alto: oficina regional y
+// Coordinación. Alertas sanitarias (v1.8.0): también la unidad afectada. Además se listan los contratos y garantías
+// que vencen en 60 días (o vencieron hace menos de 30); esos no cuentan en el número porque no se "leen".
 const fechaHora = (v) => v ? new Date(v).toLocaleString('es-MX', { dateStyle: 'medium', timeStyle: 'short' }) : '';
 const CADA_MS = 120000;
 let lista = [], reloj = null;
@@ -14,14 +16,24 @@ async function actualizar() {
   $('#avisos').classList.toggle('con-avisos', n > 0);
 }
 
+const fecha = (v) => v ? new Date(v + 'T12:00:00').toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : '';
+const dias = (v) => Math.round((new Date(v + 'T12:00:00') - new Date()) / 86400000);
+
 async function abrir() {
   await actualizar();
+  const venc = await api.vencimientos().catch(() => []);
   const nuevos = lista.filter(a => !a.leido).map(a => a.id);
-  const html = lista.length === 0 ? '<p class="sutil">No hay avisos.</p>' : `<ul class="avisos">${lista.map(a => `
-    <li class="${a.leido ? 'leido' : 'nuevo'}"><strong>${esc(a.titulo)}</strong>${a.referencia ? ` <span class="etiqueta riesgo-alto">${esc(a.referencia)}</span>` : ''}
+  const html = lista.length === 0 ? '<p class="sutil">No hay avisos nuevos.</p>' : `<ul class="avisos">${lista.map(a => `
+    <li class="${a.leido ? 'leido' : 'nuevo'}"><strong>${esc(a.titulo)}</strong>${a.referencia ? ` <span class="etiqueta ${a.tipo === 'alerta_sanitaria' ? 'prev-proximo' : 'riesgo-alto'}">${esc(a.referencia)}</span>` : ''}
       <br>${esc(a.detalle)}<br><span class="sutil">${esc(fechaHora(a.creado_en))}</span></li>`).join('')}</ul>
-    <p class="sutil">El seguimiento de cada reporte está en Herramientas › Reportes de falla.</p>`;
-  const d = await pedir('Avisos', html, nuevos.length ? 'Marcar como leídos' : 'Cerrar');
+    <p class="sutil">Fallas: Herramientas › Reportes de falla. Alertas sanitarias: Mantenimiento › Alertas sanitarias.</p>`;
+  const htmlVenc = venc.length === 0 ? '' : `<h3>Vencimientos</h3><ul class="avisos">${venc.map(v => {
+    const n = dias(v.vence);
+    return `<li class="${n < 0 ? 'nuevo' : ''}"><strong>${v.tipo === 'contrato' ? 'Contrato' : 'Garantía'} ${esc(v.referencia)}</strong> · ${esc(v.detalle)}
+      ${v.tipo === 'contrato' ? `<span class="sutil">(${v.equipos} equipo(s))</span>` : ''}<br>
+      <span class="${n < 0 ? 'error' : 'sutil'}">${n < 0 ? `Venció el ${esc(fecha(v.vence))}` : `Vence el ${esc(fecha(v.vence))} (en ${n} días)`}</span></li>`;
+  }).join('')}</ul>`;
+  const d = await pedir('Avisos', html + htmlVenc, nuevos.length ? 'Marcar como leídos' : 'Cerrar');
   if (d && nuevos.length) { await api.marcarAvisosLeidos(nuevos).catch(() => {}); await actualizar(); }
 }
 

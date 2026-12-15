@@ -30,7 +30,12 @@ dejarla abierta en equipos compartidos.
   no procede o cancelada), qué dictamen tienen y el proyecto de sustitución en que esté el equipo.
 - *Mantenimiento* (v1.7): calendario de mantenimiento preventivo: qué equipos tienen el preventivo vencido o
   próximo (30 días), cuántos tocan cada mes y descarga a Excel. El preventivo se registra en el *Expediente* del equipo
-  (*Registrar servicio*, tipo preventivo) y con eso se recalcula la fecha del siguiente.
+  (*Registrar servicio*, tipo preventivo) y con eso se recalcula la fecha del siguiente. Desde la v1.8 también tiene
+  **Indicadores**, **Prioridad de sustitución** (puntaje de 0 a 100), **Insumos** (necesidad anual estimada) y
+  **Alertas sanitarias** (equipos afectados y su atención).
+- *Tablero*: además, **resumen de la semana** (fallas nuevas y de riesgo alto, preventivos, vencimientos, bajas, alertas)
+  con botón para imprimirlo (v1.8).
+- **Avisos** (botón en la barra): alertas sanitarias que afectan a sus equipos y contratos o garantías por vencer (v1.8).
 - *Expediente* (v1.5): todo lo de un equipo en una ficha (contratos, propiedad, fallas, servicios, préstamos, bajas),
   con *Descargar PDF*. Se abre buscando el equipo o con el botón *Expediente* de cada renglón del Inventario.
 - *Proyectos* (v1.4): proyectos de sustitución; cada quien ve los que incluyen equipo de sus unidades.
@@ -54,7 +59,11 @@ los asigna el equipo estatal.
 - Al **reportar una falla**, la plataforma le asigna un **riesgo** (alto, medio o bajo) según si quedó fuera de servicio,
   si es de soporte de vida y si está en un área crítica. Con riesgo alto se avisa a su oficina regional y a Coordinación.
 - **Registrar servicio** (mantenimiento preventivo o correctivo, calibración…) en el *Expediente* del equipo: quién lo
-  dio, proveedor, contrato, orden de servicio, diagnóstico, acciones, refacciones y estado final (v1.5).
+  dio, proveedor, contrato, orden de servicio, diagnóstico, acciones, refacciones, tiempo y estado final (v1.5). En el
+  historial, **Tiquete de servicio** imprime la orden para firmar (v1.8).
+- **Vales de equipo** en *Préstamos* (v1.8): salida a reparación, préstamo o resguardo, con quién entrega y quién
+  recibe; se imprime para firmar y se registra el regreso.
+- **Alertas sanitarias** en *Mantenimiento*: registrar qué se hizo con cada equipo afectado (v1.8).
 - **Comenzar proceso de baja** (botón en *Bajas* o en el renglón del equipo en *Inventario*): buscar el equipo, revisar
   que sus datos son correctos, marcar *Revisé los datos* y escribir el motivo. El equipo pasa a *En espera de baja*.
 - En cada equipo en proceso de baja (v1.6):
@@ -115,7 +124,9 @@ dar seguimiento al equipo crítico no funcional.
 - **Avisos** de fallas de riesgo alto de todo el estado. En *Herramientas › Reportes de falla*, **ajustar el riesgo**
   con una nota.
 - *Mantenimiento*: fijar la **frecuencia de preventivo por clave CNIS** (o la propia de un equipo) y marcar las
-  **áreas críticas** (v1.7).
+  **áreas críticas** (v1.7); llevar el **catálogo de insumos** por clave CNIS y registrar o cerrar **alertas
+  sanitarias** (v1.8).
+- *Expediente › Contrato y propiedad*: registrar el **fin de la garantía** del equipo (v1.8).
 - *Proyectos*: crear proyectos de sustitución, cambiar su estado y agregar o quitar equipos; ve el costo de los equipos (v1.4).
 - *Unidades*: capturar cuántos centros de salud y hospitales supervisa cada región.
 - *Tablero estatal*: totales por región y estado, y equipo crítico sin funcionar.

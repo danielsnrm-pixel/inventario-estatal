@@ -5,7 +5,7 @@ export const configurada = /^https:\/\//.test(SUPABASE_URL) || /^http:\/\/mock\.
 const sb = window.supabase.createClient(configurada ? SUPABASE_URL : 'https://sin-configurar.invalid', SUPABASE_ANON_KEY);
 const PAGINA = 1000;
 const COLUMNAS = 'id,folio,clues,area_id,area_original,nombre_original,cnis_clave,marca,modelo,serie,num_inventario,' +
-  'anio_adquisicion,estado,nivel_tecnologico,criticidad,tipo_mantenimiento,contrato,propiedad,estado_registro,' +
+  'anio_adquisicion,estado,nivel_tecnologico,criticidad,tipo_mantenimiento,contrato,propiedad,garantia_fin,estado_registro,' +
   'unidades(nombre),cat_cnis(nombre),areas(nombre)';
 
 // Los mensajes de la base no nombran al administrador ante los demás niveles.
@@ -363,7 +363,7 @@ export const equiposPorFolio = async (folios) => folios.length
 // Expediente por equipo (v1.5.0): contratos, propiedad, servicios y todo el historial de un equipo.
 const COLS_CONTRATO = 'id,numero,tipo,proveedor,objeto,vigencia_inicio,vigencia_fin';
 const COLS_SERVICIO = 'id,folio,equipo_id,clues,tipo,fecha,realizado_por,proveedor,contrato_id,orden_servicio,reporte_falla_id,' +
-  'diagnostico,acciones,refacciones,estado_final,observaciones,registrado_por_nombre,registrado_en';
+  'diagnostico,acciones,refacciones,estado_final,observaciones,tiempo_horas,registrado_por_nombre,registrado_en';
 export const listarContratos = async () => ok(await sb.from('contratos').select(COLS_CONTRATO).order('numero'));
 export const equiposDeContratos = async () =>
   ok(await sb.from('equipo_contratos').select('equipo_id,contrato_id,desde,hasta, equipos(folio,clues,nombre_original,marca,modelo,serie)').is('hasta', null));
@@ -375,11 +375,12 @@ export const asignarContrato = (equipoId, contratoId, desde) =>
   rpc('asignar_contrato', { p_equipo_id: equipoId, p_contrato_id: contratoId, p_desde: desde || null });
 export const cerrarContratoEquipo = (equipoId, contratoId, hasta) =>
   rpc('cerrar_contrato_equipo', { p_equipo_id: equipoId, p_contrato_id: contratoId, p_hasta: hasta || null });
+export const fijarGarantia = (equipoId, fin) => rpc('fijar_garantia', { p_equipo_id: equipoId, p_fin: fin || null });
 export const fijarPropiedad = (equipoId, propiedad) => rpc('fijar_propiedad', { p_equipo_id: equipoId, p_propiedad: propiedad || null });
 export const registrarServicio = (equipoId, datos) => rpc('registrar_servicio', { p_equipo_id: equipoId, p_datos: datos });
 
 export async function expediente(equipoId) {
-  const [equipo, contratos, servicios, fallas, prestamos, bajas, proyecto] = await Promise.all([
+  const [equipo, contratos, servicios, fallas, prestamos, bajas, proyecto, vales] = await Promise.all([
     sb.from('equipos').select(COLUMNAS).eq('id', equipoId).maybeSingle(),
     sb.from('equipo_contratos').select(`contrato_id,desde,hasta, contratos(${COLS_CONTRATO})`).eq('equipo_id', equipoId).order('desde', { ascending: false }),
     sb.from('servicios_equipo').select(COLS_SERVICIO).eq('equipo_id', equipoId).order('fecha', { ascending: false }),
@@ -387,11 +388,29 @@ export async function expediente(equipoId) {
     sb.from('prestamos').select('id,clues_origen,clues_destino,motivo,prestado_en,devuelto_en').eq('equipo_id', equipoId).order('prestado_en', { ascending: false }),
     sb.from('solicitudes_baja').select(COLS_BAJA).eq('equipo_id', equipoId).order('solicitada_en', { ascending: false }),
     sb.from('proyecto_equipos').select('proyecto_id, proyectos_sustitucion(folio,nombre,estado)').eq('equipo_id', equipoId).maybeSingle(),
+    sb.from('vales_equipo').select(COLS_VALE).eq('equipo_id', equipoId).order('salida_en', { ascending: false }),
   ]);
   const e = ok(equipo);
   if (!e) throw new Error('El equipo no existe o no tiene acceso a él');
   const f = ok(fallas);
   const notas = f.length ? ok(await sb.from('reportes_falla_notas').select('reporte_id,texto,autor_nombre,escrita_en').in('reporte_id', f.map(x => x.id)).order('escrita_en')) : [];
   return { equipo: e, contratos: ok(contratos), servicios: ok(servicios), fallas: f.map(x => ({ ...x, notas: notas.filter(n => n.reporte_id === x.id) })),
-    prestamos: ok(prestamos), bajas: ok(bajas), proyecto: ok(proyecto)?.proyectos_sustitucion ?? null };
+    prestamos: ok(prestamos), bajas: ok(bajas), proyecto: ok(proyecto)?.proyectos_sustitucion ?? null, vales: ok(vales) };
 }
+
+// v1.8.0: vales de equipo, insumos, vencimientos y alertas sanitarias.
+const COLS_VALE = 'id,folio,equipo_id,clues,tipo,entrega,recibe,destino,motivo,accesorios,salida_en,regreso_estimado,regreso_en,regreso_nota,registrado_por_nombre,registrado_en';
+export const listarVales = async () =>
+  ok(await sb.from('vales_equipo').select(`${COLS_VALE}, equipos(folio,nombre_original,marca,modelo,serie,num_inventario)`).order('salida_en', { ascending: false }));
+export const registrarVale = (equipoId, datos) => rpc('registrar_vale', { p_equipo_id: equipoId, p_datos: datos });
+export const cerrarVale = (id, fecha, nota) => rpc('cerrar_vale', { p_vale_id: id, p_fecha: fecha || null, p_nota: nota || null });
+export const listarInsumos = async () => ok(await sb.from('insumos').select('id,nombre,tipo,unidad_medida,cnis_clave,consumo_anual,activo').order('cnis_clave').order('nombre'));
+export const guardarInsumo = (id, datos) => rpc('guardar_insumo', { p_id: id ?? null, p_datos: datos });
+export const necesidadesInsumos = async () => ok(await sb.from('necesidades_insumos').select('*').order('unidad').order('insumo'));
+export const vencimientos = async () => ok(await sb.from('vencimientos').select('*').order('vence'));
+const COLS_ALERTA = 'id,folio,fuente,referencia,fecha,titulo,descripcion,marca,modelo,cnis_clave,accion,vigente,creada_en';
+export const listarAlertasSanitarias = async () => ok(await sb.from('alertas_sanitarias').select(COLS_ALERTA).order('fecha', { ascending: false }));
+export const alertasEquipos = async () => ok(await sb.from('alertas_equipos').select('*').order('unidad').order('folio'));
+export const registrarAlertaSanitaria = (datos) => rpc('registrar_alerta_sanitaria', { p_datos: datos });
+export const cerrarAlertaSanitaria = (id) => rpc('cerrar_alerta_sanitaria', { p_id: id });
+export const atenderAlerta = (alertaId, equipoId, nota) => rpc('atender_alerta', { p_alerta_id: alertaId, p_equipo_id: equipoId, p_nota: nota });
