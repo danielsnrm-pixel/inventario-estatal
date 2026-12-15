@@ -2,12 +2,12 @@
 // (visitas de validación en unidades con mala señal). Los datos NO pasan por aquí: Supabase siempre va directo.
 // Estrategia: primero la red (así siempre se usa la versión publicada) y, si no hay o tarda, la copia guardada.
 // Al agregar un archivo a app/ hay que sumarlo a ARCHIVOS (una prueba lo revisa).
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const CACHE = `inventario-app-${VERSION}`;
 const ARCHIVOS = [
   './', 'index.html', 'css/app.css', 'vendor/supabase.js',
-  'js/admin.js', 'js/api.js', 'js/app.js', 'js/bajas.js', 'js/bitacora.js', 'js/catalogos.js', 'js/cnis.js', 'js/config.js', 'js/dictamen.js', 'js/directorios.js', 'js/expediente.js',
-  'js/fallas.js', 'js/herramientas.js', 'js/inventario.js', 'js/prestamos.js', 'js/proyectos.js', 'js/seguridad.js', 'js/sinconexion.js',
+  'js/admin.js', 'js/api.js', 'js/app.js', 'js/avisos.js', 'js/bajas.js', 'js/bitacora.js', 'js/catalogos.js', 'js/cnis.js', 'js/config.js', 'js/dictamen.js', 'js/directorios.js', 'js/expediente.js',
+  'js/fallas.js', 'js/herramientas.js', 'js/inventario.js', 'js/mantenimiento.js', 'js/prestamos.js', 'js/proyectos.js', 'js/seguridad.js', 'js/sinconexion.js',
   'js/solicitudes.js', 'js/tablero.js', 'js/ui.js', 'js/unidades.js', 'js/usuarios.js', 'js/validacion.js', 'js/version.js',
   'plantillas/plantilla_inventario_unidad.xlsx',
 ];

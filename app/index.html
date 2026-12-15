@@ -47,17 +47,20 @@
       <button data-vista="expediente">Expediente</button>
       <button data-vista="bajas">Bajas</button>
       <button data-vista="proyectos">Proyectos</button>
+      <button data-vista="mantenimiento">Mantenimiento</button>
       <button data-vista="unidades" data-solo="region">Unidades</button>
       <button data-vista="directorios" data-solo="region">Directorios</button>
       <button data-vista="herramientas">Herramientas</button>
       <button data-vista="admin" data-solo="central">Administración</button>
     </nav>
+    <button id="avisos" class="secundario" hidden title="Avisos de fallas de riesgo alto">Avisos <span id="avisos-n" class="contador" hidden></span></button>
     <span id="usuario" class="sutil"></span>
     <button id="salir" class="secundario">Salir</button>
   </header>
   <main>
     <div id="vista-inventario" class="vista"></div>
     <div id="vista-tablero" class="vista" hidden></div>
+    <div id="vista-mantenimiento" class="vista" hidden></div>
     <div id="vista-solicitudes" class="vista" hidden></div>
     <div id="vista-prestamos" class="vista" hidden></div>
     <div id="vista-expediente" class="vista" hidden></div>

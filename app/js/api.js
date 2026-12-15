@@ -38,7 +38,7 @@ export async function miPerfil() {
 }
 
 export const catalogos = async () => ({
-  areas: ok(await sb.from('areas').select('id,nombre').order('nombre')),
+  areas: ok(await sb.from('areas').select('id,nombre,critica').order('nombre')),
   // La base solo devuelve las unidades que el usuario puede ver (su región, o todas si es central).
   unidades: ok(await sb.from('unidades').select('clues,nombre,tipo,es_hospital,nivel_atencion,municipio,oficina_id,puede_dar_altas').order('nombre')),
   oficinas: ok(await sb.from('oficinas_regionales').select('id,nombre,centros_salud_esperados,hospitales_esperados').order('nombre')),
@@ -152,7 +152,7 @@ export const costosCnis = async () =>
   Object.fromEntries(ok(await sb.from('cnis_costos').select('clave,costo_referencia')).map(r => [r.clave, r.costo_referencia]));
 
 // Columnas que se leen (quién hizo algo se lee por nombre, nunca por identificador: la base no lo entrega).
-const COLS_FALLA = 'id,folio,equipo_id,clues,descripcion,fuera_servicio,estado,proveedor,reportado_por_nombre,reportado_en,actualizado_en,resuelto_en';
+const COLS_FALLA = 'id,folio,equipo_id,clues,descripcion,fuera_servicio,riesgo,estado,proveedor,reportado_por_nombre,reportado_en,actualizado_en,resuelto_en';
 const COLS_VISITA = 'id,folio,clues,fecha,porcentaje,estado,observaciones,creada_por_nombre,creada_en,cerrada_en,tipo_muestra,criterios';
 
 // Reportes de falla de alta tecnología (la base filtra por unidad o región; se escribe solo por funciones).
@@ -165,6 +165,31 @@ export const reportarFalla = (equipoId, descripcion, fueraServicio) =>
 export const notaFalla = (id, texto) => rpc('nota_falla', { p_reporte_id: id, p_texto: texto });
 export const seguimientoFalla = (id, estado, proveedor, nota) =>
   rpc('seguimiento_falla', { p_reporte_id: id, p_estado: estado, p_proveedor: proveedor || null, p_nota: nota || null });
+export const ajustarRiesgoFalla = (id, riesgo, nota) => rpc('ajustar_riesgo_falla', { p_reporte_id: id, p_riesgo: riesgo, p_nota: nota });
+
+// Avisos dentro de la plataforma (v1.7.0): fallas de riesgo alto, para la oficina regional y Coordinación.
+export async function avisos() {
+  const [lista, leidos] = await Promise.all([
+    sb.from('avisos').select('id,tipo,clues,equipo_id,referencia,titulo,detalle,creado_en').order('creado_en', { ascending: false }).limit(50),
+    sb.from('avisos_leidos').select('aviso_id')]);
+  const vistos = new Set(ok(leidos).map(x => x.aviso_id));
+  return ok(lista).map(a => ({ ...a, leido: vistos.has(a.id) }));
+}
+export const marcarAvisosLeidos = (ids) => rpc('marcar_avisos_leidos', { p_ids: ids });
+export const marcarAreaCritica = (id, critica) => rpc('marcar_area_critica', { p_area_id: id, p_critica: critica });
+
+// Calendario de mantenimiento preventivo (v1.7.0).
+export async function calendarioPreventivo() {
+  const filas = [];
+  for (let i = 0; ; i += PAGINA) {
+    const pag = ok(await sb.from('calendario_preventivo').select('*').order('folio').range(i, i + PAGINA - 1));
+    filas.push(...pag);
+    if (pag.length < PAGINA) return filas;
+  }
+}
+export const frecuenciasCnis = async () => ok(await sb.from('cat_cnis').select('clave,nombre,criticidad,frecuencia_preventivo').order('clave'));
+export const fijarFrecuenciaCnis = (clave, meses) => rpc('fijar_frecuencia_cnis', { p_clave: clave, p_meses: meses });
+export const fijarFrecuenciaEquipo = (id, meses) => rpc('fijar_frecuencia_equipo', { p_equipo_id: id, p_meses: meses });
 
 // Validación por muestreo. La base solo devuelve a la unidad y a la región las visitas cerradas.
 export const listarVisitas = async () =>

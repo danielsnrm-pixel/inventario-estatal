@@ -7,6 +7,8 @@ import { montarTablero } from './tablero.js';
 import { montarSolicitudes } from './solicitudes.js';
 import { montarPrestamos } from './prestamos.js';
 import { montarBajas } from './bajas.js';
+import { montarMantenimiento } from './mantenimiento.js';
+import { vigilarAvisos } from './avisos.js';
 import { montarExpediente } from './expediente.js';
 import { montarProyectos } from './proyectos.js';
 import { montarAdmin } from './admin.js';
@@ -110,6 +112,7 @@ async function iniciar() {
     expediente: () => montarExpediente($('#vista-expediente'), ctx),
     bajas: () => montarBajas($('#vista-bajas'), ctx),
     proyectos: () => montarProyectos($('#vista-proyectos'), ctx),
+    mantenimiento: () => montarMantenimiento($('#vista-mantenimiento'), ctx),
     unidades: () => montarUnidades($('#vista-unidades'), ctx),
     directorios: () => montarDirectorios($('#vista-directorios'), ctx),
     herramientas: () => montarHerramientas($('#vista-herramientas'), ctx),
@@ -123,6 +126,7 @@ async function iniciar() {
     vistas[v]();
   };
   vistas.inventario();
+  if (perfil.nivel !== 'unidad') vigilarAvisos(ctx);
 }
 
 // Sin internet: solo la validación de inventarios, con las visitas guardadas en este equipo.

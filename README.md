@@ -31,6 +31,7 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0023 v1.4: préstamos por la oficina regional, solicitudes de baja con seguimiento, proyectos de sustitución
                        0024 v1.5: expediente por equipo (contratos vigentes y anteriores, propiedad, servicios y mantenimientos)
                        0025 v1.6: la unidad elabora o sube el dictamen de baja y pide la cancelación (crea la carpeta privada `bajas` de Storage)
+                       0026 v1.7: riesgo automático en fallas, avisos en la plataforma, áreas críticas, calendario de preventivos
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
@@ -263,6 +264,16 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.7.0**: **riesgo automático** en los reportes de falla: *alto* si el equipo queda fuera de servicio y es de soporte
+  de vida (criticidad 1) o está en un **área crítica**; *medio* si queda fuera de servicio, o si es de soporte de vida
+  y sigue operando; *bajo* lo demás. Coordinación puede ajustarlo con nota y marcar las áreas críticas (se proponen
+  solas por nombre: urgencias, terapia, quirófano, tococirugía…). Una falla de riesgo alto crea un **aviso dentro de la
+  plataforma** (botón *Avisos* de la barra, con los no leídos) para la oficina regional y Coordinación; no sale por
+  correo ni Telegram. Pestaña **Mantenimiento**: calendario de preventivos con frecuencia en meses por clave CNIS (o
+  propia del equipo), último preventivo registrado en el Expediente, próximo, situación (vencido, próximos 30 días, al
+  corriente, sin registro, sin frecuencia), conteo de los próximos 12 meses y Excel. Para actualizar desde la v1.6:
+  **primero** `npx supabase db push --remote` (aplica la 0026; la app v1.6 sigue funcionando con ella) y **después**
+  publicar la app.
 - **v1.6.0**: en *Bajas*, botón **Comenzar proceso de baja** para todos los niveles (también en cada renglón del
   Inventario): se busca el equipo (cada quien encuentra solo lo suyo), se ven sus datos para confirmar que son correctos
   y, con el motivo, el equipo entra a la lista de equipos en proceso de baja. En cada equipo: **Ver estado** (historial

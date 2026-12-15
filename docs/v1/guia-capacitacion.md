@@ -28,6 +28,9 @@ dejarla abierta en equipos compartidos.
 - *Solicitudes* y *Préstamos*: ver más abajo.
 - *Bajas*: equipos en proceso de baja y su avance paso a paso (solicitada, en dictamen, en revisión, autorizada,
   no procede o cancelada), qué dictamen tienen y el proyecto de sustitución en que esté el equipo.
+- *Mantenimiento* (v1.7): calendario de mantenimiento preventivo: qué equipos tienen el preventivo vencido o
+  próximo (30 días), cuántos tocan cada mes y descarga a Excel. El preventivo se registra en el *Expediente* del equipo
+  (*Registrar servicio*, tipo preventivo) y con eso se recalcula la fecha del siguiente.
 - *Expediente* (v1.5): todo lo de un equipo en una ficha (contratos, propiedad, fallas, servicios, préstamos, bajas),
   con *Descargar PDF*. Se abre buscando el equipo o con el botón *Expediente* de cada renglón del Inventario.
 - *Proyectos* (v1.4): proyectos de sustitución; cada quien ve los que incluyen equipo de sus unidades.
@@ -48,6 +51,8 @@ los asigna el equipo estatal.
 - **Solicitar cambio** de serie, marca, modelo, número de inventario o año: se escribe el valor correcto y el motivo;
   Coordinación lo autoriza o lo rechaza. Mientras tanto el dato no cambia.
 - **Prestar** un equipo a otra unidad y registrar la **devolución**. El equipo prestado aparece también en la unidad que lo recibe.
+- Al **reportar una falla**, la plataforma le asigna un **riesgo** (alto, medio o bajo) según si quedó fuera de servicio,
+  si es de soporte de vida y si está en un área crítica. Con riesgo alto se avisa a su oficina regional y a Coordinación.
 - **Registrar servicio** (mantenimiento preventivo o correctivo, calibración…) en el *Expediente* del equipo: quién lo
   dio, proveedor, contrato, orden de servicio, diagnóstico, acciones, refacciones y estado final (v1.5).
 - **Comenzar proceso de baja** (botón en *Bajas* o en el renglón del equipo en *Inventario*): buscar el equipo, revisar
@@ -81,6 +86,7 @@ la clave CNIS.
   **proveedores** (servicio en texto libre). No se borra: se marca como inactivo.
 - *Tablero*: seguimiento del equipo crítico que no funciona en su región.
 - **Prestar** equipo de una de sus unidades a cualquier unidad y registrar la devolución (v1.4).
+- **Avisos** (botón en la barra): fallas de riesgo alto de sus unidades; el número indica los que no ha leído.
 - *Bajas*: comenzar el proceso de baja de equipo de sus unidades, **crear el dictamen (formato B)** o subir el de un
   proveedor y enviarlo a revisión de Coordinación; **cancelar** un proceso (por ejemplo, cuando la unidad lo pide).
 
@@ -106,6 +112,10 @@ dar seguimiento al equipo crítico no funcional.
   **regresar** con nota; **cancelar** procesos; agregar el equipo a un proyecto de sustitución desde *Ver estado*.
 - *Expediente › Contratos*: dar de alta contratos de mantenimiento, comodato o arrendamiento y asignarles equipos por
   folio; en la ficha del equipo, marcar si es propio, comodato o arrendamiento (v1.5).
+- **Avisos** de fallas de riesgo alto de todo el estado. En *Herramientas › Reportes de falla*, **ajustar el riesgo**
+  con una nota.
+- *Mantenimiento*: fijar la **frecuencia de preventivo por clave CNIS** (o la propia de un equipo) y marcar las
+  **áreas críticas** (v1.7).
 - *Proyectos*: crear proyectos de sustitución, cambiar su estado y agregar o quitar equipos; ve el costo de los equipos (v1.4).
 - *Unidades*: capturar cuántos centros de salud y hospitales supervisa cada región.
 - *Tablero estatal*: totales por región y estado, y equipo crítico sin funcionar.

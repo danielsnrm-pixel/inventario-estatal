@@ -116,3 +116,18 @@ table.historial td { white-space:normal; }
 }
 dialog:has(.dictamen-b), dialog:has(#cb-elegido) { max-width:780px; }
 #tabla-bajas td.acciones { flex-wrap:wrap; width:250px; }
+/* Riesgo de fallas, avisos y preventivos (v1.7.0). */
+.etiqueta.riesgo-alto, .etiqueta.prev-vencido { background:#fef3f2; color:var(--error); }
+.etiqueta.riesgo-medio, .etiqueta.prev-proximo { background:#fffaeb; color:#b54708; }
+.etiqueta.riesgo-bajo, .etiqueta.prev-al_corriente { background:#ecfdf3; color:var(--acento); }
+.etiqueta.prev-sin_registro, .etiqueta.prev-sin_frecuencia { background:#f2f4f7; color:var(--sutil); }
+.contador { display:inline-block; min-width:18px; padding:0 5px; border-radius:9px; background:var(--error); color:#fff; font-size:11px; text-align:center; }
+.contador[hidden] { display:none; }
+#avisos.con-avisos { border-color:var(--error); color:var(--error); }
+ul.avisos { list-style:none; margin:0; padding:0; display:grid; gap:8px; max-height:60vh; overflow:auto; }
+ul.avisos li { border:1px solid var(--borde); border-radius:6px; padding:6px 8px; }
+ul.avisos li.nuevo { border-color:var(--error); background:#fffbfa; }
+ul.avisos li.leido { opacity:.75; }
+dialog:has(ul.avisos) { max-width:600px; }
+.fila-frecuencia input { width:70px; margin-top:0; }
+.meses table { width:max-content; }

@@ -13,7 +13,7 @@ function estadoInicial() {
       'admin@test': { id: 'u-adm', nombre: 'Administrador', nivel: 'admin', clues: null, oficina_id: null, activo: true, factor: 'verified' },
       'coord.nueva@test': { id: 'u-cn', nombre: 'Coordinación Nueva', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true },
     },
-    areas: [{ id: 1, nombre: 'Urgencias' }, { id: 2, nombre: 'Terapia intensiva' }],
+    areas: [{ id: 1, nombre: 'Urgencias', critica: true }, { id: 2, nombre: 'Terapia intensiva', critica: true }],
     oficinas: [{ id: 1, nombre: 'Centro', centros_salud_esperados: 10, hospitales_esperados: 2 }, { id: 2, nombre: 'Huasteca Norte', centros_salud_esperados: null, hospitales_esperados: null }],
     unidades: [
       { clues: 'SLTEST000001', nombre: 'Hospital de Prueba A', tipo: 'Hospital General', es_hospital: true, oficina_id: 1, puede_dar_altas: false },
@@ -46,7 +46,7 @@ function estadoInicial() {
       { id: 1, en: '2026-12-14T16:00:00Z', usuario: 'Administrador', correo: 'admin@test', nivel: 'admin', tabla: 'proveedores', registro_id: '1', referencia: null,
         accion: 'alta', dato: null, antes: null, despues: { nombre: 'Biomédica del Centro', servicio: 'Mantenimiento' }, solicitud_id: null, clues: null },
     ], consultasBitacora: [],
-    solicitudes: [], prestamos: [], bajas: [], pasosBaja: [], proyectos: [], proyectoEquipos: [], contratos: [], equipoContratos: [], servicios: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {}, sig: 100,
+    solicitudes: [], prestamos: [], bajas: [], pasosBaja: [], proyectos: [], proyectoEquipos: [], contratos: [], equipoContratos: [], servicios: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {}, avisos: [], avisosLeidos: [], frecuencias: {}, sig: 100,
   };
 }
 
@@ -169,7 +169,7 @@ async function instalarMock(page, estado) {
       else if (tabla === 'cat_cnis') filas = Object.keys(s.cnis).map(clave => {
         const c = s.catCnis.find(x => x.clave === clave), n = s.nivelCnis[clave];
         return { clave, nombre: s.cnis[clave] ?? c?.nombre, tipo_bien: c?.tipo_bien ?? null,
-          nivel_tecnologico: n?.nivel ?? c?.nivel_tecnologico ?? null, criticidad: n?.criticidad ?? c?.criticidad ?? null };
+          nivel_tecnologico: n?.nivel ?? c?.nivel_tecnologico ?? null, criticidad: n?.criticidad ?? c?.criticidad ?? null, frecuencia_preventivo: s.frecuencias[clave] ?? null };
       });
       else if (tabla === 'cnis_costos') filas = central(yo) ? Object.entries(s.costosCnis).map(([clave, costo_referencia]) => ({ clave, costo_referencia })) : [];
       else if (tabla === 'equipo_costos') filas = central(yo) ? Object.entries(s.costos).map(([id, costo]) => ({ equipo_id: Number(id), costo })) : [];
@@ -209,6 +209,21 @@ async function instalarMock(page, estado) {
           .map(r => ({ ...r, equipos: s.equipos.find(e => e.id === r.equipo_id) }));
       }
       else if (tabla === 'reportes_falla_notas') filas = s.notasFalla;
+      // v1.7.0: avisos (región y Coordinación) y calendario de preventivos (las reglas completas se prueban en la base).
+      else if (tabla === 'avisos') filas = yo.nivel === 'unidad' ? [] : s.avisos.filter(a => unidadesVisibles(s, yo).some(u => u.clues === a.clues));
+      else if (tabla === 'avisos_leidos') filas = s.avisosLeidos.filter(x => x.user_id === yo.id);
+      else if (tabla === 'calendario_preventivo') filas = visibles(s, yo).filter(e => e.estado_registro === 'activo').map(e => {
+        const u = s.unidades.find(x => x.clues === e.clues), frec = e.frecuencia_preventivo ?? s.frecuencias[e.cnis_clave] ?? null;
+        const ult = s.servicios.filter(x => x.equipo_id === e.id && x.tipo === 'preventivo').map(x => x.fecha).sort().pop() ?? null;
+        let prox = null;
+        if (ult && frec) { const d = new Date(ult + 'T12:00:00'); d.setMonth(d.getMonth() + frec); prox = d.toISOString().slice(0, 10); }
+        const hoy = new Date().toISOString().slice(0, 10), en30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+        return { equipo_id: e.id, folio: e.folio, clues: e.clues, unidad: u?.nombre, oficina_id: u?.oficina_id, oficina: s.oficinas.find(o => o.id === u?.oficina_id)?.nombre,
+          nombre_original: e.nombre_original, cnis_clave: e.cnis_clave, nombre_cnis: s.cnis[e.cnis_clave] ?? null, marca: e.marca, modelo: e.modelo, serie: e.serie,
+          area: s.areas.find(a => a.id === e.area_id)?.nombre ?? null, criticidad: e.criticidad, estado: e.estado, frecuencia: frec,
+          frecuencia_propia: e.frecuencia_preventivo != null, ultimo: ult, proximo: prox,
+          estado_preventivo: !frec ? 'sin_frecuencia' : !ult ? 'sin_registro' : prox < hoy ? 'vencido' : prox <= en30 ? 'proximo' : 'al_corriente' };
+      });
       else if (tabla === 'visitas_validacion') filas = s.visitas.filter(v => central(yo) || (v.estado === 'cerrada' && unidadesVisibles(s, yo).some(u => u.clues === v.clues) && (yo.nivel !== 'unidad' || v.clues === yo.clues)))
         .map(v => ({ ...v, visita_equipos: s.muestra.filter(m => m.visita_id === v.id) }));
       else if (tabla === 'visita_equipos') filas = s.muestra.filter(m => s.visitas.some(v => v.id === m.visita_id && (central(yo) || v.estado === 'cerrada')))
@@ -308,10 +323,28 @@ async function instalarMock(page, estado) {
         const e = s.equipos.find(x => x.id === a.p_equipo_id);
         if (s.fallas.some(r => r.equipo_id === e.id && r.estado !== 'resuelto')) return json(route, { message: 'Este equipo ya tiene un reporte abierto; agregue una nota a ese reporte' }, 400);
         const folio = `RF-${String(s.fallas.length + 1).padStart(5, '0')}`;
-        s.fallas.push({ id: ++s.sig, folio, equipo_id: e.id, clues: e.clues, descripcion: a.p_descripcion, fuera_servicio: a.p_fuera_servicio, estado: 'abierto',
+        const critica = s.areas.find(x => x.id === e.area_id)?.critica;
+        const riesgo = a.p_fuera_servicio && (e.criticidad === 1 || critica) ? 'alto' : a.p_fuera_servicio || e.criticidad === 1 ? 'medio' : 'bajo';
+        s.fallas.push({ id: ++s.sig, folio, equipo_id: e.id, clues: e.clues, descripcion: a.p_descripcion, fuera_servicio: a.p_fuera_servicio, riesgo, estado: 'abierto',
           proveedor: null, reportado_por_nombre: yo.nombre, reportado_en: new Date().toISOString(), resuelto_en: null });
+        if (riesgo === 'alto') s.avisos.unshift({ id: ++s.sig, tipo: 'falla_riesgo_alto', clues: e.clues, equipo_id: e.id, referencia: folio,
+          titulo: `Falla de riesgo alto: ${e.folio} · ${e.nombre_original}`, detalle: a.p_descripcion, creado_en: new Date().toISOString() });
         return json(route, folio);
       }
+      if (fn === 'ajustar_riesgo_falla') {
+        if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador ajustan el riesgo' }, 400);
+        if (!String(a.p_nota || '').trim()) return json(route, { message: 'Escriba por qué cambia el riesgo' }, 400);
+        const r = s.fallas.find(x => x.id === a.p_reporte_id);
+        s.notasFalla.push({ reporte_id: r.id, texto: `Riesgo ${r.riesgo} → ${a.p_riesgo}: ${a.p_nota}`, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() });
+        r.riesgo = a.p_riesgo;
+        return json(route, null);
+      }
+      if (fn === 'marcar_avisos_leidos') { a.p_ids.forEach(id => s.avisosLeidos.push({ aviso_id: id, user_id: yo.id })); return json(route, null); }
+      if (['fijar_frecuencia_cnis', 'fijar_frecuencia_equipo', 'marcar_area_critica'].includes(fn) && !central(yo))
+        return json(route, { message: 'Solo Coordinación o administrador fijan la frecuencia de mantenimiento' }, 400);
+      if (fn === 'fijar_frecuencia_cnis') { s.frecuencias[a.p_clave] = a.p_meses; return json(route, null); }
+      if (fn === 'fijar_frecuencia_equipo') { s.equipos.find(x => x.id === a.p_equipo_id).frecuencia_preventivo = a.p_meses; return json(route, null); }
+      if (fn === 'marcar_area_critica') { s.areas.find(x => x.id === a.p_area_id).critica = a.p_critica; return json(route, null); }
       if (fn === 'nota_falla') { s.notasFalla.push({ reporte_id: a.p_reporte_id, texto: a.p_texto, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() }); return json(route, null); }
       if (fn === 'seguimiento_falla') {
         if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador cambian el estado de un reporte' }, 400);
