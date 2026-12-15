@@ -19,7 +19,7 @@ export async function montarBuscadorCnis(raiz, ctx) {
       <button type="button" id="c-excel" class="secundario">Descargar Excel</button>
     </div>
     <p id="c-conteo" class="sutil"></p>
-    <div style="overflow:auto"><table id="tabla-cnis"></table></div>`;
+    <div class="desplazable"><table id="tabla-cnis"></table></div>`;
 
   const [catalogo, costos] = await Promise.all([
     intentar(() => api.listarCnis()),

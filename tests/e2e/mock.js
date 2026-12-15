@@ -440,6 +440,7 @@ async function instalarMock(page, estado) {
         return json(route, null);
       }
       if (fn === 'quitar_equipo_proyecto') { s.proyectoEquipos = s.proyectoEquipos.filter(x => !(x.equipo_id === a.p_equipo_id && x.proyecto_id === a.p_proyecto_id)); return json(route, null); }
+      if (fn === 'dar_baja' || fn === 'revertir_baja') { s.equipos.find(e => e.id === a.p_equipo_id).estado_registro = fn === 'dar_baja' ? 'baja' : 'activo'; return json(route, null); }
       if (fn === 'registrar_devolucion') { s.prestamos.find(x => x.id === a.p_prestamo_id).devuelto_en = '2026-12-15'; return json(route, null); }
       if (fn === 'registrar_prestamo') {
         const e = s.equipos.find(x => x.id === a.p_equipo_id);

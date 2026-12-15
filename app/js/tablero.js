@@ -32,12 +32,12 @@ export async function montarTablero(raiz, ctx) {
   raiz.innerHTML = `<h2>Tablero ${alcance}</h2>
     <p class="sutil">Equipo médico activo. Los números se calculan al abrir esta pestaña.</p>
     <div id="cifras" class="cifras"></div>
-    <h2>Por región</h2><div style="overflow:auto"><table id="t-region"></table></div>
-    <h2>Por nivel tecnológico</h2><div style="overflow:auto"><table id="t-nivel"></table></div>
+    <h2>Por región</h2><div class="desplazable"><table id="t-region"></table></div>
+    <h2>Por nivel tecnológico</h2><div class="desplazable"><table id="t-nivel"></table></div>
     <h2>Equipo crítico que no funciona</h2>
     <p class="sutil">Criticidad 1 (soporte de vida) en estado no funcional o en espera de baja.</p>
     <div class="filtros"><button id="desc-criticos" class="secundario">Descargar Excel</button></div>
-    <div style="overflow:auto"><table id="t-criticos"></table></div>`;
+    <div class="desplazable"><table id="t-criticos"></table></div>`;
 
   const [filas, criticos] = await Promise.all([intentar(() => api.tableroTotales()), intentar(() => api.tableroCriticos())]);
   const total = sumar(filas);

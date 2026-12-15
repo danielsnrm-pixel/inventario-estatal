@@ -14,14 +14,14 @@ export async function montarDirectorios(raiz, ctx) {
       <button type="button" id="p-nuevo">Agregar persona</button>
       <button type="button" id="p-excel" class="secundario">Descargar Excel</button>
     </div>
-    <div style="overflow:auto"><table id="tabla-personal"></table></div>
+    <div class="desplazable"><table id="tabla-personal"></table></div>
     <h2>Proveedores</h2>
     <div class="filtros">
       <label>Buscar <input id="v-texto" type="search" placeholder="Nombre o servicio"></label>
       <button type="button" id="v-nuevo">Agregar proveedor</button>
       <button type="button" id="v-excel" class="secundario">Descargar Excel</button>
     </div>
-    <div style="overflow:auto"><table id="tabla-prov"></table></div>`;
+    <div class="desplazable"><table id="tabla-prov"></table></div>`;
 
   let personal = [], proveedores = [];
   const contiene = (fila, campos, t) => !t || campos.some(c => String(fila[c] ?? '').toLowerCase().includes(t));

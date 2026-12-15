@@ -92,7 +92,8 @@ dar seguimiento al equipo crítico no funcional.
 - *Solicitudes*: **autorizar o rechazar** los cambios que piden las unidades (al autorizar, el dato se cambia solo).
 - *Administración*: dar o retirar el **permiso de altas** por unidad; ver los **equipos pendientes de clave CNIS**;
   **invitar, desactivar o reactivar usuarios** de unidad, oficina regional y Coordinación, y **reiniciar la verificación en dos pasos**.
-- *Inventario*: dar de **baja** un equipo con motivo y revertir una baja.
+- *Inventario*: **Eliminar** un equipo del inventario (registros equivocados o duplicados) con motivo, y **Restaurarlo**.
+  No es lo mismo que la baja: la baja de un equipo se hace con *Solicitar baja* y su dictamen en la pestaña *Bajas*.
 - *Bajas*: revisar dictámenes y **autorizar**, decir que **no procede** o **regresar** con nota (v1.4).
 - *Expediente › Contratos*: dar de alta contratos de mantenimiento, comodato o arrendamiento y asignarles equipos por
   folio; en la ficha del equipo, marcar si es propio, comodato o arrendamiento (v1.5).

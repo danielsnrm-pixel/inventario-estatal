@@ -12,7 +12,7 @@ const TABLAS = {
   proyectos_sustitucion: 'Proyectos de sustitución', proyecto_equipos: 'Equipos en proyectos de sustitución',
 };
 const ACCIONES = {
-  alta: 'Alta', modificacion: 'Modificación', baja: 'Baja', reversion_baja: 'Reversión de baja', importacion: 'Importación',
+  alta: 'Alta', modificacion: 'Modificación', baja: 'Eliminación del inventario', reversion_baja: 'Restauración al inventario', importacion: 'Importación',
   cambio_autorizado: 'Cambio autorizado', solicitud: 'Solicitud', prestamo: 'Préstamo', devolucion: 'Devolución',
   reasignacion: 'Reasignación', permiso_altas: 'Permiso de altas', validacion: 'Validación', solicitud_baja: 'Solicitud de baja',
 };
@@ -47,7 +47,7 @@ export async function montarBitacora(raiz, ctx) {
       <button type="button" id="b-excel" class="secundario">Descargar Excel</button>
     </div>
     <p id="b-resumen" class="sutil"></p>
-    <div style="overflow:auto"><table id="tabla-bitacora"></table></div>
+    <div class="desplazable"><table id="tabla-bitacora"></table></div>
     <div class="filtros" style="margin-top:8px">
       <button type="button" id="b-anterior" class="secundario">Anterior</button>
       <button type="button" id="b-siguiente" class="secundario">Siguiente</button>

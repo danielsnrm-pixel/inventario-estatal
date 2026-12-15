@@ -94,3 +94,9 @@ table.historial td { white-space:normal; }
   #impresion td, #impresion th { white-space:normal; }
   #impresion tr { break-inside:avoid; }
 }
+/* Tablas anchas (v1.5.1): el recuadro tiene alto fijo, así la barra horizontal siempre queda a la vista
+   (antes quedaba hasta abajo de cientos de renglones) y los encabezados se quedan fijos al bajar. */
+.desplazable { overflow:auto; max-height:calc(100vh - 230px); border:1px solid var(--borde); border-radius:6px; background:#fff; }
+.desplazable table { width:max-content; min-width:100%; }
+.desplazable::-webkit-scrollbar { height:12px; width:12px; }
+.desplazable::-webkit-scrollbar-thumb { background:#c4c9d2; border-radius:6px; }

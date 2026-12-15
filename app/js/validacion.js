@@ -89,7 +89,7 @@ export async function montarValidacion(raiz, ctx) {
         : 'Resultados de las visitas de validación ya cerradas.'}</p>
       ${ctx.central && !ctx.sinConexion ? '<div class="filtros"><button type="button" id="v-nueva">Nueva visita</button></div>' : ''}
       <div id="v-pendientes"></div>
-      <div style="overflow:auto"><table id="tabla-visitas"></table></div>`;
+      <div class="desplazable"><table id="tabla-visitas"></table></div>`;
     let visitas = sinRed() ? null : await api.listarVisitas().catch(e => { if (!local.esErrorDeRed(e)) { avisar(e.message); throw e; } return null; });
     if (!visitas) {
       // Sin red: las visitas en curso guardadas en este equipo.
@@ -225,7 +225,7 @@ export async function montarValidacion(raiz, ctx) {
       <div id="v-pendientes">${await avisoPendientes(id, datos.muestra)}</div>
       ${abierta ? '<p class="sutil">Al cerrar la visita, lo pendiente cuenta como no localizado y el estado y área encontrados se actualizan en el inventario.</p>' : ''}
       <h3>Equipos de la muestra</h3>
-      <div style="overflow:auto"><table id="tabla-muestra"><thead><tr><th>Equipo</th><th>Área</th><th>Estado</th><th>Resultado</th><th>Nota</th><th></th></tr></thead><tbody>
+      <div class="desplazable"><table id="tabla-muestra"><thead><tr><th>Equipo</th><th>Área</th><th>Estado</th><th>Resultado</th><th>Nota</th><th></th></tr></thead><tbody>
       ${muestra.map(x => `<tr data-id="${x.equipo_id}"><td class="equipo">${equipo(x.equipos)}</td>
         <td>${cambio(x.area_registrada, x.area_encontrada, areas)}</td><td>${cambio(x.estado_registrado, x.estado_encontrado, ESTADOS)}</td>
         <td><span class="etiqueta estado-${x.resultado === 'encontrado' ? 'resuelto' : x.resultado === 'no_localizado' ? 'abierto' : 'pendiente'}">${RESULTADOS[x.resultado]}</span>${x.porEnviar ? porEnviar : ''}</td>
@@ -235,7 +235,7 @@ export async function montarValidacion(raiz, ctx) {
       </tbody></table></div>
       <h3>Equipos que no estaban en el inventario</h3>
       ${abierta ? '<div class="filtros"><button type="button" id="v-sobrante" class="secundario">Registrar equipo no inventariado</button></div>' : ''}
-      <div style="overflow:auto"><table id="tabla-sobrantes">${sobrantes.length === 0 ? '<tr><td class="sutil">Ninguno.</td></tr>' :
+      <div class="desplazable"><table id="tabla-sobrantes">${sobrantes.length === 0 ? '<tr><td class="sutil">Ninguno.</td></tr>' :
         '<thead><tr><th>Equipo</th><th>Área</th><th>Estado</th><th>Registró</th><th></th></tr></thead><tbody>' + sobrantes.map(s => `<tr data-id="${s.id}">
         <td class="equipo">${esc(s.nombre)}<br><span class="sutil">${esc([s.marca, s.modelo].filter(Boolean).join(' '))}${s.serie ? ' · S/N ' + esc(s.serie) : ''}</span></td>
         <td>${esc(areas[s.area_id] ?? '')}</td><td>${esc(ESTADOS[s.estado])}</td><td>${esc(s.registrado_por_nombre)}</td>

@@ -20,13 +20,13 @@ export async function montarInventario(raiz, ctx) {
       <label>Estado <select name="estado">${opciones(ESTADOS, '', 'Todos')}</select></label>
       <label>Nivel tecnológico <select name="nivel_tecnologico">${opciones(NIVELES, '', 'Todos')}</select></label>
       <label>Criticidad <select name="criticidad">${opciones({ 1: '1', 2: '2', 3: '3' }, '', 'Todas')}</select></label>
-      ${central ? `<label>Registros <select name="estado_registro">${opciones({ activo: 'Activos', baja: 'Dados de baja' }, 'activo')}</select></label>` : ''}
+      ${central ? `<label>Registros <select name="estado_registro">${opciones({ activo: 'Activos', baja: 'Eliminados' }, 'activo')}</select></label>` : ''}
       <label>Buscar <input name="texto" type="search" placeholder="Folio, equipo, marca, serie…"></label>
       <button type="button" id="descargar" class="secundario">Descargar Excel</button>
       ${puedeAltas ? '<button type="button" id="alta">Dar de alta equipo</button>' : ''}
     </form>
     <p id="conteo" class="sutil"></p>
-    <div style="overflow:auto"><table id="tabla"></table></div>`;
+    <div class="desplazable"><table id="tabla"></table></div>`;
 
   const leerFiltros = () => {
     for (const k of Object.keys(filtros)) delete filtros[k];
@@ -71,8 +71,8 @@ export async function montarInventario(raiz, ctx) {
           ${editable && !central ? '<button data-accion="solicitar" class="secundario">Solicitar cambio</button>' : ''}
           ${puedePrestar(e) && !prestamos[e.id] ? '<button data-accion="prestar" class="secundario">Prestar</button>' : ''}
           ${puedePrestar(e) && e.estado !== 'espera_baja' ? '<button data-accion="pedir_baja" class="secundario">Solicitar baja</button>' : ''}
-          ${editable && central ? '<button data-accion="baja" class="peligro">Dar de baja</button>' : ''}
-          ${central && e.estado_registro === 'baja' ? '<button data-accion="revertir" class="secundario">Revertir baja</button>' : ''}</td></tr>`;
+          ${editable && central ? '<button data-accion="eliminar" class="peligro">Eliminar</button>' : ''}
+          ${central && e.estado_registro === 'baja' ? '<button data-accion="restaurar" class="secundario">Restaurar</button>' : ''}</td></tr>`;
       }).join('') + '</tbody>';
     raiz._datos = data;
   }
@@ -112,9 +112,14 @@ export async function montarInventario(raiz, ctx) {
         <label>Motivo de la baja <textarea name="motivo" required placeholder="Qué le pasa al equipo y por qué ya no debe seguir en uso"></textarea></label>
         <p class="sutil">El equipo pasará a "En espera de baja" y la solicitud se sigue en la pestaña Bajas.</p>`, 'Enviar solicitud');
       if (d) { const folio = await intentar(() => api.solicitarBaja(id, d.motivo)); avisar(`Solicitud ${folio} registrada; siga su avance en la pestaña Bajas`); cargar(); }
-    } else if (accion === 'baja' || accion === 'revertir') {
-      const d = await pedir(`${accion === 'baja' ? 'Dar de baja' : 'Revertir baja'} · ${eq.folio}`, '<label>Motivo <textarea name="motivo" required></textarea></label>');
-      if (d) { await intentar(() => (accion === 'baja' ? api.darBaja : api.revertirBaja)(id, d.motivo), 'Hecho'); cargar(); }
+    } else if (accion === 'eliminar' || accion === 'restaurar') {
+      // "Eliminar" quita el equipo del inventario de inmediato (queda en la bitácora y se puede restaurar).
+      // No es el proceso de baja con dictamen: ese se inicia con "Solicitar baja" y se sigue en la pestaña Bajas.
+      const eliminar = accion === 'eliminar';
+      const d = await pedir(`${eliminar ? 'Eliminar del inventario' : 'Restaurar al inventario'} · ${eq.folio}`, `
+        ${eliminar ? '<p class="sutil">Úselo para quitar registros equivocados o duplicados. Para dar de baja un equipo con dictamen use <strong>Solicitar baja</strong>.</p>' : ''}
+        <label>Motivo <textarea name="motivo" required></textarea></label>`, eliminar ? 'Eliminar' : 'Restaurar');
+      if (d) { await intentar(() => (eliminar ? api.darBaja : api.revertirBaja)(id, d.motivo), eliminar ? 'Equipo eliminado del inventario' : 'Equipo restaurado'); cargar(); }
     }
   };
 
@@ -123,7 +128,7 @@ export async function montarInventario(raiz, ctx) {
   $('#descargar', raiz).onclick = async () => {
     leerFiltros();
     const etiquetas = { area_id: ['Área', mapaAreas], estado: ['Estado', ESTADOS], nivel_tecnologico: ['Nivel', NIVELES],
-      criticidad: ['Criticidad'], estado_registro: ['Registros', { activo: 'activos', baja: 'dados de baja' }], texto: ['Búsqueda'] };
+      criticidad: ['Criticidad'], estado_registro: ['Registros', { activo: 'activos', baja: 'eliminados' }], texto: ['Búsqueda'] };
     const descripcion = Object.entries(filtros).filter(([k, v]) => etiquetas[k] && !(k === 'estado_registro' && v === 'activo'))
       .map(([k, v]) => `${etiquetas[k][0]}: ${etiquetas[k][1]?.[v] ?? v}`).join(' · ');
     const hayFiltro = !!descripcion;

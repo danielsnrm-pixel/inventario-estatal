@@ -18,7 +18,7 @@ export async function montarUnidades(raiz, ctx) {
       <label>Buscar <input id="f-texto" type="search" placeholder="CLUES, nombre o municipio"></label>
     </div>
     <p id="conteo-unidades" class="sutil"></p>
-    <div style="overflow:auto"><table id="tabla-unidades"></table></div>
+    <div class="desplazable"><table id="tabla-unidades"></table></div>
     ${central ? '' : '<div id="usuarios-region"></div>'}`;
 
   const filas = await intentar(() => api.resumenUnidades());

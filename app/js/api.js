@@ -10,7 +10,9 @@ const COLUMNAS = 'id,folio,clues,area_id,area_original,nombre_original,cnis_clav
 
 // Los mensajes de la base no nombran al administrador ante los demás niveles.
 const sinAdmin = (m) => String(m ?? '').replace(/Coordinación o administrador/g, 'Coordinación')
-  .replace(/^Solo el administrador .*/, 'No tiene permiso para esta acción');
+  .replace(/^Solo el administrador .*/, 'No tiene permiso para esta acción')
+  // "Baja" es el proceso con dictamen; quitar un equipo del inventario se llama "eliminar" (Daniel, v1.5.1).
+  .replace(/no está dado de baja/g, 'no está eliminado').replace(/(ya )?está dado de baja/g, (_, ya) => `${ya ? 'ya ' : ''}fue eliminado del inventario`);
 
 function ok({ data, error }) {
   if (error) throw new Error(sinAdmin(error.message));

@@ -262,6 +262,9 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.5.1**: "baja" queda solo para el proceso con dictamen (pestaña *Bajas*); quitar un equipo del inventario ahora
+  se llama **Eliminar** (y **Restaurar**), también en filtros, mensajes y bitácora. Las tablas anchas tienen un recuadro
+  con alto fijo para que la barra de desplazamiento horizontal siempre se vea. Sin migraciones: solo publicar la app.
 - **v1.5.0**: pestaña **Expediente**: se busca un equipo (o se abre con el botón *Expediente* del Inventario) y se ve su
   ficha, propiedad (propio, comodato o arrendamiento), contrato vigente y anteriores, y un historial con fallas y sus
   notas, servicios, préstamos y solicitudes de baja; botón **Descargar PDF** (la impresión del navegador, "Guardar como
@@ -304,7 +307,7 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 - Unidad y oficina regional nunca ven costos; cada unidad ve solo su CLUES (y lo que tenga en préstamo).
 - La unidad cambia directo solo área y estado; serie, marca, modelo, inventario y año van por solicitud.
-- Solo Coordinación y administrador autorizan solicitudes, dan bajas (directas o al autorizar un dictamen), reasignan y habilitan altas.
+- Solo Coordinación y administrador autorizan solicitudes, eliminan equipos del inventario (directo o al autorizar una baja con dictamen), reasignan y habilitan altas.
 - Préstamos y solicitudes de baja: los hacen la unidad dueña, su oficina regional y Coordinación; dictaminan la regional y Coordinación.
 - Proyectos de sustitución: solo Coordinación y administrador los crean y les agregan o quitan equipos.
 - Contratos y propiedad del equipo: solo Coordinación y administrador; los servicios los registran la unidad dueña, su regional y Coordinación (no se editan ni se borran).

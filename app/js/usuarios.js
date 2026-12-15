@@ -18,7 +18,7 @@ export async function montarUsuarios(raiz, ctx) {
       <label>Mostrar <select id="u-activos">${opciones({ si: 'Activos', todos: 'Todos' }, 'si')}</select></label>
       ${gestiona ? '<button type="button" id="u-invitar">Invitar usuario</button>' : ''}
     </div>
-    <div style="overflow:auto"><table id="tabla-usuarios"></table></div>`;
+    <div class="desplazable"><table id="tabla-usuarios"></table></div>`;
 
   let usuarios = [];
   const dondeTrabaja = (u) => u.nivel === 'unidad' ? unidades[u.clues] || u.clues : u.nivel === 'oficina_regional' ? oficinas[u.oficina_id] : 'Todo el estado';

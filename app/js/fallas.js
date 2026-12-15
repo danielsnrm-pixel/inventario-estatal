@@ -21,7 +21,7 @@ export async function montarFallas(raiz, ctx) {
       ${puedeReportar ? '<button type="button" id="f-nuevo">Reportar falla</button>' : ''}
       <button type="button" id="f-excel" class="secundario">Descargar Excel</button>
     </div>
-    <div style="overflow:auto"><table id="tabla-fallas"></table></div>`;
+    <div class="desplazable"><table id="tabla-fallas"></table></div>`;
 
   let reportes = [];
   const visibles = () => {

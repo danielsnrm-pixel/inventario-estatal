@@ -42,7 +42,7 @@ async function montarFicha(raiz, ctx) {
   raiz.innerHTML = `
     <form class="filtros" id="x-buscar">
       <label>Buscar equipo <input name="texto" type="search" placeholder="Folio, serie, inventario, marca o nombre" required></label>
-      <label>Registros <select name="estado_registro">${opciones({ activo: 'Activos', baja: 'Dados de baja' }, 'activo')}</select></label>
+      <label>Registros <select name="estado_registro">${opciones({ activo: 'Activos', baja: 'Eliminados' }, 'activo')}</select></label>
       <button>Buscar</button>
     </form>
     <div id="x-resultados"></div><div id="x-ficha"></div>`;
@@ -167,7 +167,7 @@ function fichaHtml(x, unidades) {
         <dt>Clave CNIS</dt><dd>${esc(e.cnis_clave)} ${esc(e.cat_cnis?.nombre)}</dd>
         <dt>Número de inventario</dt><dd>${esc(e.num_inventario)}</dd>
         <dt>Año de adquisición</dt><dd>${esc(e.anio_adquisicion)}</dd>
-        <dt>Estado</dt><dd>${e.estado_registro === 'baja' ? 'Dado de baja' : esc(ESTADOS[e.estado])}</dd>
+        <dt>Estado</dt><dd>${e.estado_registro === 'baja' ? 'Eliminado del inventario' : esc(ESTADOS[e.estado])}</dd>
         <dt>Nivel tecnológico / criticidad</dt><dd>${esc(NIVELES[e.nivel_tecnologico])} / ${esc(e.criticidad)}</dd>
         <dt>Propiedad</dt><dd>${esc(PROPIEDAD[e.propiedad]) || '<span class="sutil">Sin dato</span>'}</dd>
         <dt>Proyecto de sustitución</dt><dd>${x.proyecto ? `${esc(x.proyecto.folio)} · ${esc(x.proyecto.nombre)} (${esc(ESTADOS_PROYECTO[x.proyecto.estado])})` : '<span class="sutil">Ninguno</span>'}</dd>
@@ -216,7 +216,7 @@ async function montarContratos(raiz, ctx) {
       <button type="button" id="c-excel" class="secundario">Descargar Excel</button>
     </div>
     ${central ? '' : '<p class="sutil">Los contratos los registra Coordinación. Aquí se ven los equipos de sus unidades en cada contrato.</p>'}
-    <div style="overflow:auto"><table id="tabla-contratos"></table></div>`;
+    <div class="desplazable"><table id="tabla-contratos"></table></div>`;
   let contratos = [], asignados = [];
   const equiposDe = (c) => asignados.filter(a => a.contrato_id === c.id);
   const visibles = () => {

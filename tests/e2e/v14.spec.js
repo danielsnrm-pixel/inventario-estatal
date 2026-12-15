@@ -56,7 +56,7 @@ test('baja: la unidad la pide, la región dictamina y Coordinación la autoriza'
   await page.getByRole('button', { name: 'Bajas' }).click();
   await page.locator('#tabla-bajas').getByRole('button', { name: 'Seguimiento' }).click();
   await expect(d).toContainText('Panel LCD dañado');
-  await d.getByLabel('Acción').selectOption({ label: 'Autorizar la baja (el equipo sale del inventario)' });
+  await d.getByLabel('Acción').selectOption({ label: 'Autorizar la baja (el equipo se elimina del inventario)' });
   await d.getByLabel('Agregar a proyecto de sustitución').selectOption({ label: 'PS-0001 · Sustitución de monitores 2027' });
   await d.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.locator('#tabla-bajas')).toContainText('Sin solicitudes');

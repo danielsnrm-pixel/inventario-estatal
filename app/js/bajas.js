@@ -36,7 +36,7 @@ export async function montarBajas(raiz, ctx) {
       <button type="button" id="b-excel" class="secundario">Descargar Excel</button>
     </div>
     <p class="sutil">El formato único del dictamen está en definición; mientras, se registran los datos comunes a las propuestas.</p>
-    <div style="overflow:auto"><table id="tabla-bajas"></table></div>`;
+    <div class="desplazable"><table id="tabla-bajas"></table></div>`;
 
   let solicitudes = [], proyectoDe = {}, proyectos = [];
   const proyectoTxt = (s) => { const p = proyectoDe[s.equipo_id]; return p ? `${p.folio} · ${p.nombre}` : ''; };
@@ -124,7 +124,7 @@ export async function montarBajas(raiz, ctx) {
       acciones.revision = 'Guardar y enviar a revisión de Coordinación';
     }
     if (central && s.estado === 'en_revision') {
-      acciones.autorizada = 'Autorizar la baja (el equipo sale del inventario)';
+      acciones.autorizada = 'Autorizar la baja (el equipo se elimina del inventario)';
       acciones.no_procede = 'No procede (el equipo regresa a su estado anterior)';
       acciones.en_dictamen = 'Regresar a dictamen';
     }

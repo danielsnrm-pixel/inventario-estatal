@@ -16,7 +16,7 @@ Todo lo de Coordinación, más:
   catálogo, sus datos se llenan solos) y cargar su archivo de inventario procesado.
 - Dar de alta usuarios **administradores**.
 - **Bitácora** (pestaña propia, solo visible para el administrador):
-  quién, cuándo, qué dato cambió, valor anterior y nuevo, incluidas bajas y cargas.
+  quién, cuándo, qué dato cambió, valor anterior y nuevo, incluidas eliminaciones, bajas y cargas.
 
 **Procesamiento de la carga inicial:** ver `pasos-supabase-real.md`, paso 10.
 

@@ -22,7 +22,7 @@ export async function montarProyectos(raiz, ctx) {
       <button type="button" id="p-excel" class="secundario">Descargar Excel</button>
     </div>
     ${central ? '' : '<p class="sutil">Aquí aparecen los proyectos que incluyen equipo de sus unidades.</p>'}
-    <div style="overflow:auto"><table id="tabla-proyectos"></table></div>`;
+    <div class="desplazable"><table id="tabla-proyectos"></table></div>`;
 
   let proyectos = [], enProyecto = [], costos = {};
   const equiposDe = (p) => enProyecto.filter(x => x.proyecto_id === p.id);
@@ -68,7 +68,7 @@ export async function montarProyectos(raiz, ctx) {
       `<table><thead><tr>${central ? '<th>Quitar</th>' : ''}<th>Equipo</th><th>Unidad</th><th>Estado</th>${central ? '<th class="num">Costo</th>' : ''}</tr></thead><tbody>` +
       eqs.map(x => `<tr>${central ? `<td><input type="checkbox" name="quitar_${x.equipo_id}" aria-label="Quitar ${esc(x.equipos?.folio)}"></td>` : ''}
         <td class="equipo">${esc(equipoTxt(x.equipos))}</td><td>${esc(unidades[x.equipos?.clues] || x.equipos?.clues)}</td>
-        <td>${x.equipos?.estado_registro === 'baja' ? 'Dado de baja' : esc(ESTADOS[x.equipos?.estado])}</td>
+        <td>${x.equipos?.estado_registro === 'baja' ? 'Eliminado' : esc(ESTADOS[x.equipos?.estado])}</td>
         ${central ? `<td class="num">${costos[x.equipo_id] != null ? esc(pesos(costos[x.equipo_id])) : ''}</td>` : ''}</tr>`).join('') + '</tbody></table>';
     if (!central) { await pedir(`${p.folio} · ${p.nombre}`, `<p>Estado: ${esc(ESTADOS_PROYECTO[p.estado])}</p>${tabla}`, 'Cerrar'); return; }
     const abierto = !['concluido', 'cancelado'].includes(p.estado);

@@ -60,3 +60,18 @@ test('Coordinación marca un equipo como comodato desde su expediente', async ({
   await expect(page.locator('#x-ficha')).toContainText('Comodato');
   expect(s.equipos[2].propiedad).toBe('comodato');
 });
+
+test('v1.5.1: quitar del inventario se llama Eliminar y la tabla se desplaza a lo ancho', async ({ page }) => {
+  const s = await instalarMock(page);
+  await page.setViewportSize({ width: 900, height: 700 });
+  await entrar(page, 'coord@test');
+  const caja = page.locator('#vista-inventario .desplazable');
+  expect(await caja.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+  await expect(page.locator('#tabla')).not.toContainText('Dar de baja');
+  await page.locator('#tabla tr', { hasText: 'EM-000003' }).getByRole('button', { name: 'Eliminar' }).click();
+  await expect(page.locator('dialog')).toContainText('Solicitar baja');
+  await page.locator('dialog').getByLabel('Motivo').fill('Registro duplicado');
+  await page.locator('dialog').getByRole('button', { name: 'Eliminar' }).click();
+  await expect(page.locator('#aviso')).toContainText('Equipo eliminado del inventario');
+  await expect(page.locator('#filtros').getByLabel('Registros').locator('option')).toHaveText(['Activos', 'Eliminados']);
+});
