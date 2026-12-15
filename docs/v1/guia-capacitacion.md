@@ -26,8 +26,8 @@ dejarla abierta en equipos compartidos.
   (criticidad 1, soporte de vida), equipos sin clave CNIS y sin criticidad; tablas por región y por nivel tecnológico,
   y la lista de equipo crítico que no funciona con su descarga a Excel. Cada nivel ve solo lo de su alcance.
 - *Solicitudes* y *Préstamos*: ver más abajo.
-- *Bajas* (v1.4): solicitudes de baja y su avance paso a paso (solicitada, en dictamen, en revisión, autorizada,
-  no procede o cancelada), con el proyecto de sustitución en que esté el equipo.
+- *Bajas*: equipos en proceso de baja y su avance paso a paso (solicitada, en dictamen, en revisión, autorizada,
+  no procede o cancelada), qué dictamen tienen y el proyecto de sustitución en que esté el equipo.
 - *Expediente* (v1.5): todo lo de un equipo en una ficha (contratos, propiedad, fallas, servicios, préstamos, bajas),
   con *Descargar PDF*. Se abre buscando el equipo o con el botón *Expediente* de cada renglón del Inventario.
 - *Proyectos* (v1.4): proyectos de sustitución; cada quien ve los que incluyen equipo de sus unidades.
@@ -50,7 +50,15 @@ los asigna el equipo estatal.
 - **Prestar** un equipo a otra unidad y registrar la **devolución**. El equipo prestado aparece también en la unidad que lo recibe.
 - **Registrar servicio** (mantenimiento preventivo o correctivo, calibración…) en el *Expediente* del equipo: quién lo
   dio, proveedor, contrato, orden de servicio, diagnóstico, acciones, refacciones y estado final (v1.5).
-- **Solicitar baja** de un equipo con su motivo (botón en *Inventario* o en *Bajas*); puede cancelarla mientras no se dictamine.
+- **Comenzar proceso de baja** (botón en *Bajas* o en el renglón del equipo en *Inventario*): buscar el equipo, revisar
+  que sus datos son correctos, marcar *Revisé los datos* y escribir el motivo. El equipo pasa a *En espera de baja*.
+- En cada equipo en proceso de baja (v1.6):
+  - **Crear dictamen (formato B)**: formulario de 9 secciones; la identificación y los antecedentes salen solos.
+    Se puede guardar y corregir hasta enviarlo. **PDF del dictamen** para imprimir y firmar.
+  - **Subir dictamen**: si lo hizo un proveedor, se sube su archivo (PDF o foto, hasta 10 MB).
+  - **Enviar a revisión** de Coordinación; desde ahí ya no se modifica.
+  - **Ver estado**: historial de cada paso, con fecha y quién lo hizo.
+  - **Pedir cancelación** con motivo; la confirma su oficina regional o Coordinación.
 - **Dar de alta** equipo solo si Coordinación le habilitó el permiso; el equipo nuevo queda pendiente de clave CNIS.
 - Descargar su inventario en Excel.
 
@@ -73,8 +81,8 @@ la clave CNIS.
   **proveedores** (servicio en texto libre). No se borra: se marca como inactivo.
 - *Tablero*: seguimiento del equipo crítico que no funciona en su región.
 - **Prestar** equipo de una de sus unidades a cualquier unidad y registrar la devolución (v1.4).
-- *Bajas*: pedir la baja de equipo de sus unidades, **capturar el dictamen** (causas, diagnóstico, resultado,
-  recomendación) y enviarlo a revisión de Coordinación (v1.4).
+- *Bajas*: comenzar el proceso de baja de equipo de sus unidades, **crear el dictamen (formato B)** o subir el de un
+  proveedor y enviarlo a revisión de Coordinación; **cancelar** un proceso (por ejemplo, cuando la unidad lo pide).
 
 **No puede:** autorizar solicitudes, crear usuarios ni registrar unidades.
 
@@ -93,8 +101,9 @@ dar seguimiento al equipo crítico no funcional.
 - *Administración*: dar o retirar el **permiso de altas** por unidad; ver los **equipos pendientes de clave CNIS**;
   **invitar, desactivar o reactivar usuarios** de unidad, oficina regional y Coordinación, y **reiniciar la verificación en dos pasos**.
 - *Inventario*: **Eliminar** un equipo del inventario (registros equivocados o duplicados) con motivo, y **Restaurarlo**.
-  No es lo mismo que la baja: la baja de un equipo se hace con *Solicitar baja* y su dictamen en la pestaña *Bajas*.
-- *Bajas*: revisar dictámenes y **autorizar**, decir que **no procede** o **regresar** con nota (v1.4).
+  No es lo mismo que la baja: la baja de un equipo se hace con *Comenzar proceso de baja* y su dictamen en la pestaña *Bajas*.
+- *Bajas*: con **Revisar**, ver el dictamen (o descargar el del proveedor) y **autorizar**, decir que **no procede** o
+  **regresar** con nota; **cancelar** procesos; agregar el equipo a un proyecto de sustitución desde *Ver estado*.
 - *Expediente › Contratos*: dar de alta contratos de mantenimiento, comodato o arrendamiento y asignarles equipos por
   folio; en la ficha del equipo, marcar si es propio, comodato o arrendamiento (v1.5).
 - *Proyectos*: crear proyectos de sustitución, cambiar su estado y agregar o quitar equipos; ve el costo de los equipos (v1.4).

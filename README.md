@@ -30,6 +30,7 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0022 v1.3: la cuenta de administrador no se ve ni se deduce desde otras cuentas
                        0023 v1.4: préstamos por la oficina regional, solicitudes de baja con seguimiento, proyectos de sustitución
                        0024 v1.5: expediente por equipo (contratos vigentes y anteriores, propiedad, servicios y mantenimientos)
+                       0025 v1.6: la unidad elabora o sube el dictamen de baja y pide la cancelación (crea la carpeta privada `bajas` de Storage)
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
@@ -262,6 +263,17 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.6.0**: en *Bajas*, botón **Comenzar proceso de baja** para todos los niveles (también en cada renglón del
+  Inventario): se busca el equipo (cada quien encuentra solo lo suyo), se ven sus datos para confirmar que son correctos
+  y, con el motivo, el equipo entra a la lista de equipos en proceso de baja. En cada equipo: **Ver estado** (historial
+  de pasos), **Crear dictamen (formato B)** con formulario (identificación y antecedentes de 24 meses automáticos;
+  diagnóstico, análisis de reparación con % contra equipo nuevo, impacto, dictamen y fundamento, recomendación de
+  sustitución, hasta 4 fotos y firmas) con **PDF del dictamen**; o **Subir dictamen** expedido por un proveedor (PDF o
+  imagen, hasta 10 MB, en la carpeta privada `bajas`); **Enviar a revisión**; y **Pedir cancelación** (la unidad) o
+  **Cancelar proceso** (regional o Coordinación, que confirman lo que pidió la unidad). Ahora la unidad dueña también
+  elabora el dictamen. Solo Coordinación autoriza, rechaza o regresa. Para actualizar desde la v1.5: **primero**
+  `npx supabase db push --remote` (aplica la 0025; la app v1.5 sigue funcionando con ella) y **después** publicar la app
+  (al revés, la pestaña *Bajas* falla porque pide columnas nuevas).
 - **v1.5.1**: "baja" queda solo para el proceso con dictamen (pestaña *Bajas*); quitar un equipo del inventario ahora
   se llama **Eliminar** (y **Restaurar**), también en filtros, mensajes y bitácora. Las tablas anchas tienen un recuadro
   con alto fijo para que la barra de desplazamiento horizontal siempre se vea. Sin migraciones: solo publicar la app.

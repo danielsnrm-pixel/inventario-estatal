@@ -1,5 +1,6 @@
 import * as api from './api.js';
 import { abrirExpediente, PROPIEDAD } from './expediente.js';
+import { comenzarProceso } from './bajas.js';
 import { $, esc, ESTADOS, NIVELES, opciones, pedir, intentar, avisar } from './ui.js';
 
 const CAMPOS_SOLICITUD = { serie: 'Número de serie', marca: 'Marca', modelo: 'Modelo', num_inventario: 'Número de inventario', anio_adquisicion: 'Año de adquisición' };
@@ -70,7 +71,7 @@ export async function montarInventario(raiz, ctx) {
         <td class="acciones"><button data-accion="expediente" class="secundario">Expediente</button>
           ${editable && !central ? '<button data-accion="solicitar" class="secundario">Solicitar cambio</button>' : ''}
           ${puedePrestar(e) && !prestamos[e.id] ? '<button data-accion="prestar" class="secundario">Prestar</button>' : ''}
-          ${puedePrestar(e) && e.estado !== 'espera_baja' ? '<button data-accion="pedir_baja" class="secundario">Solicitar baja</button>' : ''}
+          ${puedePrestar(e) && e.estado !== 'espera_baja' ? '<button data-accion="pedir_baja" class="secundario">Comenzar proceso de baja</button>' : ''}
           ${editable && central ? '<button data-accion="eliminar" class="peligro">Eliminar</button>' : ''}
           ${central && e.estado_registro === 'baja' ? '<button data-accion="restaurar" class="secundario">Restaurar</button>' : ''}</td></tr>`;
       }).join('') + '</tbody>';
@@ -108,16 +109,13 @@ export async function montarInventario(raiz, ctx) {
         <label>Motivo <textarea name="motivo" required></textarea></label>`, 'Registrar préstamo');
       if (d) { await intentar(() => api.registrarPrestamo(id, d.destino, d.motivo), 'Préstamo registrado'); cargar(); }
     } else if (accion === 'pedir_baja') {
-      const d = await pedir(`Solicitar baja · ${eq.folio}`, `
-        <label>Motivo de la baja <textarea name="motivo" required placeholder="Qué le pasa al equipo y por qué ya no debe seguir en uso"></textarea></label>
-        <p class="sutil">El equipo pasará a "En espera de baja" y la solicitud se sigue en la pestaña Bajas.</p>`, 'Enviar solicitud');
-      if (d) { const folio = await intentar(() => api.solicitarBaja(id, d.motivo)); avisar(`Solicitud ${folio} registrada; siga su avance en la pestaña Bajas`); cargar(); }
+      if (await comenzarProceso(ctx, eq)) cargar();
     } else if (accion === 'eliminar' || accion === 'restaurar') {
       // "Eliminar" quita el equipo del inventario de inmediato (queda en la bitácora y se puede restaurar).
-      // No es el proceso de baja con dictamen: ese se inicia con "Solicitar baja" y se sigue en la pestaña Bajas.
+      // No es el proceso de baja con dictamen: ese se inicia con "Comenzar proceso de baja" y se sigue en la pestaña Bajas.
       const eliminar = accion === 'eliminar';
       const d = await pedir(`${eliminar ? 'Eliminar del inventario' : 'Restaurar al inventario'} · ${eq.folio}`, `
-        ${eliminar ? '<p class="sutil">Úselo para quitar registros equivocados o duplicados. Para dar de baja un equipo con dictamen use <strong>Solicitar baja</strong>.</p>' : ''}
+        ${eliminar ? '<p class="sutil">Úselo para quitar registros equivocados o duplicados. Para dar de baja un equipo con dictamen use <strong>Comenzar proceso de baja</strong>.</p>' : ''}
         <label>Motivo <textarea name="motivo" required></textarea></label>`, eliminar ? 'Eliminar' : 'Restaurar');
       if (d) { await intentar(() => (eliminar ? api.darBaja : api.revertirBaja)(id, d.motivo), eliminar ? 'Equipo eliminado del inventario' : 'Equipo restaurado'); cargar(); }
     }

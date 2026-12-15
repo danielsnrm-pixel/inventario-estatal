@@ -69,7 +69,7 @@ test('v1.5.1: quitar del inventario se llama Eliminar y la tabla se desplaza a l
   expect(await caja.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   await expect(page.locator('#tabla')).not.toContainText('Dar de baja');
   await page.locator('#tabla tr', { hasText: 'EM-000003' }).getByRole('button', { name: 'Eliminar' }).click();
-  await expect(page.locator('dialog')).toContainText('Solicitar baja');
+  await expect(page.locator('dialog')).toContainText('Comenzar proceso de baja');
   await page.locator('dialog').getByLabel('Motivo').fill('Registro duplicado');
   await page.locator('dialog').getByRole('button', { name: 'Eliminar' }).click();
   await expect(page.locator('#aviso')).toContainText('Equipo eliminado del inventario');

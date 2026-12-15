@@ -27,10 +27,10 @@ select matches(solicitar_baja((select id from equipos where serie='A-VENT-1'), '
 select is((select estado::text from equipos where serie='A-VENT-1'), 'espera_baja', 'el equipo pasa a espera de baja');
 select throws_ok($$select solicitar_baja((select id from equipos where serie='A-VENT-1'), 'otra')$$,
   'P0001', 'Este equipo ya tiene una solicitud de baja en proceso', 'no hay dos solicitudes abiertas del mismo equipo');
-select throws_ok($$select avanzar_baja((select id from solicitudes_baja limit 1), 'en_dictamen', null)$$,
-  'P0001', 'Solo la oficina regional o Coordinación dictaminan', 'la unidad no dictamina');
-select throws_ok($$select guardar_dictamen((select id from solicitudes_baja limit 1), '{"diagnostico":"x"}')$$,
-  'P0001', 'Solo la oficina regional o Coordinación dictaminan', 'la unidad no escribe el dictamen');
+select throws_ok($$select avanzar_baja((select id from solicitudes_baja limit 1), 'cancelada', 'x')$$,
+  'P0001', 'La unidad pide la cancelación; la confirma su oficina regional o Coordinación', 'la unidad no cancela directo (v1.6)');
+select throws_ok($$select guardar_dictamen((select id from solicitudes_baja limit 1), '[1]')$$,
+  'P0001', 'El dictamen no tiene un formato válido', 'el dictamen de la unidad también se valida (v1.6)');
 select is((select solicitada_por_nombre from solicitudes_baja limit 1), 'Usuario Unidad A', 'queda el nombre de quien pidió');
 select is((select count(*)::int from solicitudes_baja_pasos), 1, 'el primer paso queda en el historial');
 
@@ -76,8 +76,10 @@ select throws_ok($$select autor from solicitudes_baja_pasos$$, '42501', null, 'n
 
 -- 5. Cancelación y no procede regresan el estado anterior
 select solicitar_baja((select id from equipos where serie='A-MON-1'), 'Pantalla rota');
+reset role; select login_como('regional.centro@test');
 select lives_ok($$select avanzar_baja((select id from solicitudes_baja where estado='solicitada'), 'cancelada', 'Se reparó')$$,
-  'la unidad cancela su solicitud mientras no se dictamina');
+  'la regional cancela la solicitud');
+reset role; select login_como('unidad.a@test');
 select is((select estado::text from equipos where serie='A-MON-1'), 'no_funcional', 'el equipo regresa a su estado anterior');
 
 -- 6. Proyectos de sustitución

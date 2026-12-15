@@ -292,8 +292,10 @@ export async function tableroTotales() {
 }
 export const tableroCriticos = async () => ok(await sb.from('tablero_criticos').select('*').order('oficina').order('unidad').order('folio'));
 
-// Solicitudes de baja (v1.4.0). El dictamen se guarda como objeto: su formato único aún se define.
-const COLS_BAJA = 'id,folio,equipo_id,clues,motivo,estado,estado_equipo_anterior,dictamen,solicitada_por_nombre,solicitada_en,actualizada_en,cerrada_en';
+// Solicitudes de baja (v1.4.0). El dictamen se guarda como objeto (formato B desde v1.6.0) o como archivo
+// expedido por un proveedor, en la carpeta privada "bajas/<id de la solicitud>/…".
+const COLS_BAJA = 'id,folio,equipo_id,clues,motivo,estado,estado_equipo_anterior,dictamen,solicitada_por_nombre,solicitada_en,actualizada_en,cerrada_en,' +
+  'archivo_dictamen,archivo_nombre,cancelacion_pedida_en,cancelacion_motivo,cancelacion_pedida_por_nombre';
 export const listarBajas = async () =>
   ok(await sb.from('solicitudes_baja').select(`${COLS_BAJA}, equipos(folio,nombre_original,marca,modelo,serie,num_inventario,anio_adquisicion,cnis_clave)`).order('solicitada_en', { ascending: false }));
 export const pasosBaja = async (id) =>
@@ -301,6 +303,21 @@ export const pasosBaja = async (id) =>
 export const solicitarBaja = (equipoId, motivo) => rpc('solicitar_baja', { p_equipo_id: equipoId, p_motivo: motivo });
 export const guardarDictamen = (id, dictamen) => rpc('guardar_dictamen', { p_solicitud_id: id, p_dictamen: dictamen });
 export const avanzarBaja = (id, estado, nota) => rpc('avanzar_baja', { p_solicitud_id: id, p_estado: estado, p_nota: nota || null });
+export const adjuntarDictamen = (id, ruta, nombre) => rpc('adjuntar_dictamen', { p_solicitud_id: id, p_ruta: ruta, p_nombre: nombre });
+export const pedirCancelacionBaja = (id, motivo) => rpc('pedir_cancelacion_baja', { p_solicitud_id: id, p_motivo: motivo });
+// Nombre seguro para Storage: sin acentos, espacios ni símbolos.
+const nombreSeguro = (n) => String(n || 'archivo').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.-]+/g, '_').slice(-80);
+export async function subirArchivoBaja(solicitudId, carpeta, archivo) {
+  const ruta = `${solicitudId}/${carpeta}/${Date.now()}-${nombreSeguro(archivo.name)}`;
+  const { error } = await sb.storage.from('bajas').upload(ruta, archivo, { contentType: archivo.type || 'application/octet-stream' });
+  if (error) throw new Error((/fetch|network/i.test(error.message) ? '' : 'No se pudo subir el archivo: ') + error.message);
+  return ruta;
+}
+export async function archivoBaja(ruta) {
+  const { data, error } = await sb.storage.from('bajas').download(ruta);
+  if (error) throw new Error('No se pudo abrir el archivo');
+  return data;
+}
 
 // Proyectos de sustitución (v1.4.0): los maneja Coordinación; la unidad y la región ven los que tienen equipo suyo.
 const COLS_PROYECTO = 'id,folio,nombre,descripcion,ejercicio,fuente_financiamiento,estado,creado_en,actualizado_en';

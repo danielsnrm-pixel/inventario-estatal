@@ -18,32 +18,36 @@ test('la oficina regional presta equipo de una de sus unidades y registra la dev
   expect(s.prestamos[0].devuelto_en).toBeTruthy();
 });
 
-test('baja: la unidad la pide, la región dictamina y Coordinación la autoriza', async ({ page }) => {
+test('baja: la unidad comienza el proceso, la región dictamina y Coordinación la autoriza', async ({ page }) => {
   const s = await instalarMock(page);
   await entrar(page, 'unidad.a@test');
-  await page.locator('#tabla tr', { hasText: 'EM-000002' }).getByRole('button', { name: 'Solicitar baja' }).click();
-  await page.locator('dialog').getByLabel('Motivo de la baja').fill('Pantalla rota, sin refacción');
-  await page.locator('dialog').getByRole('button', { name: 'Enviar solicitud' }).click();
-  await expect(page.locator('#aviso')).toContainText('Solicitud SB-00001 registrada');
+  await page.locator('#tabla tr', { hasText: 'EM-000002' }).getByRole('button', { name: 'Comenzar proceso de baja' }).click();
+  const d = page.locator('dialog');
+  await expect(d).toContainText('A-MON-1');
+  await d.getByLabel('Revisé los datos y son correctos').check();
+  await d.getByLabel('Motivo de la baja').fill('Pantalla rota, sin refacción');
+  await d.getByRole('button', { name: 'Comenzar proceso' }).click();
+  await expect(page.locator('#aviso')).toContainText('Proceso de baja SB-00001 iniciado');
   expect(s.equipos[1].estado).toBe('espera_baja');
   await page.getByRole('button', { name: 'Bajas' }).click();
   await expect(page.locator('#tabla-bajas')).toContainText('Solicitada');
-  await page.locator('#tabla-bajas').getByRole('button', { name: 'Seguimiento' }).click();
-  // La unidad no ve campos de dictamen: solo puede cancelar mientras está "solicitada".
-  await expect(page.locator('dialog').getByLabel('Diagnóstico técnico')).toHaveCount(0);
-  await page.locator('dialog').getByRole('button', { name: 'Cancelar', exact: true }).click();
+  // La unidad no cancela directo: la pide.
+  await expect(page.locator('#tabla-bajas').getByRole('button', { name: 'Cancelar proceso' })).toHaveCount(0);
+  await expect(page.locator('#tabla-bajas').getByRole('button', { name: 'Pedir cancelación' })).toHaveCount(1);
   await salir(page);
 
   await entrar(page, 'regional.centro@test');
   await page.getByRole('button', { name: 'Bajas' }).click();
-  await page.locator('#tabla-bajas').getByRole('button', { name: 'Seguimiento' }).click();
-  const d = page.locator('dialog');
-  await d.getByLabel('Sin refacciones o descontinuado').check();
-  await d.getByLabel('Diagnóstico técnico').fill('Panel LCD dañado; el fabricante ya no surte la pieza');
-  await d.getByLabel('Acción').selectOption({ label: 'Guardar y enviar a revisión de Coordinación' });
-  await d.getByRole('button', { name: 'Guardar' }).click();
+  await page.locator('#tabla-bajas').getByRole('button', { name: 'Crear dictamen (formato B)' }).click();
+  await d.getByRole('checkbox', { name: 'Sin refacciones o descontinuado' }).check();
+  await d.getByLabel('Hallazgos (diagnóstico técnico)').fill('Panel LCD dañado; el fabricante ya no surte la pieza');
+  await d.getByLabel('Fundamento').fill('Sin refacciones en el mercado');
+  await d.getByRole('button', { name: 'Guardar dictamen' }).click();
+  await expect(page.locator('#aviso')).toContainText('Dictamen guardado');
+  await page.locator('#tabla-bajas').getByRole('button', { name: 'Enviar a revisión' }).click();
+  await d.getByRole('button', { name: 'Enviar a revisión' }).click();
   await expect(page.locator('#aviso')).toContainText('Dictamen enviado a revisión');
-  expect(s.bajas[0]).toMatchObject({ estado: 'en_revision', dictamen: { causas: ['sin_refacciones'], resultado: 'procede' } });
+  expect(s.bajas[0]).toMatchObject({ estado: 'en_revision', dictamen: { formato: 'B', causas: ['sin_refacciones'], resultado: 'procede' } });
   await salir(page);
 
   await entrar(page, 'coord@test');
@@ -54,12 +58,15 @@ test('baja: la unidad la pide, la región dictamina y Coordinación la autoriza'
   await page.locator('dialog').getByRole('button', { name: 'Crear proyecto' }).click();
   await expect(page.locator('#aviso')).toContainText('Proyecto PS-0001 creado');
   await page.getByRole('button', { name: 'Bajas' }).click();
-  await page.locator('#tabla-bajas').getByRole('button', { name: 'Seguimiento' }).click();
-  await expect(d).toContainText('Panel LCD dañado');
-  await d.getByLabel('Acción').selectOption({ label: 'Autorizar la baja (el equipo se elimina del inventario)' });
+  await page.locator('#tabla-bajas').getByRole('button', { name: 'Ver estado' }).click();
   await d.getByLabel('Agregar a proyecto de sustitución').selectOption({ label: 'PS-0001 · Sustitución de monitores 2027' });
   await d.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.locator('#tabla-bajas')).toContainText('Sin solicitudes');
+  await expect(page.locator('#aviso')).toContainText('Equipo agregado al proyecto');
+  await page.locator('#tabla-bajas').getByRole('button', { name: 'Revisar' }).click();
+  await expect(d).toContainText('Panel LCD dañado');
+  await d.getByLabel('Acción').selectOption({ label: 'Autorizar la baja (el equipo se elimina del inventario)' });
+  await d.getByRole('button', { name: 'Guardar' }).click();
+  await expect(page.locator('#tabla-bajas')).toContainText('Sin equipos en proceso de baja');
   await page.locator('#b-estado').selectOption('todas');
   await expect(page.locator('#tabla-bajas')).toContainText('Autorizada');
   await expect(page.locator('#tabla-bajas')).toContainText('PS-0001 · Sustitución de monitores 2027');

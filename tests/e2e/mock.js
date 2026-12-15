@@ -132,6 +132,14 @@ async function instalarMock(page, estado) {
       if (a.accion === 'reiniciar_2fa') u.factor = null;
       return json(route, { ok: true });
     }
+    if (p.startsWith('/storage/v1/object/') && /\/bajas\//.test(p)) {
+      // v1.6.0: dictámenes y fotos de baja (la base prueba quién puede subir y ver).
+      const ruta = decodeURIComponent(p.replace(/^\/storage\/v1\/object\/(authenticated\/)?bajas\//, ''));
+      s.archivosBaja = s.archivosBaja || {};
+      if (req.method() === 'POST') { s.archivosBaja[ruta] = req.headers()['content-type'] || true; return json(route, { Key: 'bajas/' + ruta }); }
+      const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+      return route.fulfill({ status: s.archivosBaja[ruta] ? 200 : 404, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' }, body: png });
+    }
     if (p.startsWith('/storage/v1/object/')) {
       const ruta = p.replace(/^\/storage\/v1\/object\/(authenticated\/)?validacion\//, '');
       if (req.method() === 'POST') { s.fotos[ruta] = true; return json(route, { Key: 'validacion/' + ruta }); }
@@ -377,14 +385,28 @@ async function instalarMock(page, estado) {
         return json(route, folio);
       }
       if (fn === 'guardar_dictamen') {
-        if (!(central(yo) || yo.nivel === 'oficina_regional')) return json(route, { message: 'Solo la oficina regional o Coordinación dictaminan' }, 400);
         const b = s.bajas.find(x => x.id === a.p_solicitud_id);
+        if (!puedeEquipo(s.equipos.find(x => x.id === b.equipo_id))) return json(route, { message: 'Solo la unidad dueña, su oficina regional o Coordinación elaboran el dictamen' }, 400);
         if (b.estado === 'solicitada') paso(b.id, 'en_dictamen', 'Dictamen iniciado');
         b.dictamen = a.p_dictamen; b.estado = 'en_dictamen';
         return json(route, null);
       }
+      if (fn === 'adjuntar_dictamen') {
+        const b = s.bajas.find(x => x.id === a.p_solicitud_id);
+        if (!String(a.p_ruta).startsWith(b.id + '/')) return json(route, { message: 'El archivo no corresponde a esta solicitud' }, 400);
+        b.archivo_dictamen = a.p_ruta; b.archivo_nombre = a.p_nombre; b.estado = 'en_dictamen'; paso(b.id, 'en_dictamen', 'Dictamen adjunto: ' + a.p_nombre);
+        return json(route, null);
+      }
+      if (fn === 'pedir_cancelacion_baja') {
+        const b = s.bajas.find(x => x.id === a.p_solicitud_id);
+        if (!String(a.p_motivo || '').trim()) return json(route, { message: 'Escriba por qué pide la cancelación' }, 400);
+        Object.assign(b, { cancelacion_pedida_en: new Date().toISOString(), cancelacion_motivo: a.p_motivo, cancelacion_pedida_por_nombre: yo.nombre });
+        paso(b.id, b.estado, 'Pidió la cancelación: ' + a.p_motivo);
+        return json(route, null);
+      }
       if (fn === 'avanzar_baja') {
         const b = s.bajas.find(x => x.id === a.p_solicitud_id), e = s.equipos.find(x => x.id === b.equipo_id);
+        if (a.p_estado === 'cancelada' && yo.nivel === 'unidad') return json(route, { message: 'La unidad pide la cancelación; la confirma su oficina regional o Coordinación' }, 400);
         if (b.estado === 'en_revision' && a.p_estado !== 'cancelada' && !central(yo)) return json(route, { message: 'Solo Coordinación autoriza, rechaza o regresa un dictamen' }, 400);
         if (['no_procede', 'cancelada'].includes(a.p_estado) && !a.p_nota) return json(route, { message: 'Escriba una nota que explique el cambio' }, 400);
         b.estado = a.p_estado; paso(b.id, a.p_estado, a.p_nota);
