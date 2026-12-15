@@ -70,3 +70,9 @@ dialog { max-height:90vh; overflow:auto; }
 /* Visitas sin conexión: lo guardado en el equipo que falta enviar. */
 .pendientes-envio { background:#fffaeb; border:1px solid #fedf89; border-radius:8px; padding:8px 12px; margin:8px 0; }
 .pendientes-envio p { margin:4px 0; }
+/* Bajas y proyectos de sustitución (v1.4.0). */
+.etiqueta.baja-solicitada, .etiqueta.proyecto-planeacion, .etiqueta.proyecto-en_gestion { background:#f2f4f7; color:var(--sutil); }
+.etiqueta.baja-en_dictamen, .etiqueta.baja-en_revision, .etiqueta.proyecto-autorizado, .etiqueta.proyecto-en_adquisicion { background:#fffaeb; color:#b54708; }
+.etiqueta.baja-autorizada, .etiqueta.proyecto-concluido { background:#ecfdf3; color:var(--acento); }
+.etiqueta.baja-no_procede, .etiqueta.baja-cancelada, .etiqueta.proyecto-cancelado { background:#fef3f2; color:var(--error); }
+dialog table { font-size:12px; }

@@ -26,6 +26,9 @@ dejarla abierta en equipos compartidos.
   (criticidad 1, soporte de vida), equipos sin clave CNIS y sin criticidad; tablas por región y por nivel tecnológico,
   y la lista de equipo crítico que no funciona con su descarga a Excel. Cada nivel ve solo lo de su alcance.
 - *Solicitudes* y *Préstamos*: ver más abajo.
+- *Bajas* (v1.4): solicitudes de baja y su avance paso a paso (solicitada, en dictamen, en revisión, autorizada,
+  no procede o cancelada), con el proyecto de sustitución en que esté el equipo.
+- *Proyectos* (v1.4): proyectos de sustitución; cada quien ve los que incluyen equipo de sus unidades.
 
 **Estados del equipo.** *Funcional* (trabaja, aunque tenga detalles), *No funcional* (no se puede usar),
 *En espera de baja* (propuesto o en trámite de baja).
@@ -43,6 +46,7 @@ los asigna el equipo estatal.
 - **Solicitar cambio** de serie, marca, modelo, número de inventario o año: se escribe el valor correcto y el motivo;
   Coordinación lo autoriza o lo rechaza. Mientras tanto el dato no cambia.
 - **Prestar** un equipo a otra unidad y registrar la **devolución**. El equipo prestado aparece también en la unidad que lo recibe.
+- **Solicitar baja** de un equipo con su motivo (botón en *Inventario* o en *Bajas*); puede cancelarla mientras no se dictamine.
 - **Dar de alta** equipo solo si Coordinación le habilitó el permiso; el equipo nuevo queda pendiente de clave CNIS.
 - Descargar su inventario en Excel.
 
@@ -64,6 +68,9 @@ la clave CNIS.
 - *Directorios*: dar de alta y actualizar el **personal de sus unidades** (puesto, teléfono, correo) y los
   **proveedores** (servicio en texto libre). No se borra: se marca como inactivo.
 - *Tablero*: seguimiento del equipo crítico que no funciona en su región.
+- **Prestar** equipo de una de sus unidades a cualquier unidad y registrar la devolución (v1.4).
+- *Bajas*: pedir la baja de equipo de sus unidades, **capturar el dictamen** (causas, diagnóstico, resultado,
+  recomendación) y enviarlo a revisión de Coordinación (v1.4).
 
 **No puede:** autorizar solicitudes, crear usuarios ni registrar unidades.
 
@@ -82,6 +89,8 @@ dar seguimiento al equipo crítico no funcional.
 - *Administración*: dar o retirar el **permiso de altas** por unidad; ver los **equipos pendientes de clave CNIS**;
   **invitar, desactivar o reactivar usuarios** de unidad, oficina regional y Coordinación, y **reiniciar la verificación en dos pasos**.
 - *Inventario*: dar de **baja** un equipo con motivo y revertir una baja.
+- *Bajas*: revisar dictámenes y **autorizar**, decir que **no procede** o **regresar** con nota (v1.4).
+- *Proyectos*: crear proyectos de sustitución, cambiar su estado y agregar o quitar equipos; ve el costo de los equipos (v1.4).
 - *Unidades*: capturar cuántos centros de salud y hospitales supervisa cada región.
 - *Tablero estatal*: totales por región y estado, y equipo crítico sin funcionar.
 

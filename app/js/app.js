@@ -6,6 +6,8 @@ import { montarInventario } from './inventario.js';
 import { montarTablero } from './tablero.js';
 import { montarSolicitudes } from './solicitudes.js';
 import { montarPrestamos } from './prestamos.js';
+import { montarBajas } from './bajas.js';
+import { montarProyectos } from './proyectos.js';
 import { montarAdmin } from './admin.js';
 import { montarUnidades } from './unidades.js';
 import { montarDirectorios } from './directorios.js';
@@ -104,6 +106,8 @@ async function iniciar() {
     tablero: () => montarTablero($('#vista-tablero'), ctx),
     solicitudes: () => montarSolicitudes($('#vista-solicitudes'), ctx),
     prestamos: () => montarPrestamos($('#vista-prestamos'), ctx),
+    bajas: () => montarBajas($('#vista-bajas'), ctx),
+    proyectos: () => montarProyectos($('#vista-proyectos'), ctx),
     unidades: () => montarUnidades($('#vista-unidades'), ctx),
     directorios: () => montarDirectorios($('#vista-directorios'), ctx),
     herramientas: () => montarHerramientas($('#vista-herramientas'), ctx),

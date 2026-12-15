@@ -289,3 +289,29 @@ export async function tableroTotales() {
   }
 }
 export const tableroCriticos = async () => ok(await sb.from('tablero_criticos').select('*').order('oficina').order('unidad').order('folio'));
+
+// Solicitudes de baja (v1.4.0). El dictamen se guarda como objeto: su formato único aún se define.
+const COLS_BAJA = 'id,folio,equipo_id,clues,motivo,estado,estado_equipo_anterior,dictamen,solicitada_por_nombre,solicitada_en,actualizada_en,cerrada_en';
+export const listarBajas = async () =>
+  ok(await sb.from('solicitudes_baja').select(`${COLS_BAJA}, equipos(folio,nombre_original,marca,modelo,serie,num_inventario,anio_adquisicion,cnis_clave)`).order('solicitada_en', { ascending: false }));
+export const pasosBaja = async (id) =>
+  ok(await sb.from('solicitudes_baja_pasos').select('estado,nota,autor_nombre,nivel,hecho_en').eq('solicitud_id', id).order('hecho_en'));
+export const solicitarBaja = (equipoId, motivo) => rpc('solicitar_baja', { p_equipo_id: equipoId, p_motivo: motivo });
+export const guardarDictamen = (id, dictamen) => rpc('guardar_dictamen', { p_solicitud_id: id, p_dictamen: dictamen });
+export const avanzarBaja = (id, estado, nota) => rpc('avanzar_baja', { p_solicitud_id: id, p_estado: estado, p_nota: nota || null });
+
+// Proyectos de sustitución (v1.4.0): los maneja Coordinación; la unidad y la región ven los que tienen equipo suyo.
+const COLS_PROYECTO = 'id,folio,nombre,descripcion,ejercicio,fuente_financiamiento,estado,creado_en,actualizado_en';
+export const listarProyectos = async () =>
+  ok(await sb.from('proyectos_sustitucion').select(COLS_PROYECTO).order('creado_en', { ascending: false }));
+export const equiposEnProyectos = async () =>
+  ok(await sb.from('proyecto_equipos').select('equipo_id,proyecto_id,agregado_en, equipos(folio,clues,nombre_original,marca,modelo,serie,estado,estado_registro)'));
+export const crearProyecto = (d) => rpc('crear_proyecto', {
+  p_nombre: d.nombre, p_descripcion: d.descripcion || null, p_ejercicio: d.ejercicio ? Number(d.ejercicio) : null, p_fuente: d.fuente_financiamiento || null });
+export const editarProyecto = (id, d) => rpc('editar_proyecto', {
+  p_id: id, p_nombre: d.nombre, p_descripcion: d.descripcion || null, p_ejercicio: d.ejercicio ? Number(d.ejercicio) : null,
+  p_fuente: d.fuente_financiamiento || null, p_estado: d.estado });
+export const agregarEquipoProyecto = (proyectoId, equipoId) => rpc('agregar_equipo_proyecto', { p_proyecto_id: proyectoId, p_equipo_id: equipoId });
+export const quitarEquipoProyecto = (proyectoId, equipoId) => rpc('quitar_equipo_proyecto', { p_proyecto_id: proyectoId, p_equipo_id: equipoId });
+export const equiposPorFolio = async (folios) => folios.length
+  ? ok(await sb.from('equipos').select('id,folio').in('folio', folios)) : [];

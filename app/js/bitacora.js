@@ -8,12 +8,13 @@ const TABLAS = {
   oficinas_regionales: 'Oficinas regionales', directorio_personal: 'Directorio de personal', proveedores: 'Proveedores',
   reportes_falla: 'Reportes de falla', reportes_falla_notas: 'Seguimiento de fallas', visitas_validacion: 'Visitas de validación',
   visita_equipos: 'Equipos revisados en visitas', visita_sobrantes: 'Equipos sobrantes', prestamos: 'Préstamos',
-  solicitudes_cambio: 'Solicitudes de cambio',
+  solicitudes_cambio: 'Solicitudes de cambio', solicitudes_baja: 'Solicitudes de baja', solicitudes_baja_pasos: 'Pasos de solicitudes de baja',
+  proyectos_sustitucion: 'Proyectos de sustitución', proyecto_equipos: 'Equipos en proyectos de sustitución',
 };
 const ACCIONES = {
   alta: 'Alta', modificacion: 'Modificación', baja: 'Baja', reversion_baja: 'Reversión de baja', importacion: 'Importación',
   cambio_autorizado: 'Cambio autorizado', solicitud: 'Solicitud', prestamo: 'Préstamo', devolucion: 'Devolución',
-  reasignacion: 'Reasignación', permiso_altas: 'Permiso de altas', validacion: 'Validación',
+  reasignacion: 'Reasignación', permiso_altas: 'Permiso de altas', validacion: 'Validación', solicitud_baja: 'Solicitud de baja',
 };
 const NIVELES = { unidad: 'Unidad', oficina_regional: 'Oficina regional', coordinacion: 'Coordinación', admin: 'Administrador' };
 const POR_PAGINA = 100;

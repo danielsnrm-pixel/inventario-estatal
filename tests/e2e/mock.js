@@ -46,7 +46,7 @@ function estadoInicial() {
       { id: 1, en: '2026-12-14T16:00:00Z', usuario: 'Administrador', correo: 'admin@test', nivel: 'admin', tabla: 'proveedores', registro_id: '1', referencia: null,
         accion: 'alta', dato: null, antes: null, despues: { nombre: 'Biomédica del Centro', servicio: 'Mantenimiento' }, solicitud_id: null, clues: null },
     ], consultasBitacora: [],
-    solicitudes: [], prestamos: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {}, sig: 100,
+    solicitudes: [], prestamos: [], bajas: [], pasosBaja: [], proyectos: [], proyectoEquipos: [], fallas: [], notasFalla: [], visitas: [], muestra: [], sobrantes: [], fotos: {}, sig: 100,
   };
 }
 
@@ -166,7 +166,14 @@ async function instalarMock(page, estado) {
       else if (tabla === 'cnis_costos') filas = central(yo) ? Object.entries(s.costosCnis).map(([clave, costo_referencia]) => ({ clave, costo_referencia })) : [];
       else if (tabla === 'equipo_costos') filas = central(yo) ? Object.entries(s.costos).map(([id, costo]) => ({ equipo_id: Number(id), costo })) : [];
       else if (tabla === 'solicitudes_cambio') filas = s.solicitudes.filter(x => central(yo) || x.clues === yo.clues).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
-      else if (tabla === 'prestamos') filas = s.prestamos.filter(x => central(yo) || [x.clues_origen, x.clues_destino].includes(yo.clues)).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
+      else if (tabla === 'prestamos') filas = s.prestamos.filter(x => central(yo) || [x.clues_origen, x.clues_destino].some(c => c === yo.clues || (yo.nivel === 'oficina_regional' && unidadesVisibles(s, yo).some(u => u.clues === c)))).map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
+      else if (tabla === 'solicitudes_baja') filas = s.bajas.filter(x => unidadesVisibles(s, yo).some(u => u.clues === x.clues) && (yo.nivel !== 'unidad' || x.clues === yo.clues))
+        .map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
+      else if (tabla === 'solicitudes_baja_pasos') filas = s.pasosBaja;
+      else if (tabla === 'proyecto_equipos') filas = s.proyectoEquipos.filter(x => visibles(s, yo).some(e => e.id === x.equipo_id))
+        .map(x => ({ ...x, equipos: s.equipos.find(e => e.id === x.equipo_id) }));
+      else if (tabla === 'proyectos_sustitucion') filas = s.proyectos.filter(p => central(yo)
+        || s.proyectoEquipos.some(x => x.proyecto_id === p.id && visibles(s, yo).some(e => e.id === x.equipo_id)));
       else if (tabla === 'cat_clues') filas = central(yo) ? s.catClues : [];
       else if (tabla === 'tablero_totales' || tabla === 'tablero_criticos') {
         const act = visibles(s, yo).filter(e => e.estado_registro === 'activo' && s.unidades.some(u => u.clues === e.clues));
@@ -353,6 +360,57 @@ async function instalarMock(page, estado) {
         s.equipos.push({ id, folio, clues: a.p_clues, nombre_original: a.p_nombre_original, marca: a.p_marca, modelo: a.p_modelo, serie: a.p_serie, area_id: a.p_area_id, estado: a.p_estado, cnis_clave: null, estado_registro: 'activo' });
         return json(route, folio);
       }
+      // v1.4.0: bajas con seguimiento y proyectos de sustitución (las reglas completas se prueban en la base).
+      const puedeEquipo = (e) => e && (central(yo) || e.clues === yo.clues || (yo.nivel === 'oficina_regional' && unidadesVisibles(s, yo).some(u => u.clues === e.clues)));
+      const paso = (id, estado, nota) => s.pasosBaja.push({ solicitud_id: id, estado, nota: nota || null, autor_nombre: yo.nivel === 'admin' ? 'Coordinación' : yo.nombre, hecho_en: new Date().toISOString() });
+      if (fn === 'solicitar_baja') {
+        const e = s.equipos.find(x => x.id === a.p_equipo_id);
+        if (!puedeEquipo(e)) return json(route, { message: 'Solo la unidad dueña, su oficina regional o Coordinación piden la baja' }, 400);
+        const folio = `SB-${String(s.bajas.length + 1).padStart(5, '0')}`;
+        s.bajas.push({ id: ++s.sig, folio, equipo_id: e.id, clues: e.clues, motivo: a.p_motivo, estado: 'solicitada', estado_equipo_anterior: e.estado,
+          dictamen: {}, solicitada_por_nombre: yo.nombre, solicitada_en: new Date().toISOString(), cerrada_en: null });
+        paso(s.sig, 'solicitada', a.p_motivo); e.estado = 'espera_baja';
+        return json(route, folio);
+      }
+      if (fn === 'guardar_dictamen') {
+        if (!(central(yo) || yo.nivel === 'oficina_regional')) return json(route, { message: 'Solo la oficina regional o Coordinación dictaminan' }, 400);
+        const b = s.bajas.find(x => x.id === a.p_solicitud_id);
+        if (b.estado === 'solicitada') paso(b.id, 'en_dictamen', 'Dictamen iniciado');
+        b.dictamen = a.p_dictamen; b.estado = 'en_dictamen';
+        return json(route, null);
+      }
+      if (fn === 'avanzar_baja') {
+        const b = s.bajas.find(x => x.id === a.p_solicitud_id), e = s.equipos.find(x => x.id === b.equipo_id);
+        if (b.estado === 'en_revision' && a.p_estado !== 'cancelada' && !central(yo)) return json(route, { message: 'Solo Coordinación autoriza, rechaza o regresa un dictamen' }, 400);
+        if (['no_procede', 'cancelada'].includes(a.p_estado) && !a.p_nota) return json(route, { message: 'Escriba una nota que explique el cambio' }, 400);
+        b.estado = a.p_estado; paso(b.id, a.p_estado, a.p_nota);
+        if (['autorizada', 'no_procede', 'cancelada'].includes(a.p_estado)) b.cerrada_en = new Date().toISOString();
+        if (a.p_estado === 'autorizada') e.estado_registro = 'baja';
+        if (['no_procede', 'cancelada'].includes(a.p_estado)) e.estado = b.estado_equipo_anterior;
+        return json(route, null);
+      }
+      if (['crear_proyecto', 'editar_proyecto', 'agregar_equipo_proyecto', 'quitar_equipo_proyecto'].includes(fn) && !central(yo))
+        return json(route, { message: 'Solo Coordinación o administrador manejan proyectos de sustitución' }, 400);
+      if (fn === 'crear_proyecto') {
+        const folio = `PS-${String(s.proyectos.length + 1).padStart(4, '0')}`;
+        s.proyectos.push({ id: ++s.sig, folio, nombre: a.p_nombre, descripcion: a.p_descripcion, ejercicio: a.p_ejercicio, fuente_financiamiento: a.p_fuente,
+          estado: 'planeacion', creado_en: new Date().toISOString() });
+        return json(route, folio);
+      }
+      if (fn === 'editar_proyecto') {
+        Object.assign(s.proyectos.find(x => x.id === a.p_id), { nombre: a.p_nombre, descripcion: a.p_descripcion, ejercicio: a.p_ejercicio, fuente_financiamiento: a.p_fuente, estado: a.p_estado });
+        return json(route, null);
+      }
+      if (fn === 'agregar_equipo_proyecto') {
+        const actual = s.proyectoEquipos.find(x => x.equipo_id === a.p_equipo_id);
+        const pa = actual && s.proyectos.find(p => p.id === actual.proyecto_id);
+        if (pa && pa.id !== a.p_proyecto_id && pa.estado !== 'cancelado') return json(route, { message: `El equipo ya está en el proyecto ${pa.folio}` }, 400);
+        s.proyectoEquipos = s.proyectoEquipos.filter(x => x.equipo_id !== a.p_equipo_id);
+        s.proyectoEquipos.push({ equipo_id: a.p_equipo_id, proyecto_id: a.p_proyecto_id, agregado_en: new Date().toISOString() });
+        return json(route, null);
+      }
+      if (fn === 'quitar_equipo_proyecto') { s.proyectoEquipos = s.proyectoEquipos.filter(x => !(x.equipo_id === a.p_equipo_id && x.proyecto_id === a.p_proyecto_id)); return json(route, null); }
+      if (fn === 'registrar_devolucion') { s.prestamos.find(x => x.id === a.p_prestamo_id).devuelto_en = '2026-12-15'; return json(route, null); }
       if (fn === 'registrar_prestamo') {
         const e = s.equipos.find(x => x.id === a.p_equipo_id);
         s.prestamos.push({ id: ++s.sig, equipo_id: e.id, clues_origen: e.clues, clues_destino: a.p_clues_destino, motivo: a.p_motivo, prestado_en: '2026-12-11', devuelto_en: null });

@@ -28,6 +28,7 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0019 v1.1: visitas con muestra definida (área, tipo de equipo, nivel, clasificación, criticidad)
                        0021 v1.2: consulta de la bitácora desde la app (solo administrador)
                        0022 v1.3: la cuenta de administrador no se ve ni se deduce desde otras cuentas
+                       0023 v1.4: préstamos por la oficina regional, solicitudes de baja con seguimiento, proyectos de sustitución
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
@@ -260,6 +261,16 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.4.0**: la **oficina regional presta** equipo de sus unidades a cualquier unidad y registra la devolución.
+  Pestaña **Bajas**: la unidad, su regional o Coordinación piden la baja (el equipo pasa a *En espera de baja*); la
+  regional o Coordinación capturan el dictamen y lo envían a revisión; Coordinación autoriza (el equipo sale del
+  inventario), dice que no procede o lo regresa; cancelar o "no procede" devuelven el equipo a su estado anterior.
+  Cada paso queda con fecha y responsable. El dictamen se guarda como objeto porque el **formato único aún se define**
+  (propuestas A, B y C); al elegirlo cambia la pantalla y se agrega el PDF, sin migración. Pestaña **Proyectos**:
+  Coordinación crea proyectos de sustitución (ejercicio, fuente de financiamiento, estado) y les agrega equipos (por
+  folio o desde Bajas); un equipo está en un solo proyecto vigente; la unidad y la región ven los proyectos con equipo
+  suyo, sin costos. Para actualizar desde la v1.3: primero `npx supabase db push --remote` (aplica la 0023; la app
+  v1.3 sigue funcionando con ella) y después publicar la app (al revés, las pestañas nuevas fallan hasta aplicarla).
 - **v1.3.0**: la cuenta de administrador queda oculta para todos los demás. Coordinación ya no la ve en
   *Administración › Usuarios* (ni en el filtro de nivel); lo que registra el administrador (reportes de falla, notas,
   visitas, sobrantes) aparece a nombre de "Coordinación", también lo que ya existía; la base ya no entrega a la app
@@ -284,7 +295,9 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 - Unidad y oficina regional nunca ven costos; cada unidad ve solo su CLUES (y lo que tenga en préstamo).
 - La unidad cambia directo solo área y estado; serie, marca, modelo, inventario y año van por solicitud.
-- Solo Coordinación y administrador autorizan solicitudes, dan bajas, reasignan y habilitan altas.
+- Solo Coordinación y administrador autorizan solicitudes, dan bajas (directas o al autorizar un dictamen), reasignan y habilitan altas.
+- Préstamos y solicitudes de baja: los hacen la unidad dueña, su oficina regional y Coordinación; dictaminan la regional y Coordinación.
+- Proyectos de sustitución: solo Coordinación y administrador los crean y les agregan o quitan equipos.
 - Nada se borra: los equipos se dan de baja y la bitácora no se puede editar ni borrar. Solo el administrador consulta la bitácora.
 - La cuenta de administrador solo la ve el propio administrador; ante los demás, lo que hace figura como "Coordinación".
 - Usuarios: solo administrador y Coordinación dan de alta y de baja (Coordinación no toca administradores; nadie

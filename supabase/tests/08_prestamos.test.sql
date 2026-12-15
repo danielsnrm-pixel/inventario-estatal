@@ -9,7 +9,7 @@ select is((select count(*)::int from equipos where serie='A-MON-1'), 1, 'unidad 
 select is((select count(*)::int from equipo_costos), 0, 'pero no su costo');
 update equipos set estado='funcional' where serie='A-MON-1';
 select is((select estado::text from equipos where serie='A-MON-1'), 'no_funcional', 'la que recibe no lo modifica');
-select throws_ok($$select registrar_devolucion((select id from prestamos limit 1))$$, 'P0001', 'Solo la unidad dueña o Coordinación registran la devolución', 'la que recibe no cierra el préstamo');
+select throws_ok($$select registrar_devolucion((select id from prestamos limit 1))$$, 'P0001', 'Solo la unidad dueña, su oficina regional o Coordinación registran la devolución', 'la que recibe no cierra el préstamo');
 reset role; select login_como('unidad.a@test');
 select registrar_devolucion((select id from prestamos limit 1));
 reset role; select login_como('unidad.b@test');

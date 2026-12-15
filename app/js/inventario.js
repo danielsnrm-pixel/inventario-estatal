@@ -43,6 +43,9 @@ export async function montarInventario(raiz, ctx) {
       : `Prestado a ${nombreUnidad[p.clues_destino] || p.clues_destino}`;
   };
   const propio = (e) => central || (perfil.nivel === 'unidad' && e.clues === perfil.clues);
+  // Prestan y piden la baja: la unidad dueña, la oficina regional (de sus unidades) y Coordinación.
+  const regional = perfil.nivel === 'oficina_regional';
+  const puedePrestar = (e) => e.estado_registro === 'activo' && (propio(e) || (regional && ctx.unidades.some(u => u.clues === e.clues)));
 
   async function cargar() {
     leerFiltros();
@@ -63,10 +66,10 @@ export async function montarInventario(raiz, ctx) {
         <td>${editable ? `<select data-campo="estado" aria-label="Estado">${opciones(ESTADOS, e.estado)}</select>` : esc(ESTADOS[e.estado])}</td>
         <td>${esc(NIVELES[e.nivel_tecnologico])}</td><td>${esc(e.criticidad)}</td>
         ${central ? `<td>${costos[e.id] != null ? Number(costos[e.id]).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }) : ''}</td>` : ''}
-        <td class="acciones">${editable ? `
-          ${central ? '' : '<button data-accion="solicitar" class="secundario">Solicitar cambio</button>'}
-          ${prestamos[e.id] ? '' : '<button data-accion="prestar" class="secundario">Prestar</button>'}
-          ${central ? '<button data-accion="baja" class="peligro">Dar de baja</button>' : ''}` : ''}
+        <td class="acciones">${editable && !central ? '<button data-accion="solicitar" class="secundario">Solicitar cambio</button>' : ''}
+          ${puedePrestar(e) && !prestamos[e.id] ? '<button data-accion="prestar" class="secundario">Prestar</button>' : ''}
+          ${puedePrestar(e) && e.estado !== 'espera_baja' ? '<button data-accion="pedir_baja" class="secundario">Solicitar baja</button>' : ''}
+          ${editable && central ? '<button data-accion="baja" class="peligro">Dar de baja</button>' : ''}
           ${central && e.estado_registro === 'baja' ? '<button data-accion="revertir" class="secundario">Revertir baja</button>' : ''}</td></tr>`;
       }).join('') + '</tbody>';
     raiz._datos = data;
@@ -101,6 +104,11 @@ export async function montarInventario(raiz, ctx) {
         <label>Unidad que lo recibe <select name="destino" required>${opciones(otras, '', 'Elegir…')}</select></label>
         <label>Motivo <textarea name="motivo" required></textarea></label>`, 'Registrar préstamo');
       if (d) { await intentar(() => api.registrarPrestamo(id, d.destino, d.motivo), 'Préstamo registrado'); cargar(); }
+    } else if (accion === 'pedir_baja') {
+      const d = await pedir(`Solicitar baja · ${eq.folio}`, `
+        <label>Motivo de la baja <textarea name="motivo" required placeholder="Qué le pasa al equipo y por qué ya no debe seguir en uso"></textarea></label>
+        <p class="sutil">El equipo pasará a "En espera de baja" y la solicitud se sigue en la pestaña Bajas.</p>`, 'Enviar solicitud');
+      if (d) { const folio = await intentar(() => api.solicitarBaja(id, d.motivo)); avisar(`Solicitud ${folio} registrada; siga su avance en la pestaña Bajas`); cargar(); }
     } else if (accion === 'baja' || accion === 'revertir') {
       const d = await pedir(`${accion === 'baja' ? 'Dar de baja' : 'Revertir baja'} · ${eq.folio}`, '<label>Motivo <textarea name="motivo" required></textarea></label>');
       if (d) { await intentar(() => (accion === 'baja' ? api.darBaja : api.revertirBaja)(id, d.motivo), 'Hecho'); cargar(); }
