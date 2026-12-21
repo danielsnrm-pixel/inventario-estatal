@@ -14,7 +14,7 @@ export async function montarAdmin(raiz, ctx) {
     <h2>Permiso de altas por unidad</h2>
     <div class="filtros"><label>Buscar unidad <input id="buscar-unidad" type="search"></label></div>
     <div style="max-height:280px;overflow:auto"><table id="tabla-altas"></table></div>
-    <h2>Equipos pendientes de clave CNIS</h2><table id="tabla-pend"></table>
+    <h2>Equipos pendientes de clave CNIS</h2><div class="a-lo-ancho"><table id="tabla-pend"></table></div>
     ${ctx.admin ? `<div id="seccion-catalogos"></div>
       <h2>Importar inventario de una unidad</h2>
       <p class="sutil">Capture los datos de la unidad y la región a la que pertenece; la unidad queda en la lista de esa región.
@@ -105,6 +105,12 @@ export async function montarAdmin(raiz, ctx) {
 
   form.onsubmit = async (ev) => {
     ev.preventDefault();
+    const boton = $('#importar', raiz);
+    if (boton.disabled) return;
+    boton.disabled = true; // un doble clic importaría dos veces
+    try { await importar(); } finally { boton.disabled = false; }
+  };
+  async function importar() {
     const d = Object.fromEntries(new FormData(form));
     const unidad = { clues: d.clues, nombre: d.nombre, categoria: d.categoria, tipo: d.tipo, nivel_atencion: d.nivel_atencion,
       municipio: d.municipio, oficina_id: Number(d.oficina_id) };
@@ -127,9 +133,10 @@ export async function montarAdmin(raiz, ctx) {
     const imp = r.importacion;
     if (imp) html += ` Inventario: ${imp.aceptados} aceptado(s), ${imp.rechazados} rechazado(s)` +
       (imp.rechazos.length ? '<ul>' + imp.rechazos.map(x => `<li>Renglón ${renglones[x.fila - 1]}: ${esc(x.motivo)}</li>`).join('') + '</ul>' : '');
+    // Primero se limpia: si se limpiara al final, borraría lo que ya se esté capturando de la siguiente unidad.
+    form.reset(); $('#nota-unidad', raiz).textContent = '';
     $('#resultado-imp', raiz).innerHTML = html;
     Object.assign(ctx, await api.catalogos());
     pintarListaClues();
-    form.reset(); $('#nota-unidad', raiz).textContent = '';
-  };
+  }
 }

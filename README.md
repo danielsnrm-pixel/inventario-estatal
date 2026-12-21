@@ -265,6 +265,14 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.10.1**: **arreglos de pantalla**. Las ventanas ya no se cortan a la derecha cuando una lista o una tabla trae textos
+  largos (*Contrato y propiedad*, *Reportar falla*, contratos y proyectos, dictamen en el teléfono). En el teléfono el menú de
+  pestañas pasa a otro renglón en vez de ensanchar toda la página, y las tablas anchas se deslizan dentro de su recuadro. El
+  aviso de abajo a la derecha ya no tapa botones cuando desaparece. Las fechas que la app propone (visita de validación,
+  nombres de archivos, fecha de solicitudes) usan la hora local: después de las 6 de la tarde salían con el día siguiente.
+  Al imprimir, un título ya no se queda solo al final de la hoja, separado de su tabla. Al importar un inventario, el
+  formulario ya no borra lo que se empezó a capturar de la siguiente unidad y un doble clic no importa dos veces.
+  Sin migración: basta publicar la app.
 - **v1.10.0**: **propiedad del equipo al importar**. El archivo de carga, la plantilla de Excel para las unidades y
   `procesar_carga.py` traen la columna *propiedad* (`propio`, `comodato` o `arrendamiento`). Regla: si no se especifica que
   es de comodato o arrendamiento, el equipo es **propio**. La migración `0028` deja como propios los equipos que no tenían

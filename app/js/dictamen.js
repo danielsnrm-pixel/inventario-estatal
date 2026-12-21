@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { esc, ESTADOS, NIVELES, opciones } from './ui.js';
+import { esc, ESTADOS, NIVELES, opciones, fechaLocal } from './ui.js';
 
 // Dictamen técnico de baja, formato B (v1.6.0): "Dictamen completo con antecedentes". Se llena con un formulario;
 // la identificación y los antecedentes (fallas y servicios de los últimos 24 meses) salen solos del expediente.
@@ -40,7 +40,7 @@ export function datosAutomaticos(x) {
       propiedad: PROPIEDAD[e.propiedad] || '', contrato: vigente ? `${vigente.contratos.numero} · ${vigente.contratos.proveedor}` : '',
     },
     antecedentes: {
-      desde: desde.toISOString().slice(0, 10), fallas: fallas.length, dias_fuera: diasFuera,
+      desde: fechaLocal(desde), fallas: fallas.length, dias_fuera: diasFuera,
       preventivos: servicios.filter(s => s.tipo === 'preventivo').length, correctivos: servicios.filter(s => s.tipo === 'correctivo').length,
       detalle: [
         ...fallas.map(f => `${fecha(f.reportado_en)} · Falla ${f.folio}: ${f.descripcion}${f.fuera_servicio ? ' (fuera de servicio)' : ''}`),

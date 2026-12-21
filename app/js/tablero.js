@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { $, esc, intentar, avisar, ESTADOS, NIVELES } from './ui.js';
+import { $, esc, intentar, avisar, ESTADOS, NIVELES, hoy } from './ui.js';
 import { montarResumen } from './resumen.js';
 
 // Tablero: totales por región y por estado, y el equipo crítico (criticidad 1) que no funciona.
@@ -88,6 +88,6 @@ export async function montarTablero(raiz, ctx) {
       Folio: c.folio, Región: c.oficina, CLUES: c.clues, Unidad: c.unidad, Área: c.area, 'Clave CNIS': c.cnis_clave,
       'Nombre CNIS': c.nombre_cnis, 'Nombre en la unidad': c.nombre_original, Marca: c.marca, Modelo: c.modelo,
       Serie: c.serie, Inventario: c.num_inventario, Estado: ESTADOS[c.estado],
-    })), `criticos_no_funcionales_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    })), `criticos_no_funcionales_${hoy()}.xlsx`);
   };
 }

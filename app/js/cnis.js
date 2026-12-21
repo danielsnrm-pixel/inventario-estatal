@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { $, esc, opciones, intentar, NIVELES } from './ui.js';
+import { $, esc, opciones, intentar, NIVELES, hoy } from './ui.js';
 
 // Buscador del catálogo CNIS de equipo médico. Lo usan todos los niveles;
 // el costo de referencia solo lo devuelve la base a Coordinación y administrador.
@@ -49,6 +49,6 @@ export async function montarBuscadorCnis(raiz, ctx) {
   $('#c-excel', raiz).onclick = () => api.descargarExcel(visibles().map(c => ({
     Clave: c.clave, Nombre: c.nombre, 'Tipo de bien': c.tipo_bien, 'Nivel tecnológico': NIVELES[c.nivel_tecnologico],
     Criticidad: c.criticidad, ...(ctx.central ? { 'Costo de referencia': costos[c.clave] ?? '' } : {}) })),
-    `catalogo_cnis_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    `catalogo_cnis_${hoy()}.xlsx`);
   pintar();
 }

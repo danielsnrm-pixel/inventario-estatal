@@ -56,9 +56,9 @@ async function montarFicha(raiz, ctx) {
     $('#x-ficha', raiz).innerHTML = '';
     if (data.length === 1) { $('#x-resultados', raiz).innerHTML = ''; return mostrar(data[0].id); }
     $('#x-resultados', raiz).innerHTML = data.length === 0 ? '<p class="sutil">No se encontró ningún equipo.</p>' :
-      `<table><thead><tr><th>Equipo</th><th>Unidad</th><th></th></tr></thead><tbody>${data.map(e => `<tr data-id="${e.id}">
+      `<div class="a-lo-ancho"><table><thead><tr><th>Equipo</th><th>Unidad</th><th></th></tr></thead><tbody>${data.map(e => `<tr data-id="${e.id}">
         <td class="equipo">${esc(equipoTxt(e))}</td><td>${esc(e.unidades?.nombre ?? unidades[e.clues])}</td>
-        <td><button data-accion="abrir" class="secundario">Ver expediente</button></td></tr>`).join('')}</tbody></table>`;
+        <td><button data-accion="abrir" class="secundario">Ver expediente</button></td></tr>`).join('')}</tbody></table></div>`;
   };
   $('#x-resultados', raiz).onclick = (ev) => {
     if (ev.target.dataset.accion !== 'abrir') return;
@@ -168,7 +168,7 @@ function fichaHtml(x, unidades) {
   const vig = x.contratos.filter(c => !c.hasta), ant = x.contratos.filter(c => c.hasta);
   const filaContrato = (c) => `<tr><td>${esc(c.contratos.numero)}</td><td>${esc(TIPOS_CONTRATO[c.contratos.tipo])}</td><td>${esc(c.contratos.proveedor)}</td>
     <td>${esc(vigencia(c.contratos))}</td><td>${esc(fecha(c.desde))}${c.hasta ? ' a ' + esc(fecha(c.hasta)) : ''}</td></tr>`;
-  const tablaContratos = (l) => `<table><thead><tr><th>Número</th><th>Tipo</th><th>Proveedor</th><th>Vigencia del contrato</th><th>En el equipo</th></tr></thead><tbody>${l.map(filaContrato).join('')}</tbody></table>`;
+  const tablaContratos = (l) => `<div class="a-lo-ancho"><table><thead><tr><th>Número</th><th>Tipo</th><th>Proveedor</th><th>Vigencia del contrato</th><th>En el equipo</th></tr></thead><tbody>${l.map(filaContrato).join('')}</tbody></table></div>`;
   const ev = eventos(x, unidades);
   const conteo = (t) => x.servicios.filter(s => s.tipo === t).length;
   return `
@@ -197,9 +197,9 @@ function fichaHtml(x, unidades) {
       <h3>Contratos anteriores</h3>${ant.length ? tablaContratos(ant) : '<p class="sutil">Ninguno.</p>'}
       <h3>Historial</h3>
       ${ev.length === 0 ? '<p class="sutil">Sin fallas, servicios, préstamos ni bajas registrados.</p>' :
-        `<table class="historial"><thead><tr><th>Fecha</th><th>Qué</th><th>Folio</th><th>Quién</th><th>Detalle</th></tr></thead><tbody>${ev.map(v => `<tr>
+        `<div class="a-lo-ancho"><table class="historial"><thead><tr><th>Fecha</th><th>Qué</th><th>Folio</th><th>Quién</th><th>Detalle</th></tr></thead><tbody>${ev.map(v => `<tr>
           <td>${esc(fecha(v.f))}</td><td>${esc(v.tipo)}</td><td>${esc(v.folio)}</td><td>${esc(v.quien)}</td>
-          <td class="motivo">${v.texto.map(esc).join('<br>')}${v.nota ? `<br><span class="sutil">${esc(v.nota)}</span>` : ''}${v.servicio ? `<br><button type="button" class="secundario solo-pantalla" data-accion="tiquete" data-id="${v.servicio}">Tiquete de servicio</button>` : ''}</td></tr>`).join('')}</tbody></table>`}
+          <td class="motivo">${v.texto.map(esc).join('<br>')}${v.nota ? `<br><span class="sutil">${esc(v.nota)}</span>` : ''}${v.servicio ? `<br><button type="button" class="secundario solo-pantalla" data-accion="tiquete" data-id="${v.servicio}">Tiquete de servicio</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`}
     </section>`;
 }
 
@@ -292,8 +292,8 @@ async function montarContratos(raiz, ctx) {
     const c = contratos.find(y => y.id === Number(ev.target.closest('tr').dataset.id));
     const eqs = equiposDe(c);
     const tabla = eqs.length === 0 ? '<p class="sutil">Sin equipos asignados.</p>' :
-      `<table><thead><tr><th>Equipo</th><th>Unidad</th><th>Desde</th></tr></thead><tbody>${eqs.map(a => `<tr>
-        <td class="equipo">${esc(equipoTxt(a.equipos))}</td><td>${esc(unidades[a.equipos?.clues])}</td><td>${esc(fecha(a.desde))}</td></tr>`).join('')}</tbody></table>`;
+      `<div class="a-lo-ancho"><table><thead><tr><th>Equipo</th><th>Unidad</th><th>Desde</th></tr></thead><tbody>${eqs.map(a => `<tr>
+        <td class="equipo">${esc(equipoTxt(a.equipos))}</td><td>${esc(unidades[a.equipos?.clues])}</td><td>${esc(fecha(a.desde))}</td></tr>`).join('')}</tbody></table></div>`;
     if (!central) { await pedir(`${c.numero} · ${c.proveedor}`, `<p>${esc(TIPOS_CONTRATO[c.tipo])} · ${esc(vigencia(c))}</p>${tabla}`, 'Cerrar'); return; }
     const d = await pedir(`${c.numero} · ${c.proveedor}`, `${campos(c)}<h3>Equipos (${eqs.length})</h3>${tabla}
       <label>Asignar equipos por folio <textarea name="folios" placeholder="EM-000123, EM-000456"></textarea></label>

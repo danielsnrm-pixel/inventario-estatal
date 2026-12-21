@@ -1,7 +1,7 @@
 import * as api from './api.js';
 import { abrirExpediente, PROPIEDAD } from './expediente.js';
 import { comenzarProceso } from './bajas.js';
-import { $, esc, ESTADOS, NIVELES, opciones, pedir, intentar, avisar } from './ui.js';
+import { $, esc, ESTADOS, NIVELES, opciones, pedir, intentar, avisar, hoy } from './ui.js';
 
 const CAMPOS_SOLICITUD = { serie: 'Número de serie', marca: 'Marca', modelo: 'Modelo', num_inventario: 'Número de inventario', anio_adquisicion: 'Año de adquisición' };
 
@@ -163,7 +163,7 @@ export async function montarInventario(raiz, ctx) {
       Serie: e.serie, Inventario: e.num_inventario, 'Año adquisición': e.anio_adquisicion, Estado: ESTADOS[e.estado],
       'Nivel tecnológico': NIVELES[e.nivel_tecnologico], Criticidad: e.criticidad, Mantenimiento: e.tipo_mantenimiento, Contrato: e.contrato, Propiedad: PROPIEDAD[e.propiedad] ?? '', Préstamo: textoPrestamo(e),
       ...(central ? { Costo: costos[e.id] ?? '' } : {}),
-    })), `inventario_${sufijo}${d.modo === 'filtro' ? '_filtrado' : ''}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    })), `inventario_${sufijo}${d.modo === 'filtro' ? '_filtrado' : ''}_${hoy()}.xlsx`);
     avisar(`Se descargaron ${filas.length} equipo(s)`);
   };
 

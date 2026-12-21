@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { $, esc, opciones, intentar, avisar } from './ui.js';
+import { $, esc, opciones, intentar, avisar, hoy } from './ui.js';
 
 // Consulta de la bitácora. Solo se carga para el administrador (app.js) y la base solo le responde a él.
 const TABLAS = {
@@ -90,7 +90,7 @@ export async function montarBitacora(raiz, ctx) {
       Acción: ACCIONES[r.accion] || r.accion, Qué: TABLAS[r.tabla] || r.tabla, Registro: r.referencia || r.registro_id,
       CLUES: r.clues || '', Unidad: nombreUnidad(r.clues), Dato: r.dato || '', Antes: r.dato ? valor(r.antes?.[r.dato]) : '',
       Después: r.dato ? valor(r.despues?.[r.dato]) : cambio(r), Solicitud: r.solicitud_id || '',
-    })), `bitacora_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Bitácora');
+    })), `bitacora_${hoy()}.xlsx`, 'Bitácora');
   };
   await cargar();
 }

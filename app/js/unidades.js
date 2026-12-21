@@ -10,7 +10,7 @@ export async function montarUnidades(raiz, ctx) {
   raiz.innerHTML = `
     <h2>Avance de registro por región</h2>
     <p class="sutil">Las unidades se agregan a su región al importar su inventario.${central ? ' Capture cuántos centros de salud y hospitales supervisa cada región para ver el avance.' : ''}</p>
-    <table id="tabla-regiones"></table>
+    <div class="a-lo-ancho"><table id="tabla-regiones"></table></div>
     <h2>Unidades registradas</h2>
     <div class="filtros">
       ${central ? `<label>Región <select id="f-region">${opciones(Object.fromEntries(ctx.oficinas.map(o => [o.id, o.nombre])), '', 'Todas')}</select></label>` : ''}

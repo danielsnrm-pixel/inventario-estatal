@@ -4,7 +4,7 @@ import { montarVales } from './vales.js';
 
 export async function montarPrestamos(raiz, ctx) {
   const nombre = Object.fromEntries(ctx.directorio.map(u => [u.clues, u.nombre]));
-  raiz.innerHTML = '<h2>Préstamos abiertos</h2><table id="tabla-pre"></table><div id="vales"></div>';
+  raiz.innerHTML = '<h2>Préstamos abiertos</h2><div class="a-lo-ancho"><table id="tabla-pre"></table></div><div id="vales"></div>';
   async function cargar() {
     const filas = await intentar(() => api.listarPrestamos());
     $('#tabla-pre', raiz).innerHTML = filas.length === 0 ? '<tr><td class="sutil">No hay préstamos abiertos.</td></tr>' :

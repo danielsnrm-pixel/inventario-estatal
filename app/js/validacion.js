@@ -1,6 +1,6 @@
 import * as api from './api.js';
 import * as local from './sinconexion.js';
-import { $, esc, opciones, pedir, intentar, avisar, ESTADOS, NIVELES } from './ui.js';
+import { $, esc, opciones, pedir, intentar, avisar, ESTADOS, NIVELES, hoy } from './ui.js';
 import { imprimirHoja, firmas } from './impresion.js';
 
 // Visitas de validación por muestreo.
@@ -71,7 +71,7 @@ function reporteVisita({ v, muestra, sobrantes, difs, muestraTexto, unidad, area
   const archivo = `reporte_validacion_${v.folio}`;
 
   const tabla = (cab, filas) => filas.length
-    ? `<table class="historial"><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${filas.map(f => `<tr>${f.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+    ? `<div class="a-lo-ancho"><table class="historial"><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${filas.map(f => `<tr>${f.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
     : '<p class="sutil">Ninguno.</p>';
   const eqHtml = (e) => `<strong>${esc(e?.folio)}</strong> ${esc(nombreEq(e))}${e?.serie ? `<br><span class="sutil">S/N ${esc(e.serie)}</span>` : ''}`;
   const pdf = () => imprimirHoja(`Reporte de validación · ${v.folio}`, archivo, `
@@ -179,7 +179,7 @@ export async function montarValidacion(raiz, ctx) {
     let equipos = [];
     const d = await pedir('Nueva visita de validación', `
       <label>Unidad <select name="clues" required>${opciones(unidades, '', 'Elegir…')}</select></label>
-      <label>Fecha de la visita <input name="fecha" type="date" required value="${new Date().toISOString().slice(0, 10)}"></label>
+      <label>Fecha de la visita <input name="fecha" type="date" required value="${hoy()}"></label>
       <fieldset class="tipo-muestra"><legend>Tipo de muestra</legend>
         <label class="opcion"><input type="radio" name="tipo" value="aleatoria" checked> Aleatoria: se sortea entre todo el inventario de la unidad</label>
         <label class="opcion"><input type="radio" name="tipo" value="definida"> Definida: solo los equipos que cumplan los criterios</label>

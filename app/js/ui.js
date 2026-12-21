@@ -3,6 +3,9 @@ export const $ = (sel, raiz = document) => raiz.querySelector(sel);
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const ESTADOS = { funcional: 'Funcional', no_funcional: 'No funcional', espera_baja: 'En espera de baja' };
 export const NIVELES = { alta: 'Alta', mediana: 'Mediana', baja: 'Baja', mediana_baja: 'Mediana/baja' };
+// Fecha AAAA-MM-DD en la hora local (toISOString usa la hora universal: después de las 6 pm daba el día siguiente).
+export const fechaLocal = (v = new Date()) => new Date(v).toLocaleDateString('en-CA');
+export const hoy = () => fechaLocal();
 export const opciones = (mapa, actual, vacio) =>
   (vacio !== undefined ? `<option value="">${esc(vacio)}</option>` : '') +
   Object.entries(mapa).map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(actual ?? '') ? ' selected' : ''}>${esc(t)}</option>`).join('');

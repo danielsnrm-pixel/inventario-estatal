@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { $, esc, ESTADOS, NIVELES, opciones, pedir, intentar, avisar } from './ui.js';
+import { $, esc, ESTADOS, NIVELES, opciones, pedir, intentar, avisar, hoy } from './ui.js';
 import { CAUSAS_BAJA, RESULTADOS, MAX_FOTOS, datosAutomaticos, formularioB, leerB, vistaDictamen, urlsFotos, imprimirDictamen } from './dictamen.js';
 
 // Pestaña Bajas: comenzar proceso → dictamen → revisión → autorizada / no procede, con historial de cada paso.
@@ -54,9 +54,9 @@ export async function comenzarProceso(ctx, equipoElegido) {
     const { data } = await intentar(() => api.listarEquipos({ texto }, { desde: 0, hasta: 19 }));
     encontrados = data;
     $('#cb-resultados', d).innerHTML = data.length === 0 ? '<p class="sutil">No se encontró ningún equipo activo con ese dato.</p>' :
-      `<table><thead><tr><th>Equipo</th><th>Unidad</th><th></th></tr></thead><tbody>${data.map(e => `<tr data-id="${e.id}">
+      `<div class="a-lo-ancho"><table><thead><tr><th>Equipo</th><th>Unidad</th><th></th></tr></thead><tbody>${data.map(e => `<tr data-id="${e.id}">
         <td class="equipo">${esc(equipoTxt(e))}</td><td>${esc(e.unidades?.nombre ?? unidades[e.clues])}</td>
-        <td>${enProceso.has(e.id) ? '<span class="etiqueta">Ya en proceso</span>' : '<button type="button" data-accion="elegir" class="secundario">Elegir</button>'}</td></tr>`).join('')}</tbody></table>`;
+        <td>${enProceso.has(e.id) ? '<span class="etiqueta">Ya en proceso</span>' : '<button type="button" data-accion="elegir" class="secundario">Elegir</button>'}</td></tr>`).join('')}</tbody></table></div>`;
   };
   const d = await pedir('Comenzar proceso de baja', `
     ${equipoElegido ? '' : `<div class="buscador">
@@ -258,6 +258,6 @@ export async function montarBajas(raiz, ctx) {
     Resultado: RESULTADOS[s.dictamen?.resultado] || '', Prioridad: s.dictamen?.prioridad || '', 'Proyecto de sustitución': proyectoTxt(s),
     'Inició': s.solicitada_por_nombre, 'Cancelación pedida': s.cancelacion_pedida_en ? s.cancelacion_motivo : '',
     Cerrada: fechaHora(s.cerrada_en), Días: dias(s) })),
-    `bajas_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Bajas');
+    `bajas_${hoy()}.xlsx`, 'Bajas');
   await cargar();
 }

@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { $, esc, opciones, pedir, intentar, avisar } from './ui.js';
+import { $, esc, opciones, pedir, intentar, avisar, hoy } from './ui.js';
 
 // Reportes de falla de equipos de alta tecnología.
 // La unidad reporta y agrega notas; la región consulta; Coordinación y administrador dan seguimiento.
@@ -111,6 +111,6 @@ export async function montarFallas(raiz, ctx) {
     Equipo: r.equipos?.nombre_original, Marca: r.equipos?.marca, Modelo: r.equipos?.modelo, Serie: r.equipos?.serie,
     Falla: r.descripcion, Riesgo: RIESGOS[r.riesgo] || '', 'Fuera de servicio': r.fuera_servicio ? 'Sí' : 'No', Estado: ESTADOS_FALLA[r.estado], Proveedor: r.proveedor,
     'Reportó': r.reportado_por_nombre, Resuelto: fechaHora(r.resuelto_en), Días: dias(r) })),
-    `reportes_falla_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    `reportes_falla_${hoy()}.xlsx`);
   await cargar();
 }

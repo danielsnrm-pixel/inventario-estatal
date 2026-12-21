@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { $, esc, opciones, pedir, intentar } from './ui.js';
+import { $, esc, opciones, pedir, intentar, hoy } from './ui.js';
 
 // Directorio de personal de las unidades y de proveedores.
 // Lo usan oficina regional (solo sus unidades), Coordinación y administrador (todo).
@@ -86,7 +86,6 @@ export async function montarDirectorios(raiz, ctx) {
     if (ev.target.dataset.accion === 'editar') editarProveedor(proveedores.find(p => p.id === Number(ev.target.closest('tr').dataset.id)));
   };
   raiz.querySelectorAll('.filtros select, .filtros input').forEach(el => { el.oninput = pintar; });
-  const hoy = () => new Date().toISOString().slice(0, 10);
   $('#p-excel', raiz).onclick = () => api.descargarExcel(personalVisible().map(p => ({
     CLUES: p.clues, Unidad: unidades[p.clues], Nombre: p.nombre, Puesto: p.puesto, Teléfono: p.telefono, Correo: p.correo, Activo: p.activo ? 'Sí' : 'No' })),
     `directorio_personal_${hoy()}.xlsx`);

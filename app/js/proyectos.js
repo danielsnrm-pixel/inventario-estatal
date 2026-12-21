@@ -1,5 +1,5 @@
 import * as api from './api.js';
-import { $, esc, ESTADOS, opciones, pedir, intentar, avisar } from './ui.js';
+import { $, esc, ESTADOS, opciones, pedir, intentar, avisar, hoy } from './ui.js';
 
 // Pestaña Proyectos: proyectos de sustitución de equipo. Coordinación los crea y les agrega equipos;
 // la región y la unidad ven los proyectos que incluyen equipo suyo (y solo ese equipo). El costo, solo Coordinación.
@@ -65,11 +65,11 @@ export async function montarProyectos(raiz, ctx) {
   async function ver(p) {
     const eqs = equiposDe(p);
     const tabla = eqs.length === 0 ? '<p class="sutil">Sin equipos todavía.</p>' :
-      `<table><thead><tr>${central ? '<th>Quitar</th>' : ''}<th>Equipo</th><th>Unidad</th><th>Estado</th>${central ? '<th class="num">Costo</th>' : ''}</tr></thead><tbody>` +
+      `<div class="a-lo-ancho"><table><thead><tr>${central ? '<th>Quitar</th>' : ''}<th>Equipo</th><th>Unidad</th><th>Estado</th>${central ? '<th class="num">Costo</th>' : ''}</tr></thead><tbody>` +
       eqs.map(x => `<tr>${central ? `<td><input type="checkbox" name="quitar_${x.equipo_id}" aria-label="Quitar ${esc(x.equipos?.folio)}"></td>` : ''}
         <td class="equipo">${esc(equipoTxt(x.equipos))}</td><td>${esc(unidades[x.equipos?.clues] || x.equipos?.clues)}</td>
         <td>${x.equipos?.estado_registro === 'baja' ? 'Eliminado' : esc(ESTADOS[x.equipos?.estado])}</td>
-        ${central ? `<td class="num">${costos[x.equipo_id] != null ? esc(pesos(costos[x.equipo_id])) : ''}</td>` : ''}</tr>`).join('') + '</tbody></table>';
+        ${central ? `<td class="num">${costos[x.equipo_id] != null ? esc(pesos(costos[x.equipo_id])) : ''}</td>` : ''}</tr>`).join('') + '</tbody></table></div>';
     if (!central) { await pedir(`${p.folio} · ${p.nombre}`, `<p>Estado: ${esc(ESTADOS_PROYECTO[p.estado])}</p>${tabla}`, 'Cerrar'); return; }
     const abierto = !['concluido', 'cancelado'].includes(p.estado);
     const d = await pedir(`${p.folio} · ${p.nombre}`, `${camposProyecto(p)}
@@ -105,7 +105,7 @@ export async function montarProyectos(raiz, ctx) {
       'Folio equipo': x.equipos?.folio, Equipo: x.equipos?.nombre_original, Marca: x.equipos?.marca, Modelo: x.equipos?.modelo, Serie: x.equipos?.serie,
       CLUES: x.equipos?.clues, Unidad: unidades[x.equipos?.clues], ...(central ? { Costo: costos[x.equipo_id] ?? '' } : {}) })));
     if (!filas.length) return avisar('No hay equipos en los proyectos mostrados');
-    api.descargarExcel(filas, `proyectos_sustitucion_${new Date().toISOString().slice(0, 10)}.xlsx`, 'Proyectos');
+    api.descargarExcel(filas, `proyectos_sustitucion_${hoy()}.xlsx`, 'Proyectos');
   };
   await cargar();
 }

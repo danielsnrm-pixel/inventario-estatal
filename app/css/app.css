@@ -28,7 +28,7 @@ td.motivo { white-space:normal; min-width:200px; }
 .acciones button { padding:2px 8px; font-size:12px; }
 dialog { border:1px solid var(--borde); border-radius:8px; max-width:420px; width:90vw; }
 dialog form { display:grid; gap:10px; }
-#aviso { position:fixed; bottom:16px; right:16px; background:var(--tinta); color:#fff; padding:8px 12px; border-radius:6px; opacity:0; transition:opacity .2s; }
+#aviso { position:fixed; bottom:16px; right:16px; background:var(--tinta); color:#fff; padding:8px 12px; border-radius:6px; opacity:0; transition:opacity .2s; pointer-events:none; }
 #aviso.visible { opacity:1; }
 .rejilla { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; align-items:end; background:#fff; padding:12px; border:1px solid var(--borde); border-radius:8px; }
 .rejilla #nota-unidad { grid-column:1 / -1; margin:0; }
@@ -134,3 +134,21 @@ dialog:has(ul.avisos) { max-width:600px; }
 /* v1.8.0 */
 @media print { .solo-pantalla, #impresion button { display:none !important; } }
 #resumen-semanal ul { margin:4px 0 8px; padding-left:18px; }
+/* v1.10.1: nada se corta a la derecha. Una columna de rejilla crece con su contenido más ancho (una opción larga,
+   una tabla) si no se le pone minmax(0, 1fr); por eso las ventanas se cortaban. */
+dialog form, dialog label:not(.opcion), dialog fieldset, .dictamen-b { grid-template-columns:minmax(0, 1fr); }
+dialog :where(input:not([type="checkbox"], [type="radio"]), select, textarea) { width:100%; min-width:0; }
+dialog fieldset { min-width:0; }
+dialog h2, dialog p, dialog li, dialog dd, .ficha h2, .ficha dd { overflow-wrap:anywhere; }
+dialog td { white-space:normal; }
+dialog td.equipo { min-width:150px; }
+dialog:has(table) { max-width:640px; }
+.a-lo-ancho { overflow-x:auto; }
+/* El menú de pestañas pasa a otro renglón cuando no cabe (teléfono). */
+nav { flex:1 1 auto; flex-wrap:wrap; min-width:0; }
+@media (max-width:600px) {
+  main { padding:12px; }
+  dl.datos { grid-template-columns:minmax(0, 2fr) minmax(0, 3fr); }
+  .fila-foto { grid-template-columns:minmax(0, 1fr); }
+}
+@media print { .a-lo-ancho { overflow:visible; } #impresion h3 { break-after:avoid; } #impresion thead { break-after:avoid; } }
