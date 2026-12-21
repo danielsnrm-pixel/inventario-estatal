@@ -265,6 +265,12 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.9.0**: **reporte de la visita de validación**. En *Herramientas › Validación*, al abrir una visita hay dos botones:
+  **Reporte en PDF** (con membrete, por la impresión del navegador) y **Reporte en Excel** (hojas *Resumen*, *Muestra* y
+  *No inventariados*). Trae la unidad, la fecha, quién planeó y quién validó, cómo se definió la muestra, cuántos equipos
+  coincidieron, cuáles se encontraron con diferencias y en qué (estado o área), los no localizados, los equipos que no
+  estaban en el inventario, las observaciones y espacio para firmas. Si la visita sigue en curso sale marcado como
+  *preliminar*. No necesita migración: para actualizar desde la v1.8 basta con publicar la app.
 - **v1.8.0**: el resto de las ideas aprobadas, todo dentro de la plataforma (nada sale por correo):
   **tiquete de orden de servicio** en PDF desde el historial del *Expediente* (con tiempo del servicio en horas y firmas);
   **vales de equipo** (salida a reparación, préstamo, resguardo) en *Préstamos*, con PDF para firmar y registro de regreso;

@@ -427,7 +427,8 @@ async function instalarMock(page, estado) {
         if (s.visitas.find(x => x.id === a.p_visita_id)?.estado !== 'en_curso') return json(route, { message: 'La visita ya está cerrada' }, 400);
         const m = s.muestra.find(x => x.visita_id === a.p_visita_id && x.equipo_id === a.p_equipo_id);
         const enc = a.p_resultado === 'encontrado';
-        Object.assign(m, { resultado: a.p_resultado, estado_encontrado: enc ? a.p_estado : null, area_encontrada: enc ? a.p_area_id : null, foto: enc ? a.p_foto : null, nota: a.p_nota });
+        Object.assign(m, { resultado: a.p_resultado, estado_encontrado: enc ? a.p_estado : null, area_encontrada: enc ? a.p_area_id : null, foto: enc ? a.p_foto : null, nota: a.p_nota,
+          validado_por_nombre: a.p_resultado === 'pendiente' ? null : yo.nombre, validado_en: a.p_resultado === 'pendiente' ? null : new Date().toISOString() });
         return json(route, null);
       }
       if (fn === 'registrar_sobrante') {

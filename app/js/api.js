@@ -138,6 +138,13 @@ export function descargarExcel(filas, nombreArchivo, nombreHoja = 'Inventario') 
   window.XLSX.utils.book_append_sheet(libro, hoja, nombreHoja);
   window.XLSX.writeFile(libro, nombreArchivo);
 }
+// Varias hojas en un mismo archivo: [{ nombre, filas }]. Una hoja sin filas lleva solo una nota.
+export function descargarLibro(hojas, nombreArchivo) {
+  const libro = window.XLSX.utils.book_new();
+  for (const { nombre, filas } of hojas)
+    window.XLSX.utils.book_append_sheet(libro, window.XLSX.utils.json_to_sheet(filas.length ? filas : [{ Nota: 'Ninguno' }]), nombre);
+  window.XLSX.writeFile(libro, nombreArchivo);
+}
 
 // Buscador CNIS: todos leen el catálogo; el costo de referencia solo llega a Coordinación y administrador.
 export async function listarCnis() {

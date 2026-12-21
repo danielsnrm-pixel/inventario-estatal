@@ -1,6 +1,7 @@
 import * as api from './api.js';
 import * as local from './sinconexion.js';
 import { $, esc, opciones, pedir, intentar, avisar, ESTADOS, NIVELES } from './ui.js';
+import { imprimirHoja, firmas } from './impresion.js';
 
 // Visitas de validación por muestreo.
 // Coordinación y administrador planean la visita (con internet), registran el recorrido y la cierran (con internet);
@@ -41,6 +42,67 @@ const aplicarPendientes = (muestra, pend) => muestra.map(m => {
 const describir = (p, muestra) => p.tipo === 'sobrante' ? `Equipo no inventariado "${p.datos.nombre}"`
   : `${muestra?.find(m => m.equipo_id === p.equipo)?.equipos?.folio ?? 'Equipo ' + p.equipo} (${RESULTADOS[p.resultado].toLowerCase()})`;
 const porEnviar = '<span class="etiqueta estado-en_atencion" title="Guardado en este equipo; se enviará al volver la conexión">Por enviar</span>';
+
+// Reporte de una visita (v1.9.0): unidad, fecha, quién planeó y quién validó, la muestra, cuántos equipos coincidieron,
+// cuáles tuvieron diferencias (y en qué), cuáles no se localizaron y los equipos que no estaban en el inventario.
+// Sale en PDF con membrete (impresión del navegador) y en Excel con una hoja por apartado.
+function reporteVisita({ v, muestra, sobrantes, difs, muestraTexto, unidad, areas }) {
+  const cerrada = v.estado === 'cerrada';
+  const sinDif = muestra.filter(x => x.resultado === 'encontrado' && !difs.includes(x));
+  const noLoc = muestra.filter(x => x.resultado === 'no_localizado'), pend = muestra.filter(x => x.resultado === 'pendiente');
+  const validaron = [...new Set(muestra.map(x => x.validado_por_nombre).filter(Boolean))];
+  const nombreEq = (e) => [e?.nombre_original, [e?.marca, e?.modelo].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  const dif = (x) => [
+    x.estado_encontrado !== x.estado_registrado ? `Estado: ${ESTADOS[x.estado_registrado] ?? '—'} → ${ESTADOS[x.estado_encontrado] ?? '—'}` : '',
+    x.area_encontrada && x.area_encontrada !== x.area_registrada ? `Área: ${areas[x.area_registrada] ?? 'Sin área'} → ${areas[x.area_encontrada] ?? x.area_encontrada}` : '',
+  ].filter(Boolean);
+  const resultado = (x) => x.resultado === 'encontrado' ? (difs.includes(x) ? 'Con diferencias' : 'Coincide') : RESULTADOS[x.resultado];
+  const cifras = [
+    ['Equipos en la muestra', muestra.length, ''],
+    ['Coinciden con el inventario', sinDif.length, pct(sinDif.length, muestra.length)],
+    ['Encontrados con diferencias', difs.length, pct(difs.length, muestra.length)],
+    ['No localizados', noLoc.length, pct(noLoc.length, muestra.length)],
+    ...(pend.length ? [['Pendientes de validar', pend.length, pct(pend.length, muestra.length)]] : []),
+    ['Equipos que no estaban en el inventario', sobrantes.length, ''],
+  ];
+  const datos = [['Folio', v.folio], ['Unidad', `${unidad} (${v.clues})`], ['Fecha de la visita', fecha(v.fecha)],
+    ['Estado', cerrada ? `Cerrada el ${fecha(v.cerrada_en)}` : 'En curso (reporte preliminar)'], ['Planeó', v.creada_por_nombre],
+    ['Validaron', validaron.join(', ') || '—'], ['Muestra', muestraTexto]];
+  const archivo = `reporte_validacion_${v.folio}`;
+
+  const tabla = (cab, filas) => filas.length
+    ? `<table class="historial"><thead><tr>${cab.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${filas.map(f => `<tr>${f.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+    : '<p class="sutil">Ninguno.</p>';
+  const eqHtml = (e) => `<strong>${esc(e?.folio)}</strong> ${esc(nombreEq(e))}${e?.serie ? `<br><span class="sutil">S/N ${esc(e.serie)}</span>` : ''}`;
+  const pdf = () => imprimirHoja(`Reporte de validación · ${v.folio}`, archivo, `
+    <h3>Datos de la visita</h3><dl class="datos">${datos.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>
+    <h3>Resultado</h3>${tabla(['Concepto', 'Equipos', '%'], cifras.map(([t, n, p]) => [esc(t), `<strong>${n}</strong>`, esc(p)]))}
+    ${v.observaciones ? `<h3>Observaciones</h3><p>${esc(v.observaciones)}</p>` : ''}
+    <h3>Equipos encontrados con diferencias</h3>${tabla(['Equipo', 'Qué cambió', 'Nota'], difs.map(x => [eqHtml(x.equipos), dif(x).map(esc).join('<br>'), esc(x.nota ?? '')]))}
+    <h3>Equipos no localizados</h3>${tabla(['Equipo', 'Área registrada', 'Estado registrado', 'Nota'],
+      noLoc.map(x => [eqHtml(x.equipos), esc(areas[x.area_registrada] ?? ''), esc(ESTADOS[x.estado_registrado] ?? ''), esc(x.nota ?? '')]))}
+    ${pend.length ? `<h3>Equipos pendientes de validar</h3>${tabla(['Equipo', 'Área registrada'], pend.map(x => [eqHtml(x.equipos), esc(areas[x.area_registrada] ?? '')]))}` : ''}
+    <h3>Equipos que no estaban en el inventario</h3>${tabla(['Equipo', 'Área', 'Estado', 'Alta'],
+      sobrantes.map(s => [`${esc(s.nombre)}<br><span class="sutil">${esc([s.marca, s.modelo].filter(Boolean).join(' '))}${s.serie ? ' · S/N ' + esc(s.serie) : ''}</span>`,
+        esc(areas[s.area_id] ?? ''), esc(ESTADOS[s.estado] ?? ''), esc(s.folio_alta ? `Folio ${s.folio_alta}` : 'Sin alta')]))}
+    <h3>Muestra completa</h3>${tabla(['Equipo', 'Resultado', 'Validó', 'Fecha'],
+      muestra.map(x => [eqHtml(x.equipos), esc(resultado(x)), esc(x.validado_por_nombre ?? ''), esc(fecha(x.validado_en))]))}
+    ${firmas([[validaron.join(', '), 'Validó'], ['', 'Responsable de la unidad'], ['', 'Coordinación']])}`,
+  [`${unidad} (${v.clues}) · visita del ${fecha(v.fecha)}`, ...(cerrada ? [] : ['PRELIMINAR: la visita sigue en curso'])]);
+
+  const excel = () => api.descargarLibro([
+    { nombre: 'Resumen', filas: [...datos.map(([t, d]) => ({ Concepto: t, Valor: d })), { Concepto: '', Valor: '' },
+      ...cifras.map(([t, n, p]) => ({ Concepto: t, Valor: n, Porcentaje: p })),
+      ...(v.observaciones ? [{ Concepto: 'Observaciones', Valor: v.observaciones }] : [])] },
+    { nombre: 'Muestra', filas: muestra.map(x => ({ Folio: x.equipos?.folio, Equipo: x.equipos?.nombre_original, Marca: x.equipos?.marca, Modelo: x.equipos?.modelo,
+      Serie: x.equipos?.serie, Resultado: resultado(x), 'Área registrada': areas[x.area_registrada] ?? '', 'Área encontrada': x.area_encontrada ? areas[x.area_encontrada] ?? '' : '',
+      'Estado registrado': ESTADOS[x.estado_registrado] ?? '', 'Estado encontrado': ESTADOS[x.estado_encontrado] ?? '', Diferencias: x.resultado === 'encontrado' ? dif(x).join('; ') : '',
+      Nota: x.nota ?? '', Validó: x.validado_por_nombre ?? '', 'Fecha de validación': fecha(x.validado_en) })) },
+    { nombre: 'No inventariados', filas: sobrantes.map(s => ({ Equipo: s.nombre, Marca: s.marca, Modelo: s.modelo, Serie: s.serie, Área: areas[s.area_id] ?? '',
+      Estado: ESTADOS[s.estado] ?? '', Nota: s.nota ?? '', Registró: s.registrado_por_nombre, 'Folio de alta': s.folio_alta ?? '' })) },
+  ], `${archivo}.xlsx`);
+  return { pdf, excel };
+}
 
 // La app avisa cuando envió lo pendiente (al volver la señal) para refrescar la visita abierta.
 let refrescar = null;
@@ -202,9 +264,13 @@ export async function montarValidacion(raiz, ctx) {
       ? `muestra definida del ${esc(v.porcentaje)} % de los equipos con ` +
         Object.entries(v.criterios).map(([k, val]) => `${esc(CRITERIOS[k].split(' (')[0].toLowerCase())}: <strong>${esc(textoCriterio(k, val))}</strong>`).join(', ')
       : `muestra aleatoria del ${esc(v.porcentaje)} %`;
+    const muestraTexto = v.tipo_muestra === 'definida'
+      ? `Definida, ${v.porcentaje} % de los equipos con ` + Object.entries(v.criterios).map(([k, val]) => `${CRITERIOS[k].split(' (')[0].toLowerCase()}: ${textoCriterio(k, val)}`).join(', ')
+      : `Aleatoria, ${v.porcentaje} % del inventario de la unidad`;
     const abierta = v.estado === 'en_curso' && ctx.central;
     const enc = muestra.filter(x => x.resultado === 'encontrado').length, nl = muestra.filter(x => x.resultado === 'no_localizado').length;
     const difs = muestra.filter(x => x.resultado === 'encontrado' && (x.estado_encontrado !== x.estado_registrado || (x.area_encontrada && x.area_encontrada !== x.area_registrada)));
+    const reporte = () => reporteVisita({ v, muestra, sobrantes, difs, muestraTexto, unidad: unidades[v.clues] || v.clues, areas });
     const equipo = (e) => `${esc(e?.folio)} · ${esc(e?.nombre_original)}<br><span class="sutil">${esc([e?.marca, e?.modelo].filter(Boolean).join(' '))}${e?.serie ? ' · S/N ' + esc(e.serie) : ''}</span>`;
     const cambio = (antes, despues, mapa) => despues && despues !== antes ? `${esc(mapa[antes] ?? '—')} → <strong>${esc(mapa[despues])}</strong>` : esc(mapa[antes] ?? '');
     raiz.innerHTML = `
@@ -222,6 +288,9 @@ export async function montarValidacion(raiz, ctx) {
       ${v.observaciones ? `<p class="motivo">${esc(v.observaciones)}</p>` : ''}
       ${abierta ? `<p class="sutil">${copiaLocal ? '<strong>Sin conexión:</strong> se muestra la copia guardada en este equipo. Puede seguir capturando.'
         : 'Guardada en este equipo: si se pierde la señal, puede seguir capturando y se enviará después.'}</p>` : ''}
+      <div class="filtros"><button type="button" id="v-pdf" class="secundario">Reporte en PDF</button>
+        <button type="button" id="v-excel" class="secundario">Reporte en Excel</button>
+        ${v.estado === 'cerrada' ? '' : '<span class="sutil">La visita sigue en curso: el reporte saldrá como preliminar.</span>'}</div>
       <div id="v-pendientes">${await avisoPendientes(id, datos.muestra)}</div>
       ${abierta ? '<p class="sutil">Al cerrar la visita, lo pendiente cuenta como no localizado y el estado y área encontrados se actualizan en el inventario.</p>' : ''}
       <h3>Equipos de la muestra</h3>
@@ -244,6 +313,8 @@ export async function montarValidacion(raiz, ctx) {
       ${abierta ? '<div class="filtros"><button type="button" id="v-cerrar">Cerrar visita</button></div>' : ''}`;
 
     $('#v-volver', raiz).onclick = lista;
+    $('#v-pdf', raiz).onclick = () => reporte().pdf();
+    $('#v-excel', raiz).onclick = () => reporte().excel();
     raiz.onclick = async (ev) => {
       const b = ev.target;
       if (b.dataset.foto) return verFoto(b.dataset.foto);
