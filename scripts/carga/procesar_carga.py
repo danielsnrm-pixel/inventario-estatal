@@ -118,12 +118,12 @@ SIN_DATO = {'S N', 'SN', 'SIN SERIE', 'SIN NUMERO', 'SIN NUMERO DE SERIE', 'N A'
 
 def normalizar_estado(v):
     if vacio(v):
-        return None, 'Sin estado: complete funcional, no funcional o en espera de baja'
+        return None, 'Sin estado: entrará como Por verificar'
     t = clave_texto(v)
     for patron, estado, aviso in ESTADOS:
         if re.search(patron, t):
             return estado, aviso
-    return None, f'Estado no reconocido ("{v}")'
+    return None, f'Estado no reconocido ("{v}"): entrará como Por verificar'
 
 
 def normalizar_propiedad(v):

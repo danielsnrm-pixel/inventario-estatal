@@ -97,7 +97,7 @@ export function puntaje(e, fallas, anioActual = new Date().getFullYear()) {
     criticidad: { 1: 25, 2: 15, 3: 5 }[e.criticidad] ?? 0,
     fallas: Math.min(recientes.length, 5) * 4,
     fuera: Math.min(Math.round(dias / 30), 5) * 3,
-    estado: e.estado === 'funcional' ? 0 : 10,
+    estado: ['no_funcional', 'espera_baja'].includes(e.estado) ? 10 : 0,
   };
   return { ...p, total: p.edad + p.criticidad + p.fallas + p.fuera + p.estado, edad_anios: edad, num_fallas: recientes.length, dias_fuera: dias };
 }

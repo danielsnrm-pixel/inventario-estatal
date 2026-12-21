@@ -24,7 +24,7 @@ test('tablero: totales por región y estado, y críticos que no funcionan, segú
   await expect(cifras.locator('.cifra', { hasText: 'Críticos sin funcionar' })).toContainText('1');
   const region = page.locator('#t-region');
   await expect(region.locator('tr', { hasText: 'Centro' })).toContainText('2 de 12');
-  await expect(region.locator('tbody tr').last()).toHaveText(/^Total\s*3\s*2\s*2\s*0\s*4\s*50%$/);
+  await expect(region.locator('tbody tr').last()).toHaveText(/^Total\s*3\s*2\s*2\s*0\s*0\s*4\s*50%$/);
   await expect(page.locator('#t-nivel')).toContainText('Mediana');
   await expect(page.locator('#t-criticos')).toContainText('C-DESF-1');
   await expect(page.locator('#t-criticos')).toContainText('Huasteca Norte');

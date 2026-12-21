@@ -265,6 +265,14 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.11.0**: **equipos por verificar** (migración 0029). Regla de Daniel (21 dic 2026): el inventario entra lo más
+  completo posible y las unidades corrigen y mantienen al día datos y estados. Al importar, un equipo sin estado entra
+  como *Por verificar*. La unidad lo encuentra con el filtro de estado y le pone su estado (ya no puede regresarlo a
+  Por verificar). El tablero lo cuenta aparte y no lo suma a Funcionando. Los críticos por verificar salen en la lista
+  de críticos sin funcionar, y no suman puntos de no funcional en la prioridad de sustitución. Una serie que ya existe
+  en la unidad solo se rechaza si es el mismo equipo: mismo inventario (sin contar espacios, guiones ni ceros a la
+  izquierda), o sin inventario en ambos y mismo nombre. La importación ya no guarda el texto "undefined" en las
+  columnas que el archivo no trae; la migración limpia los 561 equipos de Rioverde que lo tenían.
 - **v1.10.1**: **arreglos de pantalla**. Las ventanas ya no se cortan a la derecha cuando una lista o una tabla trae textos
   largos (*Contrato y propiedad*, *Reportar falla*, contratos y proyectos, dictamen en el teléfono). En el teléfono el menú de
   pestañas pasa a otro renglón en vez de ensanchar toda la página, y las tablas anchas se deslizan dentro de su recuadro. El

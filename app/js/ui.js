@@ -1,7 +1,9 @@
 // Utilidades de interfaz compartidas.
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const ESTADOS = { funcional: 'Funcional', no_funcional: 'No funcional', espera_baja: 'En espera de baja' };
+export const ESTADOS = { funcional: 'Funcional', no_funcional: 'No funcional', espera_baja: 'En espera de baja', por_verificar: 'Por verificar' };
+// Estados que se pueden asignar a mano: "Por verificar" solo lo pone la importación cuando el archivo no trae estado.
+export const ESTADOS_ASIGNABLES = { funcional: 'Funcional', no_funcional: 'No funcional', espera_baja: 'En espera de baja' };
 export const NIVELES = { alta: 'Alta', mediana: 'Mediana', baja: 'Baja', mediana_baja: 'Mediana/baja' };
 // Fecha AAAA-MM-DD en la hora local (toISOString usa la hora universal: después de las 6 pm daba el día siguiente).
 export const fechaLocal = (v = new Date()) => new Date(v).toLocaleDateString('en-CA');

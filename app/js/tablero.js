@@ -6,7 +6,7 @@ import { montarResumen } from './resumen.js';
 // La base limita el alcance: la unidad ve lo suyo, la oficina regional su región, Coordinación todo el estado.
 const num = (n) => Number(n || 0).toLocaleString('es-MX');
 const pct = (a, b) => (b ? `${Math.round((a / b) * 100)}%` : '—');
-const ORDEN_ESTADOS = ['funcional', 'no_funcional', 'espera_baja'];
+const ORDEN_ESTADOS = ['funcional', 'no_funcional', 'espera_baja', 'por_verificar'];
 
 function sumar(filas, filtro = () => true) {
   return filas.filter(filtro).reduce((s, f) => s + f.equipos, 0);
@@ -37,7 +37,7 @@ export async function montarTablero(raiz, ctx) {
     <h2>Por región</h2><div class="desplazable"><table id="t-region"></table></div>
     <h2>Por nivel tecnológico</h2><div class="desplazable"><table id="t-nivel"></table></div>
     <h2>Equipo crítico que no funciona</h2>
-    <p class="sutil">Criticidad 1 (soporte de vida) en estado no funcional o en espera de baja.</p>
+    <p class="sutil">Criticidad 1 (soporte de vida) no funcional, en espera de baja o por verificar.</p>
     <div class="filtros"><button id="desc-criticos" class="secundario">Descargar Excel</button></div>
     <div class="desplazable"><table id="t-criticos"></table></div>`;
 
@@ -52,6 +52,7 @@ export async function montarTablero(raiz, ctx) {
     cifra('Funcionando', num(funcionando), pct(funcionando, total)) +
     cifra('No funcionales', num(sumar(filas, f => f.estado === 'no_funcional'))) +
     cifra('En espera de baja', num(sumar(filas, f => f.estado === 'espera_baja'))) +
+    cifra('Por verificar', num(sumar(filas, f => f.estado === 'por_verificar')), 'sin estado en el archivo de carga') +
     cifra('Críticos sin funcionar', num(criticos.length), 'criticidad 1', criticos.length > 0) +
     cifra('Sin clave CNIS', num(sumar(filas, f => f.sin_cnis)), 'pendientes de asignar') +
     cifra('Sin criticidad', num(sumar(filas, f => !f.sin_cnis && f.criticidad == null)), 'clave sin clasificar');

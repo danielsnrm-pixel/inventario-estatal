@@ -124,7 +124,7 @@ export async function montarAdmin(raiz, ctx) {
       const faltan = ['nombre_original', 'estado'].filter(c => filas.length && !(c in filas[0]));
       if (!filas.length || faltan.length) { avisar(`El archivo no tiene el formato de carga${faltan.length ? ': faltan ' + faltan.join(', ') : ''}`); return; }
       renglones = filas.map(x => x.__rowNum__ + 1); // número real de renglón en Excel
-      const limpias = filas.map(x => Object.fromEntries(COLUMNAS_CARGA.filter(c => x[c] !== null && x[c] !== '').map(c => [c, c === 'costo' ? String(x[c]).replace(/[$,\s]/g, '') : String(x[c]).trim()])));
+      const limpias = filas.map(x => Object.fromEntries(COLUMNAS_CARGA.filter(c => x[c] != null && String(x[c]).trim() !== '').map(c => [c, c === 'costo' ? String(x[c]).replace(/[$,\s]/g, '') : String(x[c]).trim()])));
       r = await intentar(() => api.importarInventarioUnidad(unidad, f.name, limpias));
     }
     const nombreRegion = region(unidad.oficina_id);

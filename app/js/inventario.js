@@ -1,7 +1,7 @@
 import * as api from './api.js';
 import { abrirExpediente, PROPIEDAD } from './expediente.js';
 import { comenzarProceso } from './bajas.js';
-import { $, esc, ESTADOS, NIVELES, opciones, pedir, intentar, avisar, hoy } from './ui.js';
+import { $, esc, ESTADOS, ESTADOS_ASIGNABLES, NIVELES, opciones, pedir, intentar, avisar, hoy } from './ui.js';
 
 const CAMPOS_SOLICITUD = { serie: 'Número de serie', marca: 'Marca', modelo: 'Modelo', num_inventario: 'Número de inventario', anio_adquisicion: 'Año de adquisición' };
 
@@ -65,7 +65,7 @@ export async function montarInventario(raiz, ctx) {
         <td>${editable ? `<select data-campo="area_id" aria-label="Área">${opciones(mapaAreas, e.area_id, '—')}</select>` : esc(e.areas?.nombre)}</td>
         <td class="equipo">${esc(e.cat_cnis?.nombre || e.nombre_original)}${e.cnis_clave ? '' : '<span class="etiqueta">Pendiente CNIS</span>'}${prestamo ? `<span class="etiqueta">${esc(prestamo)}</span>` : ''}</td>
         <td>${esc(e.marca)}</td><td>${esc(e.modelo)}</td><td>${esc(e.serie)}</td><td>${esc(e.num_inventario)}</td>
-        <td>${editable ? `<select data-campo="estado" aria-label="Estado">${opciones(ESTADOS, e.estado)}</select>` : esc(ESTADOS[e.estado])}</td>
+        <td>${editable ? `<select data-campo="estado" aria-label="Estado">${e.estado === 'por_verificar' ? opciones(ESTADOS_ASIGNABLES, '', 'Por verificar') : opciones(ESTADOS_ASIGNABLES, e.estado)}</select>` : esc(ESTADOS[e.estado])}</td>
         <td>${esc(NIVELES[e.nivel_tecnologico])}</td><td>${esc(e.criticidad)}</td>
         ${central ? `<td>${costos[e.id] != null ? Number(costos[e.id]).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }) : ''}</td>` : ''}
         <td class="acciones"><button data-accion="expediente" class="secundario">Expediente</button>
@@ -83,7 +83,7 @@ export async function montarInventario(raiz, ctx) {
   let espera; $('#filtros', raiz).oninput = (e) => { if (e.target.name === 'texto') { clearTimeout(espera); espera = setTimeout(cargar, 400); } };
 
   $('#tabla', raiz).onchange = async (ev) => {
-    const campo = ev.target.dataset.campo; if (!campo) return;
+    const campo = ev.target.dataset.campo; if (!campo || (campo === 'estado' && !ev.target.value)) return;
     ev.stopPropagation();
     const id = Number(ev.target.closest('tr').dataset.id);
     const valor = campo === 'area_id' ? (ev.target.value ? Number(ev.target.value) : null) : ev.target.value;
@@ -176,7 +176,7 @@ export async function montarInventario(raiz, ctx) {
       <label>Marca <input name="marca"></label><label>Modelo <input name="modelo"></label>
       <label>Número de serie <input name="serie"></label><label>Número de inventario <input name="num_inventario"></label>
       <label>Área <select name="area_id">${opciones(mapaAreas, '', '—')}</select></label>
-      <label>Estado <select name="estado">${opciones(ESTADOS, 'funcional')}</select></label>
+      <label>Estado <select name="estado">${opciones(ESTADOS_ASIGNABLES, 'funcional')}</select></label>
       <label>Año de adquisición <input name="anio_adquisicion" type="number" min="1950" max="2100"></label>`, 'Dar de alta');
     if (d) {
       const folio = await intentar(() => api.darAlta({ ...d, area_id: d.area_id ? Number(d.area_id) : null, anio_adquisicion: d.anio_adquisicion ? Number(d.anio_adquisicion) : null }));

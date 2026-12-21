@@ -106,8 +106,8 @@ Los archivos ya preparados están en la carpeta `carga-inicial/catalogos` (se re
   `resumen_procesamiento.xlsx` dice cuántos equipos y avisos tiene cada archivo.
 - [ ] Corregir en la hoja Carga lo que haga falta y, opcional, anotar en un `equivalencias.xlsx` (columnas *nombre*,
       *cnis_clave*) los nombres que se asignaron a mano: la siguiente unidad sale mejor (`--equivalencias equivalencias.xlsx`).
-- [ ] Importar cada archivo en *Administración › Importar inventario de una unidad*. Los renglones sin estado o con
-      serie repetida se rechazan y la pantalla dice cuáles; se corrigen y se vuelven a importar solo esos.
+- [ ] Importar cada archivo en *Administración › Importar inventario de una unidad*. Desde la v1.11.0 los renglones sin estado entran como Por verificar. Los renglones con
+      la misma serie y el mismo inventario se rechazan y la pantalla dice cuáles.
 
 ## 11. Antes de abrirla a todas las unidades
 

@@ -72,6 +72,13 @@ function filtrar(filas, params) {
   return filas;
 }
 
+// Igual que importar_equipos (0029): estado vacío = por verificar; la serie repetida solo rechaza el mismo equipo.
+const estadoDe = (f) => String(f.estado ?? '').trim().toLowerCase() || 'por_verificar';
+const inv = (v) => String(v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(?<=[A-Z])0+(?=\d)/g, '');
+const mismoEquipo = (e, f) => (inv(f.num_inventario) !== '' && inv(e.num_inventario) === inv(f.num_inventario)) ||
+  (inv(f.num_inventario) === '' && inv(e.num_inventario) === '' &&
+   String(e.nombre_original).trim().slice(0, 25).toUpperCase() === String(f.nombre_original).trim().slice(0, 25).toUpperCase());
+
 async function instalarMock(page, estado) {
   const s = estado || estadoInicial();
   let yo = null;
@@ -562,10 +569,10 @@ async function instalarMock(page, estado) {
         if (reg) a.p_filas = a.p_filas.map(f => ({ ...f, clues: reg.clues }));
         a.p_filas.forEach((f, i) => {
           if (!s.unidades.some(u => u.clues === f.clues)) rechazos.push({ fila: i + 1, motivo: 'CLUES inexistente' });
-          else if (!['funcional', 'no_funcional', 'espera_baja'].includes(f.estado)) rechazos.push({ fila: i + 1, motivo: 'Estado inválido' });
-          else if (s.equipos.some(e => e.clues === f.clues && e.serie === f.serie)) rechazos.push({ fila: i + 1, motivo: 'Serie repetida en la unidad' });
+          else if (!['funcional', 'no_funcional', 'espera_baja', 'por_verificar'].includes(estadoDe(f))) rechazos.push({ fila: i + 1, motivo: 'Estado inválido' });
+          else if (f.serie && s.equipos.some(e => e.clues === f.clues && e.serie === f.serie && mismoEquipo(e, f))) rechazos.push({ fila: i + 1, motivo: 'Serie repetida en la unidad' });
           else if (!['propio', 'comodato', 'arrendamiento'].includes((f.propiedad || 'propio').trim().toLowerCase())) rechazos.push({ fila: i + 1, motivo: 'Propiedad inválida' });
-          else { ok++; s.equipos.push({ id: ++s.sig, folio: `EM-${String(s.sig).padStart(6, '0')}`, ...f, propiedad: (f.propiedad || 'propio').trim().toLowerCase(), estado_registro: 'activo' }); }
+          else { ok++; s.equipos.push({ id: ++s.sig, folio: `EM-${String(s.sig).padStart(6, '0')}`, ...f, estado: estadoDe(f), propiedad: (f.propiedad || 'propio').trim().toLowerCase(), estado_registro: 'activo' }); }
         });
         const imp = { id: 1, archivo: a.p_archivo, total: a.p_filas.length, aceptados: ok, rechazados: rechazos.length, rechazos };
         return json(route, reg ? { ...reg, importacion: imp } : imp);

@@ -1,6 +1,6 @@
 import * as api from './api.js';
 import * as local from './sinconexion.js';
-import { $, esc, opciones, pedir, intentar, avisar, ESTADOS, NIVELES, hoy } from './ui.js';
+import { $, esc, opciones, pedir, intentar, avisar, ESTADOS, ESTADOS_ASIGNABLES, NIVELES, hoy } from './ui.js';
 import { imprimirHoja, firmas } from './impresion.js';
 
 // Visitas de validación por muestreo.
@@ -332,7 +332,7 @@ export async function montarValidacion(raiz, ctx) {
       if (b.dataset.accion === 'encontrado') {
         const x = muestra.find(m => m.equipo_id === Number(fila.dataset.id));
         const d = await pedir(`Encontrado: ${x.equipos?.folio}`, `
-          <label>Estado en que se encontró <select name="estado">${opciones(ESTADOS, x.estado_encontrado || x.estado_registrado)}</select></label>
+          <label>Estado en que se encontró <select name="estado" required>${opciones(ESTADOS_ASIGNABLES, x.estado_encontrado || x.estado_registrado, 'Elegir…')}</select></label>
           <label>Área donde se encontró <select name="area_id">${opciones(areas, x.area_encontrada || x.area_registrada || '', 'Sin área')}</select></label>
           ${campoFoto}<label>Nota <textarea name="nota">${esc(x.nota ?? '')}</textarea></label>`);
         if (!d) return;
@@ -357,7 +357,7 @@ export async function montarValidacion(raiz, ctx) {
           <label>Nombre del equipo <input name="nombre" required></label>
           <label>Marca <input name="marca"></label><label>Modelo <input name="modelo"></label><label>Serie <input name="serie"></label>
           <label>Área <select name="area_id">${opciones(areas, '', 'Sin área')}</select></label>
-          <label>Estado <select name="estado">${opciones(ESTADOS, 'funcional')}</select></label>
+          <label>Estado <select name="estado">${opciones(ESTADOS_ASIGNABLES, 'funcional')}</select></label>
           ${campoFoto}<label>Nota <textarea name="nota"></textarea></label>`);
         if (!d) return;
         const foto = await intentar(() => prepararFoto(id, d.foto, 's'));

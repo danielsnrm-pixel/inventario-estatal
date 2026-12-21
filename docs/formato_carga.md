@@ -9,11 +9,11 @@ nivel de atención, municipio) y la oficina regional a la que pertenece; la unid
 | --- | --- | --- |
 | clues | No | Se toma de los datos de la unidad capturados en pantalla. Si viene, debe ser la misma CLUES; un archivo con otra CLUES se rechaza completo |
 | nombre_original | Sí | Nombre del equipo tal como lo escribió la unidad |
-| estado | Sí | `funcional`, `no_funcional` o `espera_baja` |
+| estado | No | `funcional`, `no_funcional` o `espera_baja`. Vacío = `por_verificar` (desde v1.11.0); la unidad le pone su estado después |
 | area | No | Área estándar; si no existe se crea |
 | area_original | No | Área tal como la escribió la unidad |
 | cnis_clave | No | Clave existente en CAT_CNIS; vacía = pendiente de clave CNIS |
-| marca, modelo, serie, num_inventario | No | Texto. La serie no puede repetirse dentro de la misma unidad |
+| marca, modelo, serie, num_inventario | No | Texto. Si la serie ya existe en la unidad, el renglón se rechaza solo cuando es el mismo equipo: mismo número de inventario (sin contar espacios, guiones ni ceros a la izquierda), o sin inventario en ambos y mismo nombre |
 | anio_adquisicion | No | Año de 4 dígitos |
 | tipo_mantenimiento, contrato | No | Texto |
 | costo | No | Número sin comas ni signo de pesos |

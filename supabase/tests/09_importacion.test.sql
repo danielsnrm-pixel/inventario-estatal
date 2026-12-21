@@ -6,10 +6,10 @@ reset role; select login_como('admin@test');
 create temp table r as select * from importar_equipos('HG_PRUEBA_A.xlsx', $j$[
  {"clues":"SLTEST000001","area":"Quirófano","area_original":"QX","nombre_original":"ELECTROCAUTERIO","cnis_clave":"531.002","marca":"Valleylab","modelo":"FT10","serie":"Q-1","estado":"funcional","costo":350000},
  {"clues":"SLFALSA00001","nombre_original":"X","estado":"funcional"},
- {"clues":"SLTEST000001","nombre_original":"VENTILADOR","serie":"A-VENT-1","estado":"funcional"},
+ {"clues":"SLTEST000001","nombre_original":"VENTILADOR","serie":"A-VENT-1","num_inventario":"INV 001","estado":"funcional"},
  {"clues":"SLTEST000001","nombre_original":"MONITOR","serie":"Q-9","estado":"roto"},
  {"clues":"SLTEST000001","nombre_original":"MONITOR","cnis_clave":"999.999","serie":"Q-8","estado":"funcional"},
- {"clues":"SLTEST000001","nombre_original":"MONITOR","serie":"Q-1","estado":"funcional"}
+ {"clues":"SLTEST000001","nombre_original":"ELECTROCAUTERIO","serie":"Q-1","estado":"funcional"}
 ]$j$::jsonb);
 select is((select aceptados from r), 1, '1 aceptado');
 select is((select rechazados from r), 5, '5 rechazados');

@@ -55,7 +55,7 @@ INSTRUCCIONES = [
     ('2. En la hoja INVENTARIO registre un renglón por cada equipo médico (no mobiliario ni instrumental).', False),
     ('3. Escriba el nombre del equipo como lo llaman en la unidad; no necesita la clave CNIS.', False),
     ('4. Copie marca, modelo y número de serie tal como aparecen en la placa del equipo.', False),
-    ('5. Estado: Funcional (trabaja aunque tenga detalles), No funcional (no se puede usar) o En espera de baja.', False),
+    ('5. Estado: Funcional (trabaja aunque tenga detalles), No funcional (no se puede usar) o En espera de baja. Si no lo sabe, déjelo vacío: entrará como Por verificar.', False),
     ('6. Si tiene su propio archivo de activo fijo, puede mandarlo tal cual: el equipo estatal lo procesa.', False),
     ('7. Costo: solo si lo conoce (factura o resguardo). En la plataforma el costo solo lo ven Coordinación y el administrador.', False),
     ('8. Propiedad: escriba Comodato o Arrendamiento solo si el equipo no es de la unidad. Si la deja vacía, el equipo se toma como propio.', False),
