@@ -121,7 +121,7 @@ async function montarFicha(raiz, ctx) {
     const lista = Object.fromEntries(todos.filter(c => !vigentes.has(c.id)).map(c => [c.id, `${c.numero} · ${TIPOS_CONTRATO[c.tipo]} · ${c.proveedor}`]));
     const cerrar = x.contratos.filter(c => !c.hasta);
     const d = await pedir(`Contrato y propiedad · ${e.folio}`, `
-      <label>Propiedad <select name="propiedad">${opciones(PROPIEDAD, e.propiedad ?? '', 'Sin dato')}</select></label>
+      <label>Propiedad <select name="propiedad">${opciones(PROPIEDAD, e.propiedad || 'propio')}</select></label>
       <label>Fin de la garantía <input name="garantia_fin" type="date" value="${esc(e.garantia_fin ?? '')}"></label>
       <label>Agregar contrato <select name="contrato_id">${opciones(lista, '', 'No agregar')}</select></label>
       <label>Desde <input name="desde" type="date"></label>
@@ -130,7 +130,7 @@ async function montarFicha(raiz, ctx) {
         <input type="checkbox" name="cerrar_${c.contrato_id}"> ${esc(c.contratos.numero)} · ${esc(c.contratos.proveedor)}</label>`).join('')}
         <label>Fecha de término <input name="hasta" type="date" value="${hoy()}"></label></fieldset>` : ''}`);
     if (!d) return;
-    if ((d.propiedad || null) !== (e.propiedad || null)) await intentar(() => api.fijarPropiedad(e.id, d.propiedad));
+    if ((d.propiedad || 'propio') !== (e.propiedad || 'propio')) await intentar(() => api.fijarPropiedad(e.id, d.propiedad));
     if ((d.garantia_fin || null) !== (e.garantia_fin || null)) await intentar(() => api.fijarGarantia(e.id, d.garantia_fin));
     for (const c of cerrar) if (d['cerrar_' + c.contrato_id]) await intentar(() => api.cerrarContratoEquipo(e.id, c.contrato_id, d.hasta));
     if (d.contrato_id) await intentar(() => api.asignarContrato(e.id, Number(d.contrato_id), d.desde));
@@ -182,7 +182,7 @@ function fichaHtml(x, unidades) {
         <dt>Año de adquisición</dt><dd>${esc(e.anio_adquisicion)}</dd>
         <dt>Estado</dt><dd>${e.estado_registro === 'baja' ? 'Eliminado del inventario' : esc(ESTADOS[e.estado])}</dd>
         <dt>Nivel tecnológico / criticidad</dt><dd>${esc(NIVELES[e.nivel_tecnologico])} / ${esc(e.criticidad)}</dd>
-        <dt>Propiedad</dt><dd>${esc(PROPIEDAD[e.propiedad]) || '<span class="sutil">Sin dato</span>'}</dd>
+        <dt>Propiedad</dt><dd>${esc(PROPIEDAD[e.propiedad || 'propio'])}</dd>
         <dt>Garantía</dt><dd>${e.garantia_fin ? `hasta ${esc(fecha(e.garantia_fin))}${e.garantia_fin < hoy() ? ' (vencida)' : ''}` : '<span class="sutil">Sin dato</span>'}</dd>
         <dt>Proyecto de sustitución</dt><dd>${x.proyecto ? `${esc(x.proyecto.folio)} · ${esc(x.proyecto.nombre)} (${esc(ESTADOS_PROYECTO[x.proyecto.estado])})` : '<span class="sutil">Ninguno</span>'}</dd>
         ${e.tipo_mantenimiento || e.contrato ? `<dt>Dato de la carga inicial</dt><dd>${esc([e.tipo_mantenimiento, e.contrato].filter(Boolean).join(' · '))}</dd>` : ''}

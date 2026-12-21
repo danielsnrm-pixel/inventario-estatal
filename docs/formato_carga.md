@@ -17,7 +17,8 @@ nivel de atención, municipio) y la oficina regional a la que pertenece; la unid
 | anio_adquisicion | No | Año de 4 dígitos |
 | tipo_mantenimiento, contrato | No | Texto |
 | costo | No | Número sin comas ni signo de pesos |
+| propiedad | No | `propio`, `comodato` o `arrendamiento` (sin importar mayúsculas). Vacía = `propio` |
 
 Motivos de rechazo por renglón: `Falta el nombre del equipo`, `Estado inválido`,
-`Clave CNIS inexistente`, `Serie repetida en la unidad`, `Año inválido`, `Costo inválido`.
+`Clave CNIS inexistente`, `Serie repetida en la unidad`, `Año inválido`, `Costo inválido`, `Propiedad inválida`.
 Los renglones válidos se cargan aunque otros se rechacen.

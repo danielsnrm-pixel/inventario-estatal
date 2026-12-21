@@ -265,6 +265,11 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.10.0**: **propiedad del equipo al importar**. El archivo de carga, la plantilla de Excel para las unidades y
+  `procesar_carga.py` traen la columna *propiedad* (`propio`, `comodato` o `arrendamiento`). Regla: si no se especifica que
+  es de comodato o arrendamiento, el equipo es **propio**. La migración `0028` deja como propios los equipos que no tenían
+  dato y la propiedad ya no puede quedar vacía; en el *Expediente* la opción «Sin dato» desaparece. Para actualizar desde la
+  v1.9: aplicar la migración 0028 en Supabase y publicar la app.
 - **v1.9.0**: **reporte de la visita de validación**. En *Herramientas › Validación*, al abrir una visita hay dos botones:
   **Reporte en PDF** (con membrete, por la impresión del navegador) y **Reporte en Excel** (hojas *Resumen*, *Muestra* y
   *No inventariados*). Trae la unidad, la fecha, quién planeó y quién validó, cómo se definió la muestra, cuántos equipos

@@ -65,11 +65,11 @@ test('la unidad A presta un equipo y la unidad B lo ve en préstamo', async ({ p
 });
 
 test('el administrador importa el inventario de una unidad nueva y la región la ve en su lista', async ({ page }) => {
-  await instalarMock(page);
+  const s = await instalarMock(page);
   const hoja = XLSX.utils.json_to_sheet([
     { nombre_original: 'BASCULA', estado: 'funcional', serie: 'N-1', costo: '$9,000' },
     { nombre_original: 'MONITOR', estado: 'roto', serie: 'N-2' },
-    { nombre_original: 'REFRIGERADOR', estado: 'funcional', serie: 'N-3' },
+    { nombre_original: 'REFRIGERADOR', estado: 'funcional', serie: 'N-3', propiedad: 'Comodato' },
   ]);
   const libro = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(libro, hoja, 'Carga');
   const archivo = path.join(os.tmpdir(), 'carga_unidad.xlsx'); XLSX.writeFile(libro, archivo);
@@ -87,6 +87,8 @@ test('el administrador importa el inventario de una unidad nueva y la región la
   await expect(page.locator('#resultado-imp')).toContainText('SLNUEVA00001 registrada en la región Centro');
   await expect(page.locator('#resultado-imp')).toContainText('2 aceptado(s), 1 rechazado(s)');
   await expect(page.locator('#resultado-imp')).toContainText('Renglón 3: Estado inválido');
+  expect(s.equipos.find(e => e.serie === 'N-1').propiedad).toBe('propio');
+  expect(s.equipos.find(e => e.serie === 'N-3').propiedad).toBe('comodato');
   fs.unlinkSync(archivo);
 
   // Una CLUES ya registrada precarga sus datos y avisa si cambia de región.

@@ -26,8 +26,10 @@ COLUMNAS = [
     ('Año de adquisición', 12, 'Opcional, 4 dígitos'),
     ('Costo', 14, 'Opcional, si lo conoce: costo de adquisición en pesos, sin signo'),
     ('Observaciones', 34, 'Opcional: falla, si está prestado, etc.'),
+    ('Propiedad', 16, 'Propio, Comodato o Arrendamiento. Si lo deja vacío se toma como propio'),
 ]
 ESTADOS = ['Funcional', 'No funcional', 'En espera de baja']
+PROPIEDADES = ['Propio', 'Comodato', 'Arrendamiento']
 AREAS = [
     'Admisión continua / Urgencias', 'Anatomía patológica', 'Banco de sangre', 'CEyE', 'Consulta externa',
     'Consultorio de medicina general', 'Consultorio dental', 'Curaciones / Procedimientos', 'Endoscopia',
@@ -56,7 +58,8 @@ INSTRUCCIONES = [
     ('5. Estado: Funcional (trabaja aunque tenga detalles), No funcional (no se puede usar) o En espera de baja.', False),
     ('6. Si tiene su propio archivo de activo fijo, puede mandarlo tal cual: el equipo estatal lo procesa.', False),
     ('7. Costo: solo si lo conoce (factura o resguardo). En la plataforma el costo solo lo ven Coordinación y el administrador.', False),
-    ('8. Guarde el archivo con la CLUES en el nombre, por ejemplo SPIMB000042_inventario.xlsx, y envíelo a su oficina regional.', False),
+    ('8. Propiedad: escriba Comodato o Arrendamiento solo si el equipo no es de la unidad. Si la deja vacía, el equipo se toma como propio.', False),
+    ('9. Guarde el archivo con la CLUES en el nombre, por ejemplo SPIMB000042_inventario.xlsx, y envíelo a su oficina regional.', False),
     ('', False),
     ('No cambie los encabezados ni el orden de las columnas.', True),
 ]
@@ -108,6 +111,8 @@ def generar(salida: Path) -> Path:
         listas.cell(row=i, column=1, value=v)
     for i, v in enumerate(AREAS, start=1):
         listas.cell(row=i, column=2, value=v)
+    for i, v in enumerate(PROPIEDADES, start=1):
+        listas.cell(row=i, column=3, value=v)
     listas.sheet_state = 'hidden'
 
     ultima = FILAS + 2
@@ -121,7 +126,9 @@ def generar(salida: Path) -> Path:
                               showErrorMessage=True, errorTitle='Costo', error='Escriba solo el número, sin signo de pesos ni comas')
     dv_anio = DataValidation(type='whole', operator='between', formula1='1950', formula2='2030', allow_blank=True,
                              showErrorMessage=True, errorTitle='Año', error='Escriba el año con 4 dígitos (1950 a 2030)')
-    for dv, col in ((dv_estado, 'H'), (dv_area, 'G'), (dv_anio, 'I'), (dv_costo, 'J')):
+    dv_prop = DataValidation(type='list', formula1=f'=LISTAS!$C$1:$C${len(PROPIEDADES)}', allow_blank=True,
+                             showErrorMessage=True, errorTitle='Propiedad', error='Elija Propio, Comodato o Arrendamiento')
+    for dv, col in ((dv_estado, 'H'), (dv_area, 'G'), (dv_anio, 'I'), (dv_costo, 'J'), (dv_prop, 'L')):
         inv.add_data_validation(dv)
         dv.add(f'{col}3:{col}{ultima}')
 

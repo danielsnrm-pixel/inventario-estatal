@@ -521,7 +521,7 @@ async function instalarMock(page, estado) {
         if (c.tipo !== 'mantenimiento') s.equipos.find(e => e.id === a.p_equipo_id).propiedad = c.tipo;
         return json(route, null);
       }
-      if (fn === 'fijar_propiedad') { s.equipos.find(e => e.id === a.p_equipo_id).propiedad = a.p_propiedad; return json(route, null); }
+      if (fn === 'fijar_propiedad') { s.equipos.find(e => e.id === a.p_equipo_id).propiedad = a.p_propiedad || 'propio'; return json(route, null); }
       if (fn === 'registrar_servicio') {
         const e = s.equipos.find(x => x.id === a.p_equipo_id);
         if (!puedeEquipo(e)) return json(route, { message: 'Solo la unidad dueña, su oficina regional o Coordinación registran servicios' }, 400);
@@ -564,7 +564,8 @@ async function instalarMock(page, estado) {
           if (!s.unidades.some(u => u.clues === f.clues)) rechazos.push({ fila: i + 1, motivo: 'CLUES inexistente' });
           else if (!['funcional', 'no_funcional', 'espera_baja'].includes(f.estado)) rechazos.push({ fila: i + 1, motivo: 'Estado inválido' });
           else if (s.equipos.some(e => e.clues === f.clues && e.serie === f.serie)) rechazos.push({ fila: i + 1, motivo: 'Serie repetida en la unidad' });
-          else { ok++; s.equipos.push({ id: ++s.sig, folio: `EM-${String(s.sig).padStart(6, '0')}`, ...f, estado_registro: 'activo' }); }
+          else if (!['propio', 'comodato', 'arrendamiento'].includes((f.propiedad || 'propio').trim().toLowerCase())) rechazos.push({ fila: i + 1, motivo: 'Propiedad inválida' });
+          else { ok++; s.equipos.push({ id: ++s.sig, folio: `EM-${String(s.sig).padStart(6, '0')}`, ...f, propiedad: (f.propiedad || 'propio').trim().toLowerCase(), estado_registro: 'activo' }); }
         });
         const imp = { id: 1, archivo: a.p_archivo, total: a.p_filas.length, aceptados: ok, rechazados: rechazos.length, rechazos };
         return json(route, reg ? { ...reg, importacion: imp } : imp);

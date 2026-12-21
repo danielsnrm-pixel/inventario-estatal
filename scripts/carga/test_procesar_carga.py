@@ -75,7 +75,7 @@ class ProcesarCarga(unittest.TestCase):
         wb['DATOS DE LA UNIDAD']['B1'] = 'spimb000042'
         ws = wb['INVENTARIO']
         ws['B3'], ws['E3'], ws['H3'], ws['J3'] = 'Monitor de cama', 'M-1', 'Funcional', 85000
-        ws['B4'], ws['E4'], ws['H4'] = 'Baumanómetro', 'B-1', 'No funcional'
+        ws['B4'], ws['E4'], ws['H4'], ws['L4'] = 'Baumanómetro', 'B-1', 'No funcional', 'Comodato'
         wb.save(self.dir / 'unidad.xlsx')
         equiv = libro(self.dir / 'equiv.xlsx', {'E': [['nombre', 'cnis_clave'], ['MONITOR DE CAMA', '531.619.0403']]})
         r = self.procesar(self.dir / 'unidad.xlsx', equivalencias=equiv)[0]
@@ -83,7 +83,8 @@ class ProcesarCarga(unittest.TestCase):
         filas = list(load_workbook(self.dir / 'salida' / 'carga_SPIMB000042.xlsx')['Revision'].iter_rows(values_only=True))
         self.assertEqual((filas[1][6], filas[1][8]), ('531.619.0403', 'equivalencias del equipo'))
         carga = list(load_workbook(self.dir / 'salida' / 'carga_SPIMB000042.xlsx')['Carga'].iter_rows(values_only=True))
-        self.assertEqual((carga[0][-1], carga[1][-1], carga[2][-1]), ('costo', 85000, None))
+        self.assertEqual((carga[0][-2], carga[1][-2], carga[2][-2]), ('costo', 85000, None))
+        self.assertEqual((carga[0][-1], carga[1][-1], carga[2][-1]), ('propiedad', 'propio', 'comodato'))  # vacío = propio
 
     def test_archivo_sin_tabla(self):
         entrada = libro(self.dir / 'vacio.xlsx', {'Hoja1': [['nada que ver'], [1, 2, 3]]})

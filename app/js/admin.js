@@ -5,7 +5,7 @@ import { montarCatalogos } from './catalogos.js';
 
 const NIVELES_ATENCION = { 'Primer nivel': 'Primer nivel', 'Segundo nivel': 'Segundo nivel', 'Tercer nivel': 'Tercer nivel' };
 const COLUMNAS_CARGA = ['clues', 'area', 'area_original', 'nombre_original', 'cnis_clave', 'marca', 'modelo', 'serie',
-  'num_inventario', 'estado', 'anio_adquisicion', 'tipo_mantenimiento', 'contrato', 'costo'];
+  'num_inventario', 'estado', 'anio_adquisicion', 'tipo_mantenimiento', 'contrato', 'propiedad', 'costo'];
 
 export async function montarAdmin(raiz, ctx) {
   if (!ctx.central) { raiz.innerHTML = ''; return; }

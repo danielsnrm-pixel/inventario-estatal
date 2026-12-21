@@ -64,6 +64,7 @@ SINONIMOS = {
     'clues': ['CLUES'],
     'cnis_clave': ['CLAVE CNIS', 'CNIS'],
     'observaciones': ['OBSERVACIONES', 'COMENTARIOS', 'CAUSA DE NO FUNCIONAMIENTO'],
+    'propiedad': ['PROPIEDAD', 'PROPIEDAD DEL EQUIPO', 'TIPO DE PROPIEDAD'],
 }
 OBLIGATORIO = 'nombre_original'
 
@@ -123,6 +124,16 @@ def normalizar_estado(v):
         if re.search(patron, t):
             return estado, aviso
     return None, f'Estado no reconocido ("{v}")'
+
+
+def normalizar_propiedad(v):
+    """Regla de Daniel (21 dic 2026): si no dice comodato o arrendamiento, el equipo es propio."""
+    t = clave_texto(v) if not vacio(v) else ''
+    if 'COMODATO' in t:
+        return 'comodato'
+    if 'ARRENDAMIENTO' in t or 'ARRENDADO' in t:
+        return 'arrendamiento'
+    return 'propio'
 
 
 def normalizar_serie(v):
@@ -274,7 +285,7 @@ def sugerir(nombre, catalogo, cache):
 
 # ---------- Procesar un archivo ----------
 COLUMNAS_CARGA = ['clues', 'nombre_original', 'estado', 'area', 'area_original', 'cnis_clave', 'marca', 'modelo',
-                  'serie', 'num_inventario', 'anio_adquisicion', 'costo']
+                  'serie', 'num_inventario', 'anio_adquisicion', 'costo', 'propiedad']
 PATRON_CLUES = re.compile(r'(?<![A-Z0-9])([A-Z]{2}[A-Z0-9]{3}\d{6})(?![0-9])')
 
 
@@ -370,7 +381,7 @@ def procesar_archivo(ruta, catalogo, equivalencias, umbral, salida, cache):
             'nombre_original': nombre, 'estado': estado, 'area': area, 'area_original': area_orig,
             'cnis_clave': cnis, 'marca': texto(celda(fila, 'marca'), True), 'modelo': texto(celda(fila, 'modelo'), True),
             'serie': serie, 'num_inventario': texto(celda(fila, 'num_inventario'), True), 'anio_adquisicion': anio,
-            'costo': costo,
+            'costo': costo, 'propiedad': normalizar_propiedad(celda(fila, 'propiedad')),
         })
         sug = [f'{catalogo[c]["nombre"]} ({c}) {p:.0%}' for p, c in sugerencias if p > 0.3]
         revision.append([n, nombre, texto(celda(fila, 'estado')), estado, area_orig, area, cnis,
