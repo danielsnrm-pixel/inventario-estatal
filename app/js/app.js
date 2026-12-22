@@ -12,6 +12,7 @@ import { vigilarAvisos } from './avisos.js';
 import { montarExpediente } from './expediente.js';
 import { montarProyectos } from './proyectos.js';
 import { montarAdmin } from './admin.js';
+import { montarPendientes } from './pendientes.js';
 import { montarUnidades } from './unidades.js';
 import { montarDirectorios } from './directorios.js';
 import { montarHerramientas } from './herramientas.js';
@@ -116,6 +117,7 @@ async function iniciar() {
     unidades: () => montarUnidades($('#vista-unidades'), ctx),
     directorios: () => montarDirectorios($('#vista-directorios'), ctx),
     herramientas: () => montarHerramientas($('#vista-herramientas'), ctx),
+    pendientes: () => montarPendientes($('#vista-pendientes'), ctx),
     admin: () => montarAdmin($('#vista-admin'), ctx),
     bitacora: async () => (await import('./bitacora.js')).montarBitacora($('#vista-bitacora'), ctx),
   };

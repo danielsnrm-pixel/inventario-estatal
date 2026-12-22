@@ -38,7 +38,7 @@ supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
 app/                   index.html, css, js (api.js es lo único que habla con Supabase), vendor
                        pestañas: Inventario · Tablero · Solicitudes · Préstamos · Unidades · Directorios ·
-                       Herramientas (herramientas.js, cnis.js, fallas.js, validacion.js) · Administración
+                       Herramientas (herramientas.js, cnis.js, fallas.js, validacion.js) · Pendientes (equipos sin clave CNIS) · Administración
 app/plantillas/        plantilla de Excel para las unidades (se descarga desde la app)
 scripts/carga/         plantilla_unidad.py · procesar_carga.py (Excel de las unidades → archivo de carga)
                        catalogos_desde_inv2026.py (archivos de catálogo a partir del libro INV2026)

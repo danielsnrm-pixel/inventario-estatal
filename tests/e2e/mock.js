@@ -260,7 +260,7 @@ async function instalarMock(page, estado) {
       else if (tabla === 'visita_equipos') filas = s.muestra.filter(m => s.visitas.some(v => v.id === m.visita_id && (central(yo) || v.estado === 'cerrada')))
         .map(m => ({ ...m, equipos: s.equipos.find(e => e.id === m.equipo_id) }));
       else if (tabla === 'visita_sobrantes') filas = s.sobrantes.filter(x => s.visitas.some(v => v.id === x.visita_id && (central(yo) || v.estado === 'cerrada')));
-      else if (tabla === 'equipos_pendientes_cnis') filas = s.equipos.filter(e => !e.cnis_clave);
+      else if (tabla === 'equipos_pendientes_cnis') filas = central(yo) ? s.equipos.filter(e => !e.cnis_clave && e.estado_registro === 'activo') : [];
       else filas = [];
       filas = filtrar(filas, prm);
       const total = filas.length;

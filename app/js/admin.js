@@ -14,7 +14,6 @@ export async function montarAdmin(raiz, ctx) {
     <h2>Permiso de altas por unidad</h2>
     <div class="filtros"><label>Buscar unidad <input id="buscar-unidad" type="search"></label></div>
     <div style="max-height:280px;overflow:auto"><table id="tabla-altas"></table></div>
-    <h2>Equipos pendientes de clave CNIS</h2><div class="a-lo-ancho"><table id="tabla-pend"></table></div>
     ${ctx.admin ? `<div id="seccion-catalogos"></div>
       <h2>Importar inventario de una unidad</h2>
       <p class="sutil">Capture los datos de la unidad y la región a la que pertenece; la unidad queda en la lista de esa región.
@@ -54,11 +53,6 @@ export async function montarAdmin(raiz, ctx) {
   };
   pintarUnidades();
   await montarUsuarios($('#seccion-usuarios', raiz), ctx);
-
-  const pend = await intentar(() => api.pendientesCnis());
-  $('#tabla-pend', raiz).innerHTML = pend.length === 0 ? '<tr><td class="sutil">No hay equipos pendientes.</td></tr>' :
-    '<thead><tr><th>Folio</th><th>CLUES</th><th>Equipo</th><th>Marca</th><th>Modelo</th><th>Serie</th></tr></thead><tbody>' +
-    pend.map(e => `<tr><td>${esc(e.folio)}</td><td>${esc(e.clues)}</td><td>${esc(e.nombre_original)}</td><td>${esc(e.marca)}</td><td>${esc(e.modelo)}</td><td>${esc(e.serie)}</td></tr>`).join('') + '</tbody>';
 
   const form = $('#form-imp', raiz);
   if (!form) return;

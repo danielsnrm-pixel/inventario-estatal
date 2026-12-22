@@ -118,8 +118,20 @@ export const registrarPrestamo = (equipoId, destino, motivo) =>
 export const registrarDevolucion = (id) => rpc('registrar_devolucion', { p_prestamo_id: id });
 export const listarPrestamos = async () =>
   ok(await sb.from('prestamos').select('id,equipo_id,clues_origen,clues_destino,motivo,prestado_en,devuelto_en, equipos(folio,nombre_original)').is('devuelto_en', null).order('prestado_en'));
-export const pendientesCnis = async () =>
-  ok(await sb.from('equipos_pendientes_cnis').select('id,folio,clues,nombre_original,marca,modelo,serie').order('folio'));
+// Equipos sin clave CNIS (la vista solo responde a Coordinación y administrador): por página, y completos para el Excel.
+const COLS_PENDIENTE = 'id,folio,clues,nombre_original,marca,modelo,serie,num_inventario';
+export async function pendientesCnis(filtros = {}, { desde = 0, hasta = 99 } = {}) {
+  const r = await aplicarFiltros(sb.from('equipos_pendientes_cnis').select(COLS_PENDIENTE, { count: 'exact' }), filtros).order('folio').range(desde, hasta);
+  return { data: ok(r), count: r.count ?? r.data.length };
+}
+export async function todosLosPendientesCnis(filtros = {}) {
+  const filas = [];
+  for (let i = 0; ; i += PAGINA) {
+    const pag = ok(await aplicarFiltros(sb.from('equipos_pendientes_cnis').select(COLS_PENDIENTE), filtros).order('folio').range(i, i + PAGINA - 1));
+    filas.push(...pag);
+    if (pag.length < PAGINA) return filas;
+  }
+}
 export const importarEquipos = (archivo, filas) => rpc('importar_equipos', { p_archivo: archivo, p_filas: filas });
 export const registrarUnidad = (unidad) => rpc('registrar_unidad', { p_unidad: unidad });
 export const importarInventarioUnidad = (unidad, archivo, filas) =>
