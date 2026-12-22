@@ -10,8 +10,10 @@ de sesión y junto al nombre de la plataforma (debe decir **v1.0.0**).
 
 **Primer ingreso.** Llega un correo de invitación. El enlace abre la plataforma para definir la contraseña:
 al menos 12 caracteres con mayúsculas, minúsculas y números. Las oficinas regionales y Coordinación
-además registran la **verificación en dos pasos**: se escanea el código con una app de autenticación
-del celular y, en cada ingreso, se escribe el código de 6 dígitos que muestra.
+tienen dos pasos: **primero** registran la **verificación en dos pasos** (se escanea el código con una app de
+autenticación del celular y se escribe el código de 6 dígitos que muestra, igual que en cada ingreso) y **después**
+definen su contraseña. Si se cierra o recarga la página a medio camino, al volver a abrir la plataforma en el mismo
+navegador se continúa donde se quedó.
 
 **Olvidé mi contraseña.** En la pantalla de entrada, *¿Olvidó su contraseña?*: llega un enlace al correo.
 Si se cambió o perdió el celular de la verificación en dos pasos, pedir a Coordinación que la reinicie.

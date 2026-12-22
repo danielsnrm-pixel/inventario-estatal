@@ -82,9 +82,11 @@ const mismoEquipo = (e, f) => (inv(f.num_inventario) !== '' && inv(e.num_inventa
 async function instalarMock(page, estado) {
   const s = estado || estadoInicial();
   let yo = null;
-  const jwt = (u, aal = 'aal1') => ['e30', Buffer.from(JSON.stringify({ sub: u.id, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated', aal })).toString('base64url'), 'c2lnbmF0dXJl'].join('.');
+  // Como en Supabase: el token dice con qué se abrió la sesión (amr) y la sesión conserva su id al pasar a aal2.
+  let origen = null; let sesiones = 0;
+  const jwt = (u, aal = 'aal1') => ['e30', Buffer.from(JSON.stringify({ sub: u.id, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated', aal, ...origen })).toString('base64url'), 'c2lnbmF0dXJl'].join('.');
   const factores = (u) => u.factor ? [{ id: 'f-' + u.id, factor_type: 'totp', status: u.factor, friendly_name: 'Inventario Estatal' }] : [];
-  const usuarioAuth = (u) => ({ id: u.id, email: Object.keys(s.usuarios).find(k => s.usuarios[k] === u), aal: 'authenticated', role: 'authenticated', factors: factores(u) });
+  const usuarioAuth = (u) => ({ id: u.id, email: Object.keys(s.usuarios).find(k => s.usuarios[k] === u), aal: 'authenticated', role: 'authenticated', factors: factores(u), user_metadata: u.metadatos || {} });
   const sesion = (u, aal) => ({ access_token: jwt(u, aal), token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r', user: usuarioAuth(u) });
   const json = (route, body, status = 200, headers = {}) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', ...headers }, body: JSON.stringify(body) });
 
@@ -102,6 +104,7 @@ async function instalarMock(page, estado) {
       const u = s.usuarios[email];
       if (!u) return json(route, { error: 'invalid_grant', error_description: 'Invalid login credentials' }, 400);
       yo = u;
+      origen = { session_id: `s-${++sesiones}`, amr: [{ method: 'password', timestamp: 1 }] };
       return json(route, sesion(u, 'aal1'));
     }
     if (p === '/auth/v1/user' && req.method() === 'GET') {
@@ -110,7 +113,14 @@ async function instalarMock(page, estado) {
       try { const sub = JSON.parse(Buffer.from(t.split('.')[1], 'base64url')).sub; yo = Object.values(s.usuarios).find(u => u.id === sub) || yo; } catch { /* sin token */ }
       return json(route, usuarioAuth(yo));
     }
-    if (p === '/auth/v1/user' && req.method() === 'PUT') { s.contrasenas = { ...s.contrasenas, [yo.id]: req.postDataJSON().password }; return json(route, usuarioAuth(yo)); }
+    if (p === '/auth/v1/user' && req.method() === 'PUT') {
+      const { password, data } = req.postDataJSON();
+      const { aal } = JSON.parse(Buffer.from(req.headers()['authorization'].split(' ')[1].split('.')[1], 'base64url'));
+      if (password && yo.factor === 'verified' && aal !== 'aal2') return json(route, { code: 'insufficient_aal', message: 'AAL2 session is required to update email or password when MFA is enabled.' }, 401);
+      if (password) s.contrasenas = { ...s.contrasenas, [yo.id]: password };
+      if (data) yo.metadatos = { ...yo.metadatos, ...data };
+      return json(route, usuarioAuth(yo));
+    }
     if (p === '/auth/v1/recover') { s.recuperaciones = [...(s.recuperaciones || []), req.postDataJSON().email]; return json(route, {}); }
     if (p === '/auth/v1/factors' && req.method() === 'POST') {
       yo.factor = 'unverified';
@@ -121,6 +131,8 @@ async function instalarMock(page, estado) {
     if (/\/verify$/.test(p)) {
       if (req.postDataJSON().code !== '123456') return json(route, { code: 'mfa_verification_failed', message: 'Invalid TOTP code entered' }, 422);
       yo.factor = 'verified';
+      const previo = JSON.parse(Buffer.from(req.headers()['authorization'].split(' ')[1].split('.')[1], 'base64url'));
+      origen = { session_id: previo.session_id, amr: [{ method: 'totp', timestamp: 2 }, ...(previo.amr || [])] };
       return json(route, sesion(yo, 'aal2'));
     }
     if (p === '/auth/v1/logout') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*' } });
@@ -605,7 +617,7 @@ async function salir(page) {
 
 // Token como el que trae el enlace del correo de invitación o recuperación.
 function tokenDeEnlace(id) {
-  return ['e30', Buffer.from(JSON.stringify({ sub: id, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated', aal: 'aal1' })).toString('base64url'), 'c2lnbmF0dXJl'].join('.');
+  return ['e30', Buffer.from(JSON.stringify({ sub: id, session_id: 's-enlace-' + id, amr: [{ method: 'otp', timestamp: 1 }], exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated', aal: 'aal1' })).toString('base64url'), 'c2lnbmF0dXJl'].join('.');
 }
 
 module.exports = { instalarMock, entrar, salir, tokenDeEnlace };

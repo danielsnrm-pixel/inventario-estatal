@@ -26,8 +26,10 @@ function paso(html, accion) {
   });
 }
 
-export function pedirContrasenaNueva(titulo) {
-  return paso(`<h1>${esc(titulo)}</h1>
+const textoAvance = (t) => (t ? `<p class="avance">${esc(t)}</p>` : '');
+
+export function pedirContrasenaNueva(titulo, avance = '') {
+  return paso(`${textoAvance(avance)}<h1>${esc(titulo)}</h1>
     <p class="sutil">Mínimo ${MIN_CONTRASENA} caracteres, con mayúsculas, minúsculas y números. No la comparta con nadie.</p>
     <label>Contraseña nueva <input name="p1" type="password" required autocomplete="new-password"></label>
     <label>Repetir contraseña <input name="p2" type="password" required autocomplete="new-password"></label>
@@ -52,12 +54,14 @@ export function pedirRecuperacion() {
 
 // Exige la 2FA cuando la cuenta la tiene, y obliga a registrarla a Coordinación y administrador.
 // Devuelve false si el usuario no la completa (la app queda en la pantalla de inicio).
-export async function verificarDosPasos(perfil) {
+// `faltaContrasena`: llegó por un enlace de correo y después de este paso definirá su contraseña.
+export async function verificarDosPasos(perfil, faltaContrasena = false) {
+  const avance = textoAvance(faltaContrasena && 'Paso 1 de 2: verificación. El paso 2 es definir su contraseña.');
   const { currentLevel, nextLevel } = await api.nivelSesion();
   if (currentLevel === 'aal2') return true;
   if (nextLevel === 'aal2') {
     const factor = await api.factorTotp();
-    const r = await paso(`<h1>Verificación en dos pasos</h1>
+    const r = await paso(`${avance}<h1>Verificación en dos pasos</h1>
       <p class="sutil">Escriba el código de 6 dígitos de su app de autenticación.</p>
       <label>Código <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
       <button type="submit">Verificar</button>
@@ -67,7 +71,7 @@ export async function verificarDosPasos(perfil) {
   }
   if (!CON_2FA_OBLIGATORIA.includes(perfil.nivel)) return true; // para las unidades es opcional
   const t = await api.registrarTotp();
-  const r = await paso(`<h1>Active la verificación en dos pasos</h1>
+  const r = await paso(`${avance}<h1>Active la verificación en dos pasos</h1>
     <p class="sutil">Su nivel consulta información de varias unidades y datos del personal, por eso es obligatoria.
       1) Instale en su celular una app de autenticación (Google Authenticator, Microsoft Authenticator o similar).
       2) Escanee este código. 3) Escriba el código de 6 dígitos que le muestra la app.</p>

@@ -275,9 +275,25 @@ export async function recuperarContrasena(email) {
   const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: URL_APP() });
   if (error) throw new Error('No se pudo enviar el correo: ' + error.message);
 }
+// Id de la sesión: viene en el token y no cambia al renovarla ni al verificar la 2FA.
+async function idSesion() {
+  const { access_token: token } = (await sb.auth.getSession()).data.session;
+  return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).session_id;
+}
+// Junto con la contraseña se anota en la cuenta en qué sesión se definió (ver faltaContrasena).
 export async function definirContrasena(password) {
-  const { error } = await sb.auth.updateUser({ password });
+  const { error } = await sb.auth.updateUser({ password, data: { contrasena_sesion: await idSesion() } });
   if (error) throw new Error(error.message);
+}
+// true si la sesión se abrió con un enlace de correo (invitación o recuperación) y en ella aún no se define la
+// contraseña. Sale de la propia sesión y de la cuenta, no de la dirección: así no se pierde al recargar o cerrar
+// la página ni se confunde con otra cuenta que use el mismo navegador.
+export async function faltaContrasena() {
+  const metodos = ((await nivelSesion()).currentAuthenticationMethods || []).map(m => m.method ?? m);
+  if (!metodos.length || metodos.includes('password')) return false;
+  const { data: { user }, error } = await sb.auth.getUser();
+  if (error) throw new Error(error.message);
+  return user.user_metadata?.contrasena_sesion !== await idSesion();
 }
 // currentLevel = nivel de la sesión; nextLevel = 'aal2' si la cuenta ya tiene 2FA registrada.
 export async function nivelSesion() {

@@ -73,10 +73,17 @@ async function iniciar() {
     await api.logout(); return mostrarLogin(e.message);
   }
   // La 2FA va primero: con ella registrada, Supabase solo deja cambiar la contraseña en sesión verificada.
-  if (!(await verificarDosPasos(perfil))) { await api.logout(); return mostrarLogin(); }
-  // Llegó desde el correo de invitación o de recuperación: define su contraseña.
-  if (enlace === 'invite' || enlace === 'recovery') {
-    await pedirContrasenaNueva(enlace === 'invite' ? 'Bienvenido: defina su contraseña' : 'Defina su contraseña nueva');
+  // Quien llegó desde el correo de invitación o de recuperación define después su contraseña, aunque haya
+  // recargado o cerrado la página a medio camino.
+  const falta = await api.faltaContrasena();
+  if (!(await verificarDosPasos(perfil, falta))) {
+    await api.logout();
+    return mostrarLogin(falta ? 'Aún no define su contraseña. Para continuar, use «¿Olvidó su contraseña?» y le llegará un enlace nuevo.' : '');
+  }
+  if (falta) {
+    const conVerificacion = (await api.nivelSesion()).currentLevel === 'aal2';
+    await pedirContrasenaNueva({ invite: 'Bienvenido: defina su contraseña', recovery: 'Defina su contraseña nueva' }[enlace] || 'Defina su contraseña',
+      conVerificacion ? 'Paso 2 de 2: contraseña. La usará para entrar de ahora en adelante.' : '');
   }
   let cat;
   try { cat = await api.catalogos(); } catch (e) { if (local.esErrorDeRed(e) && await iniciarSinConexion()) return; throw e; }
