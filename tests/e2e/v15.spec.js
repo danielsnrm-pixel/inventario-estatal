@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { instalarMock, entrar, salir } = require('./mock');
+const { instalarMock, entrar, salir, accionEquipo } = require('./mock');
 
 test('expediente: Coordinación registra el contrato, la unidad un mantenimiento y descarga el PDF', async ({ page }) => {
   const s = await instalarMock(page);
@@ -68,7 +68,7 @@ test('v1.5.1: quitar del inventario se llama Eliminar y la tabla se desplaza a l
   const caja = page.locator('#vista-inventario .desplazable');
   expect(await caja.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   await expect(page.locator('#tabla')).not.toContainText('Dar de baja');
-  await page.locator('#tabla tr', { hasText: 'EM-000003' }).getByRole('button', { name: 'Eliminar' }).click();
+  await accionEquipo(page.locator('#tabla tr', { hasText: 'EM-000003' }), 'Eliminar');
   await expect(page.locator('dialog')).toContainText('Comenzar proceso de baja');
   await page.locator('dialog').getByLabel('Motivo').fill('Registro duplicado');
   await page.locator('dialog').getByRole('button', { name: 'Eliminar' }).click();

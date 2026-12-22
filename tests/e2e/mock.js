@@ -620,4 +620,10 @@ function tokenDeEnlace(id) {
   return ['e30', Buffer.from(JSON.stringify({ sub: id, session_id: 's-enlace-' + id, amr: [{ method: 'otp', timestamp: 1 }], exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated', aal: 'aal1' })).toString('base64url'), 'c2lnbmF0dXJl'].join('.');
 }
 
-module.exports = { instalarMock, entrar, salir, tokenDeEnlace };
+// En el inventario, las acciones del equipo (menos Expediente) están en el menú "Más" de su renglón.
+async function accionEquipo(fila, nombre) {
+  await fila.getByRole('button', { name: 'Más acciones' }).click();
+  await fila.getByRole('button', { name: nombre }).click();
+}
+
+module.exports = { instalarMock, entrar, salir, tokenDeEnlace, accionEquipo };

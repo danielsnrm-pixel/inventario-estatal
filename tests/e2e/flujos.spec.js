@@ -3,12 +3,12 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const XLSX = require('xlsx');
-const { instalarMock, entrar, salir } = require('./mock');
+const { instalarMock, entrar, salir, accionEquipo } = require('./mock');
 
 test('la unidad solicita un cambio de serie y Coordinación lo autoriza', async ({ page }) => {
   const s = await instalarMock(page);
   await entrar(page, 'unidad.a@test');
-  await page.locator('tr', { hasText: 'A-VENT-1' }).getByRole('button', { name: 'Solicitar cambio' }).click();
+  await accionEquipo(page.locator('tr', { hasText: 'A-VENT-1' }), 'Solicitar cambio');
   await page.getByLabel('Valor correcto').fill('A-VENT-9');
   await page.getByLabel('Motivo').fill('Placa ilegible');
   await page.getByRole('button', { name: 'Enviar solicitud' }).click();
@@ -48,14 +48,17 @@ test('"Dar de alta" solo aparece cuando Coordinación habilita a la unidad', asy
 test('la unidad A presta un equipo y la unidad B lo ve en préstamo', async ({ page }) => {
   await instalarMock(page);
   await entrar(page, 'unidad.a@test');
-  await page.locator('tr', { hasText: 'A-MON-1' }).getByRole('button', { name: 'Prestar' }).click();
+  await accionEquipo(page.locator('tr', { hasText: 'A-MON-1' }), 'Prestar');
   await page.getByLabel('Unidad que lo recibe').selectOption('SLTEST000002');
   await page.getByLabel('Motivo').fill('Contingencia');
   await page.getByRole('button', { name: 'Registrar préstamo' }).click();
   await expect(page.locator('#aviso')).toHaveText('Préstamo registrado');
   const propia = page.locator('#tabla tr', { hasText: 'A-MON-1' });
   await expect(propia).toContainText('Prestado a Centro de Salud Prueba B');
+  await propia.getByRole('button', { name: 'Más acciones' }).click();
+  await expect(propia.getByRole('button', { name: 'Solicitar cambio' })).toBeVisible();
   await expect(propia.getByRole('button', { name: 'Prestar' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
   await salir(page);
 
   await entrar(page, 'unidad.b@test');

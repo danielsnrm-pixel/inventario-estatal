@@ -1,6 +1,6 @@
 const { test } = require('@playwright/test');
 const path = require('path');
-const { instalarMock } = require('../tests/e2e/mock');
+const { instalarMock, accionEquipo } = require('../tests/e2e/mock');
 const datos = require('./datos');
 const OUT = process.env.OUT || path.join(__dirname, 'capturas');
 const foto = (page, n) => page.screenshot({ path: path.join(OUT, n), fullPage: false });
@@ -35,12 +35,12 @@ test('capturas', async ({ page }) => {
   await foto(page, '03_unidad_filtro_area.png');
   await page.locator('select[name="area_id"]').selectOption('');
   await page.waitForTimeout(400);
-  await page.locator('tr', { hasText: 'EB-87410' }).getByRole('button', { name: 'Solicitar cambio' }).click();
+  await accionEquipo(page.locator('tr', { hasText: 'EB-87410' }), 'Solicitar cambio');
   await page.getByLabel('Valor correcto').fill('EB-87416');
   await page.getByLabel('Motivo').fill('Placa de serie verificada en sitio; error de captura');
   await foto(page, '04_unidad_solicitar_cambio.png');
   await page.getByRole('button', { name: 'Cancelar' }).click();
-  await page.locator('tr', { hasText: 'HC3-20418' }).getByRole('button', { name: 'Prestar' }).click();
+  await accionEquipo(page.locator('tr', { hasText: 'HC3-20418' }), 'Prestar');
   await page.getByLabel('Unidad que lo recibe').selectOption({ label: 'Centro de Salud Rayón' });
   await page.getByLabel('Motivo').fill('Apoyo temporal');
   await foto(page, '05_unidad_prestar_equipo.png');

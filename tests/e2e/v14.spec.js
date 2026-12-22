@@ -1,11 +1,11 @@
 const { test, expect } = require('@playwright/test');
-const { instalarMock, entrar, salir } = require('./mock');
+const { instalarMock, entrar, salir, accionEquipo } = require('./mock');
 
 test('la oficina regional presta equipo de una de sus unidades y registra la devolución', async ({ page }) => {
   const s = await instalarMock(page);
   await entrar(page, 'regional.centro@test');
   const fila = page.locator('#tabla tr', { hasText: 'EM-000002' });
-  await fila.getByRole('button', { name: 'Prestar' }).click();
+  await accionEquipo(fila, 'Prestar');
   const d = page.locator('dialog');
   await d.getByLabel('Unidad que lo recibe').selectOption({ label: 'Hospital de Prueba C' });
   await d.getByLabel('Motivo').fill('Contingencia en urgencias');
@@ -21,7 +21,7 @@ test('la oficina regional presta equipo de una de sus unidades y registra la dev
 test('baja: la unidad comienza el proceso, la región dictamina y Coordinación la autoriza', async ({ page }) => {
   const s = await instalarMock(page);
   await entrar(page, 'unidad.a@test');
-  await page.locator('#tabla tr', { hasText: 'EM-000002' }).getByRole('button', { name: 'Comenzar proceso de baja' }).click();
+  await accionEquipo(page.locator('#tabla tr', { hasText: 'EM-000002' }), 'Comenzar proceso de baja');
   const d = page.locator('dialog');
   await expect(d).toContainText('A-MON-1');
   await d.getByLabel('Revisé los datos y son correctos').check();

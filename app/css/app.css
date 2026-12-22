@@ -153,3 +153,52 @@ nav { flex:1 1 auto; flex-wrap:wrap; min-width:0; }
   .fila-foto { grid-template-columns:minmax(0, 1fr); }
 }
 @media print { .a-lo-ancho { overflow:visible; } #impresion h3 { break-after:avoid; } #impresion thead { break-after:avoid; } }
+/* Tabla de inventario compacta: cabe a lo ancho en una laptop; los textos largos se recortan y el dato completo queda
+   en el globo de ayuda y en el expediente. Las columnas tienen ancho fijo y la de Equipo toma lo que sobra. */
+.desplazable table.compacta { width:100%; min-width:1000px; table-layout:fixed; }
+.compacta th, .compacta td { padding:3px 8px; white-space:normal; }
+.compacta th { z-index:1; vertical-align:bottom; }
+.compacta td { overflow-wrap:anywhere; line-height:1.25; }
+.compacta select { width:100%; min-width:0; text-overflow:ellipsis; }
+.compacta .c-folio { width:88px; white-space:nowrap; }
+.compacta .c-serie { width:132px; } .compacta .c-unidad { width:180px; } .compacta .c-area { width:156px; } .compacta .c-estado { width:150px; }
+.compacta .c-nivel { width:88px; } .compacta .c-costo { width:116px; text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; } .compacta .c-botones { width:140px; }
+.compacta .acciones button { white-space:nowrap; overflow-wrap:normal; padding:2px 6px; }
+.compacta .segundo { font-size:12px; color:var(--sutil); }
+.compacta div.segundo:not(.recorte) { display:flex; align-items:center; }
+.compacta .segundo .etiqueta { flex:none; }
+.compacta .segundo .recorte:empty + .etiqueta { margin-left:0; }
+.recorte { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.recorte > .etiqueta { margin-left:0; }
+.dos-renglones { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.menu-acciones { position:fixed; inset:auto; margin:0; padding:4px; border:1px solid var(--borde); border-radius:6px; background:#fff; box-shadow:0 4px 12px rgb(16 24 40 / .15); }
+.menu-acciones:popover-open { display:grid; }
+.menu-acciones button { border-color:transparent; text-align:left; padding:6px 10px; font-size:13px; }
+.menu-acciones button:hover, .menu-acciones button:focus-visible { background:var(--fondo); }
+/* Filtros del inventario en un renglón: una unidad de nombre largo ya no estira la lista. */
+#vista-inventario .filtros { margin-bottom:6px; } #vista-inventario #conteo { margin:0 0 6px; }
+#vista-inventario .filtros select { max-width:100%; }
+#vista-inventario .filtros [name="clues"] { width:200px; } #vista-inventario .filtros [name="area_id"] { width:160px; }
+#vista-inventario .filtros [name="texto"] { width:190px; }
+@media (min-width:1600px) { .compacta .c-serie { width:200px; } .compacta .c-unidad { width:330px; } .compacta .c-area { width:230px; } .compacta .c-estado { width:170px; } }
+@media (max-width:1200px) {
+  .compacta th, .compacta td { padding:3px 6px; }
+  .compacta .c-folio { width:82px; } .compacta .c-serie { width:112px; } .compacta .c-unidad { width:140px; } .compacta .c-area { width:116px; }
+  .compacta .c-estado { width:124px; } .compacta .c-nivel { width:76px; } .compacta .c-costo { width:108px; } .compacta .c-botones { width:132px; }
+}
+/* Teléfono: cada equipo es una ficha, sin desplazarse de lado. */
+@media (max-width:700px) {
+  .desplazable:has(> .compacta) { max-height:none; overflow:visible; border:none; background:none; }
+  .desplazable table.compacta { display:block; min-width:0; background:none; }
+  .compacta colgroup, .compacta thead { display:none; }
+  .compacta tbody { display:grid; gap:8px; }
+  .compacta tbody tr { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:4px 12px; background:#fff; border:1px solid var(--borde); border-radius:8px; padding:8px 10px; }
+  .compacta tbody td { width:auto !important; padding:0; border:none; }
+  .compacta tbody .c-equipo, .compacta tbody .c-unidad, .compacta tbody .c-botones { grid-column:1 / -1; }
+  .compacta tbody .c-equipo { order:-1; font-weight:600; } .compacta tbody .c-equipo .segundo { font-weight:400; }
+  .compacta tbody .c-costo { text-align:left; }
+  .compacta tbody .c-folio { color:var(--sutil); }
+  .compacta tbody .c-nivel { display:flex; gap:8px; align-items:baseline; } .compacta tbody .c-nivel:empty { display:none; }
+  .compacta .acciones button { padding:6px 12px; font-size:13px; }
+  #vista-inventario .filtros [name="clues"], #vista-inventario .filtros label:has([name="clues"]) { width:100%; }
+}

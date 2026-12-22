@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { instalarMock, entrar, salir } = require('./mock');
+const { instalarMock, entrar, salir, accionEquipo } = require('./mock');
 
 test('v1.6: comenzar proceso desde Bajas buscando el equipo; la unidad sube el dictamen del proveedor', async ({ page }) => {
   const s = await instalarMock(page);
@@ -59,7 +59,7 @@ test('v1.6: la unidad crea el dictamen formato B con antecedentes automáticos, 
   s.fallas.push({ id: 70, folio: 'RF-00001', equipo_id: 2, clues: 'SLTEST000001', descripcion: 'No enciende la pantalla', fuera_servicio: true, estado: 'abierto',
     reportado_por_nombre: 'Usuario Unidad A', reportado_en: new Date(Date.now() - 10 * 86400000).toISOString() });
   await entrar(page, 'unidad.a@test');
-  await page.locator('#tabla tr', { hasText: 'EM-000002' }).getByRole('button', { name: 'Comenzar proceso de baja' }).click();
+  await accionEquipo(page.locator('#tabla tr', { hasText: 'EM-000002' }), 'Comenzar proceso de baja');
   const d = page.locator('dialog');
   await d.getByLabel('Revisé los datos y son correctos').check();
   await d.getByLabel('Motivo de la baja').fill('Pantalla dañada');

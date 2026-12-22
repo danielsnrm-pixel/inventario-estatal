@@ -27,7 +27,7 @@ export async function montarInventario(raiz, ctx) {
       ${puedeAltas ? '<button type="button" id="alta">Dar de alta equipo</button>' : ''}
     </form>
     <p id="conteo" class="sutil"></p>
-    <div class="desplazable"><table id="tabla"></table></div>`;
+    <div class="desplazable"><table id="tabla" class="compacta"></table></div>`;
 
   const leerFiltros = () => {
     for (const k of Object.keys(filtros)) delete filtros[k];
@@ -55,25 +55,39 @@ export async function montarInventario(raiz, ctx) {
     const costos = central ? await api.costos(data.map(e => e.id)) : {};
     prestamos = await cargarPrestamos();
     $('#conteo', raiz).textContent = `${count} equipo(s)${count > data.length ? `; se muestran los primeros ${data.length}, use los filtros o descargue el Excel` : ''}`;
-    $('#tabla', raiz).innerHTML = `<thead><tr><th>Folio</th>${verUnidad ? '<th>Unidad</th>' : ''}<th>Área</th><th>Equipo</th><th>Marca</th><th>Modelo</th>
-      <th>Serie</th><th>Inventario</th><th>Estado</th><th>Nivel</th><th>Criticidad</th>${central ? '<th>Costo</th>' : ''}<th></th></tr></thead><tbody>` +
+    // Tabla compacta: cada celda agrupa datos afines en dos renglones. Los textos largos se recortan a la vista;
+    // completos están en el globo de ayuda (title) y en el expediente.
+    const columnas = [['folio', 'Folio'], ['equipo', 'Equipo'], ['serie', 'Serie / Inventario'], ...(verUnidad ? [['unidad', 'Unidad']] : []), ['area', 'Área'],
+      ['estado', 'Estado'], ['nivel', 'Nivel / Crit.'], ...(central ? [['costo', 'Costo']] : []), ['botones', '']];
+    $('#tabla', raiz).innerHTML = `<colgroup>${columnas.map(([c]) => `<col class="c-${c}">`).join('')}</colgroup>
+      <thead><tr>${columnas.map(([c, t]) => `<th class="c-${c}">${t}</th>`).join('')}</tr></thead><tbody>` +
       data.map(e => {
         const editable = propio(e) && e.estado_registro === 'activo';
         const prestamo = textoPrestamo(e);
+        const nombre = e.cat_cnis?.nombre || e.nombre_original, unidad = e.unidades?.nombre ?? nombreUnidad[e.clues];
+        const marcaModelo = [e.marca, e.modelo].filter(Boolean).join(' · ');
+        const otras = [
+          editable && !central && ['solicitar', 'Solicitar cambio'],
+          puedePrestar(e) && !prestamos[e.id] && ['prestar', 'Prestar'],
+          puedePrestar(e) && e.estado !== 'espera_baja' && ['pedir_baja', 'Comenzar proceso de baja'],
+          editable && central && ['eliminar', 'Eliminar', 'peligro'],
+          central && e.estado_registro === 'baja' && ['restaurar', 'Restaurar'],
+        ].filter(Boolean);
         return `<tr data-id="${e.id}">
-        <td>${esc(e.folio)}</td>${verUnidad ? `<td>${esc(e.unidades?.nombre ?? nombreUnidad[e.clues])}</td>` : ''}
-        <td>${editable ? `<select data-campo="area_id" aria-label="Área">${opciones(mapaAreas, e.area_id, '—')}</select>` : esc(e.areas?.nombre)}</td>
-        <td class="equipo">${esc(e.cat_cnis?.nombre || e.nombre_original)}${e.cnis_clave ? '' : '<span class="etiqueta">Pendiente CNIS</span>'}${prestamo ? `<span class="etiqueta">${esc(prestamo)}</span>` : ''}</td>
-        <td>${esc(e.marca)}</td><td>${esc(e.modelo)}</td><td>${esc(e.serie)}</td><td>${esc(e.num_inventario)}</td>
-        <td>${editable ? `<select data-campo="estado" aria-label="Estado">${e.estado === 'por_verificar' ? opciones(ESTADOS_ASIGNABLES, '', 'Por verificar') : opciones(ESTADOS_ASIGNABLES, e.estado)}</select>` : esc(ESTADOS[e.estado])}</td>
-        <td>${esc(NIVELES[e.nivel_tecnologico])}</td><td>${esc(e.criticidad)}</td>
-        ${central ? `<td>${costos[e.id] != null ? Number(costos[e.id]).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }) : ''}</td>` : ''}
-        <td class="acciones"><button data-accion="expediente" class="secundario">Expediente</button>
-          ${editable && !central ? '<button data-accion="solicitar" class="secundario">Solicitar cambio</button>' : ''}
-          ${puedePrestar(e) && !prestamos[e.id] ? '<button data-accion="prestar" class="secundario">Prestar</button>' : ''}
-          ${puedePrestar(e) && e.estado !== 'espera_baja' ? '<button data-accion="pedir_baja" class="secundario">Comenzar proceso de baja</button>' : ''}
-          ${editable && central ? '<button data-accion="eliminar" class="peligro">Eliminar</button>' : ''}
-          ${central && e.estado_registro === 'baja' ? '<button data-accion="restaurar" class="secundario">Restaurar</button>' : ''}</td></tr>`;
+        <td class="c-folio">${esc(e.folio)}</td>
+        <td class="c-equipo"><div class="dos-renglones" title="${esc(nombre)}">${esc(nombre)}</div>
+          <div class="segundo"><span class="recorte" title="${esc(marcaModelo)}">${esc(marcaModelo)}</span>${e.cnis_clave ? '' : '<span class="etiqueta">Pendiente CNIS</span>'}</div>
+          ${prestamo ? `<div class="recorte"><span class="etiqueta" title="${esc(prestamo)}">${esc(prestamo)}</span></div>` : ''}</td>
+        <td class="c-serie">${e.serie ? `<div class="recorte" title="Serie: ${esc(e.serie)}">${esc(e.serie)}</div>` : '<div class="sutil">Sin serie</div>'}
+          ${e.num_inventario ? `<div class="recorte segundo" title="Inventario: ${esc(e.num_inventario)}">Inv. ${esc(e.num_inventario)}</div>` : ''}</td>
+        ${verUnidad ? `<td class="c-unidad"><div class="dos-renglones" title="${esc(unidad)}">${esc(unidad)}</div></td>` : ''}
+        <td class="c-area">${editable ? `<select data-campo="area_id" aria-label="Área" title="${esc(mapaAreas[e.area_id])}">${opciones(mapaAreas, e.area_id, '—')}</select>` : esc(e.areas?.nombre)}</td>
+        <td class="c-estado">${editable ? `<select data-campo="estado" aria-label="Estado">${e.estado === 'por_verificar' ? opciones(ESTADOS_ASIGNABLES, '', 'Por verificar') : opciones(ESTADOS_ASIGNABLES, e.estado)}</select>` : esc(ESTADOS[e.estado])}</td>
+        <td class="c-nivel">${esc(NIVELES[e.nivel_tecnologico])}${e.criticidad ? `<div class="segundo">Crit. ${esc(e.criticidad)}</div>` : ''}</td>
+        ${central ? `<td class="c-costo">${costos[e.id] != null ? Number(costos[e.id]).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' }) : ''}</td>` : ''}
+        <td class="c-botones"><div class="acciones"><button data-accion="expediente" class="secundario">Expediente</button>
+          ${otras.length ? `<button type="button" class="secundario" popovertarget="mas-${e.id}" aria-label="Más acciones">Más</button>
+          <div popover id="mas-${e.id}" class="menu-acciones">${otras.map(([a, texto, clase = 'secundario']) => `<button data-accion="${a}" class="${clase}">${texto}</button>`).join('')}</div>` : ''}</div></td></tr>`;
       }).join('') + '</tbody>';
     raiz._datos = data;
   }
@@ -87,12 +101,26 @@ export async function montarInventario(raiz, ctx) {
     ev.stopPropagation();
     const id = Number(ev.target.closest('tr').dataset.id);
     const valor = campo === 'area_id' ? (ev.target.value ? Number(ev.target.value) : null) : ev.target.value;
+    if (campo === 'area_id') ev.target.title = mapaAreas[valor] ?? '';
     try { await intentar(() => api.actualizarEquipo(id, { [campo]: valor }), 'Cambio guardado'); }
     catch { cargar(); }
   };
 
+  // El menú "Más" se dibuja encima de todo, así que se coloca junto a su botón (arriba si abajo no cabe) y se cierra al desplazarse.
+  $('#tabla', raiz).addEventListener('beforetoggle', (ev) => {
+    if (ev.newState !== 'open') return;
+    const menu = ev.target, b = $(`[popovertarget="${menu.id}"]`, raiz).getBoundingClientRect();
+    const arriba = b.bottom + 150 > innerHeight;
+    menu.style.right = `${document.documentElement.clientWidth - b.right}px`;
+    menu.style.top = arriba ? 'auto' : `${b.bottom + 4}px`;
+    menu.style.bottom = arriba ? `${innerHeight - b.top + 4}px` : 'auto';
+    // En el siguiente cuadro: un desplazamiento que ya venía en camino al abrirlo no debe cerrarlo.
+    requestAnimationFrame(() => document.addEventListener('scroll', () => { if (menu.isConnected) menu.hidePopover(); }, { capture: true, once: true }));
+  }, true);
+
   $('#tabla', raiz).onclick = async (ev) => {
     const accion = ev.target.dataset.accion; if (!accion) return;
+    ev.target.closest('[popover]')?.hidePopover?.();
     const id = Number(ev.target.closest('tr').dataset.id);
     const eq = raiz._datos.find(x => x.id === id);
     if (accion === 'expediente') return abrirExpediente(ctx, id);
