@@ -58,3 +58,19 @@ test('v1.13: el menú Más tiene las acciones de cada nivel y se cierra al despl
   await expect(page.locator('#aviso')).toContainText('Equipo eliminado del inventario');
   expect(s.equipos[1].estado_registro).toBe('baja');
 });
+
+for (const ancho of [1366, 800, 390]) test(`v1.13: Pendientes cabe a lo ancho y el nombre largo se puede leer completo (${ancho} px)`, async ({ page }) => {
+  await preparar(page);
+  await page.setViewportSize({ width: ancho, height: 700 });
+  await entrar(page, 'coord@test');
+  await page.getByRole('button', { name: 'Pendientes', exact: true }).click();
+  const fila = page.locator('#tabla-pend tbody tr', { hasText: 'EM-000002' });
+  await expect(fila).toContainText('SLTEST000001');
+  expect(await page.evaluate(() => { const c = document.querySelector('#tabla-pend').parentElement; return [c.scrollWidth - c.clientWidth, document.documentElement.scrollWidth - innerWidth]; })).toEqual([0, 0]);
+  expect((await fila.boundingBox()).height).toBeLessThan(200);
+  await fila.getByRole('button', { name: 'Ver completo' }).click();
+  expect(await fila.locator('.dos-renglones').evaluate(e => e.scrollHeight - e.clientHeight)).toBe(0);
+  expect((await fila.boundingBox()).height).toBeGreaterThan(400);
+  await fila.getByRole('button', { name: 'Ver menos' }).click();
+  expect((await fila.boundingBox()).height).toBeLessThan(200);
+});

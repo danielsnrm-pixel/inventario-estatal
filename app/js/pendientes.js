@@ -16,7 +16,7 @@ export async function montarPendientes(raiz, ctx) {
       <button type="button" id="p-excel" class="secundario">Descargar Excel</button>
     </form>
     <p id="p-resumen" class="sutil" role="status"></p>
-    <div class="a-lo-ancho"><table id="tabla-pend"></table></div>
+    <div class="a-lo-ancho"><table id="tabla-pend" class="compacta"></table></div>
     <div class="filtros" style="margin-top:8px">
       <button type="button" id="p-anterior" class="secundario" disabled>Anterior</button>
       <button type="button" id="p-siguiente" class="secundario" disabled>Siguiente</button>
@@ -35,9 +35,19 @@ export async function montarPendientes(raiz, ctx) {
     $('#p-anterior', raiz).disabled = pagina === 0;
     $('#p-siguiente', raiz).disabled = desde + data.length >= count;
     $('#tabla-pend', raiz).innerHTML = !data.length ? '' :
-      '<thead><tr><th>Folio</th><th>Unidad</th><th>Equipo</th><th>Marca</th><th>Modelo</th><th>Serie</th><th>Inventario</th></tr></thead><tbody>' +
-      data.map(e => `<tr><td>${esc(e.folio)}</td><td>${esc(unidades[e.clues] || e.clues)}<br><span class="sutil">${esc(e.clues)}</span></td>
-        <td class="equipo">${esc(e.nombre_original)}</td><td>${esc(e.marca)}</td><td>${esc(e.modelo)}</td><td>${esc(e.serie)}</td><td>${esc(e.num_inventario)}</td></tr>`).join('') + '</tbody>';
+      '<thead><tr><th class="c-folio">Folio</th><th class="c-equipo">Equipo</th><th class="c-serie">Serie / Inventario</th><th class="c-unidad">Unidad</th></tr></thead><tbody>' +
+      data.map(e => {
+        const unidad = unidades[e.clues] || e.clues, marcaModelo = [e.marca, e.modelo].filter(Boolean).join(' · ');
+        // El nombre completo hace falta para elegir la clave: si algo puede salir recortado, el renglón se puede desplegar (en teléfono no hay globo de ayuda).
+        const largo = [[e.nombre_original, 60], [marcaModelo, 40], [e.serie, 16], [e.num_inventario, 12]].some(([v, n]) => (v || '').length > n);
+        return `<tr><td class="c-folio">${esc(e.folio)}</td>
+        <td class="c-equipo"><div class="dos-renglones" title="${esc(e.nombre_original)}">${esc(e.nombre_original)}</div>
+          <div class="segundo"><span class="recorte" title="${esc(marcaModelo)}">${esc(marcaModelo)}</span></div>
+          ${largo ? '<button type="button" class="enlace" data-accion="desplegar" aria-expanded="false">Ver completo</button>' : ''}</td>
+        <td class="c-serie">${e.serie ? `<div class="recorte" title="Serie: ${esc(e.serie)}">${esc(e.serie)}</div>` : '<div class="sutil">Sin serie</div>'}
+          ${e.num_inventario ? `<div class="recorte segundo" title="Inventario: ${esc(e.num_inventario)}">Inv. ${esc(e.num_inventario)}</div>` : ''}</td>
+        <td class="c-unidad">${esc(unidad)}<div class="segundo">${esc(e.clues)}</div></td></tr>`;
+      }).join('') + '</tbody>';
   }
   const desdeElInicio = () => { clearTimeout(espera); pagina = 0; return cargar(); };
 
@@ -46,6 +56,11 @@ export async function montarPendientes(raiz, ctx) {
   form.onsubmit = (ev) => { ev.preventDefault(); desdeElInicio(); };
   form.oninput = (ev) => { if (ev.target.name === 'texto') { clearTimeout(espera); espera = setTimeout(desdeElInicio, 400); } };
   const irA = async (p) => { pagina = p; await cargar(); raiz.scrollIntoView(); };
+  $('#tabla-pend', raiz).onclick = (ev) => {
+    if (ev.target.dataset.accion !== 'desplegar') return;
+    const abierto = ev.target.closest('tr').classList.toggle('completo');
+    ev.target.textContent = abierto ? 'Ver menos' : 'Ver completo'; ev.target.setAttribute('aria-expanded', abierto);
+  };
   $('#p-anterior', raiz).onclick = () => irA(Math.max(0, pagina - 1));
   $('#p-siguiente', raiz).onclick = () => irA(pagina + 1);
   $('#p-excel', raiz).onclick = async (ev) => {

@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const XLSX = require('xlsx');
-const { instalarMock, entrar } = require('./mock');
+const { instalarMock, entrar, salir } = require('./mock');
 
 // v1.12.0: los equipos sin clave CNIS salen de Administración y tienen su pestaña, por páginas.
 const sinClave = (s, n) => { for (let i = 1; i <= n; i++) s.equipos.push({ id: 1000 + i, folio: `EM-${String(1000 + i).padStart(6, '0')}`,
@@ -47,7 +47,7 @@ test('v1.12.0: unidad y oficina regional no ven la pestaña Pendientes', async (
   await instalarMock(page);
   await entrar(page, 'unidad.a@test');
   await expect(page.locator('[data-vista="pendientes"]')).toBeHidden();
-  await page.getByRole('button', { name: 'Salir' }).click();
+  await salir(page);
   await entrar(page, 'regional.centro@test');
   await expect(page.locator('[data-vista="pendientes"]')).toBeHidden();
 });

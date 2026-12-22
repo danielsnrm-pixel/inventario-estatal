@@ -155,7 +155,8 @@ nav { flex:1 1 auto; flex-wrap:wrap; min-width:0; }
 @media print { .a-lo-ancho { overflow:visible; } #impresion h3 { break-after:avoid; } #impresion thead { break-after:avoid; } }
 /* Tabla de inventario compacta: cabe a lo ancho en una laptop; los textos largos se recortan y el dato completo queda
    en el globo de ayuda y en el expediente. Las columnas tienen ancho fijo y la de Equipo toma lo que sobra. */
-.desplazable table.compacta { width:100%; min-width:1000px; table-layout:fixed; }
+table.compacta { width:100%; table-layout:fixed; }
+.desplazable table.compacta { width:100%; min-width:1000px; }
 .compacta th, .compacta td { padding:3px 8px; white-space:normal; }
 .compacta th { z-index:1; vertical-align:bottom; }
 .compacta td { overflow-wrap:anywhere; line-height:1.25; }
@@ -171,6 +172,10 @@ nav { flex:1 1 auto; flex-wrap:wrap; min-width:0; }
 .recorte { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
 .recorte > .etiqueta { margin-left:0; }
 .dos-renglones { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.completo .dos-renglones { display:block; } .completo .recorte { white-space:normal; overflow:visible; }
+.compacta button.enlace { font-size:12px; }
+#tabla-pend .c-serie { width:22%; } #tabla-pend .c-unidad { width:30%; }
+#vista-pendientes .filtros label { max-width:100%; grid-template-columns:minmax(0, 1fr); } #vista-pendientes .filtros select { width:100%; }
 .menu-acciones { position:fixed; inset:auto; margin:0; padding:4px; border:1px solid var(--borde); border-radius:6px; background:#fff; box-shadow:0 4px 12px rgb(16 24 40 / .15); }
 .menu-acciones:popover-open { display:grid; }
 .menu-acciones button { border-color:transparent; text-align:left; padding:6px 10px; font-size:13px; }
@@ -189,7 +194,7 @@ nav { flex:1 1 auto; flex-wrap:wrap; min-width:0; }
 /* Teléfono: cada equipo es una ficha, sin desplazarse de lado. */
 @media (max-width:700px) {
   .desplazable:has(> .compacta) { max-height:none; overflow:visible; border:none; background:none; }
-  .desplazable table.compacta { display:block; min-width:0; background:none; }
+  table.compacta, .desplazable table.compacta { display:block; min-width:0; background:none; }
   .compacta colgroup, .compacta thead { display:none; }
   .compacta tbody { display:grid; gap:8px; }
   .compacta tbody tr { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:4px 12px; background:#fff; border:1px solid var(--borde); border-radius:8px; padding:8px 10px; }
