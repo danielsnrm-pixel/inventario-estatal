@@ -265,6 +265,11 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.13.0**: **tabla de Inventario compacta** (pedido de Daniel, 22 dic 2026; sin migración). Los nombres con toda la
+  especificación estiraban la tabla a varias pantallas. Ahora cabe a lo ancho en una laptop: marca y modelo van bajo el
+  nombre, el inventario bajo la serie y la criticidad bajo el nivel; lo largo se recorta (completo en el globo de ayuda y
+  en el expediente). Las acciones, salvo *Expediente*, están en el botón **Más** del renglón. En teléfono cada equipo es
+  una ficha. *Pendientes* usa el mismo formato, con **Ver completo**.
 - **v1.11.0**: **equipos por verificar** (migración 0029). Regla de Daniel (21 dic 2026): el inventario entra lo más
   completo posible y las unidades corrigen y mantienen al día datos y estados. Al importar, un equipo sin estado entra
   como *Por verificar*. La unidad lo encuentra con el filtro de estado y le pone su estado (ya no puede regresarlo a

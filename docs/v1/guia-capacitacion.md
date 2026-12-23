@@ -55,6 +55,7 @@ los asigna el equipo estatal.
 
 **Puede:**
 - Cambiar el **área** y el **estado** de sus equipos directamente en la tabla de *Inventario* (queda registrado quién y cuándo).
+- En *Inventario*, el botón **Más** de cada renglón reúne *Solicitar cambio*, *Prestar* y *Comenzar proceso de baja* (v1.13).
 - **Solicitar cambio** de serie, marca, modelo, número de inventario o año: se escribe el valor correcto y el motivo;
   Coordinación lo autoriza o lo rechaza. Mientras tanto el dato no cambia.
 - **Prestar** un equipo a otra unidad y registrar la **devolución**. El equipo prestado aparece también en la unidad que lo recibe.
@@ -66,7 +67,7 @@ los asigna el equipo estatal.
 - **Vales de equipo** en *Préstamos* (v1.8): salida a reparación, préstamo o resguardo, con quién entrega y quién
   recibe; se imprime para firmar y se registra el regreso.
 - **Alertas sanitarias** en *Mantenimiento*: registrar qué se hizo con cada equipo afectado (v1.8).
-- **Comenzar proceso de baja** (botón en *Bajas* o en el renglón del equipo en *Inventario*): buscar el equipo, revisar
+- **Comenzar proceso de baja** (botón en *Bajas* o en **Más**, en el renglón del equipo en *Inventario*): buscar el equipo, revisar
   que sus datos son correctos, marcar *Revisé los datos* y escribir el motivo. El equipo pasa a *En espera de baja*.
 - En cada equipo en proceso de baja (v1.6):
   - **Crear dictamen (formato B)**: formulario de 9 secciones; la identificación y los antecedentes salen solos.
@@ -96,7 +97,7 @@ la clave CNIS.
 - *Directorios*: dar de alta y actualizar el **personal de sus unidades** (puesto, teléfono, correo) y los
   **proveedores** (servicio en texto libre). No se borra: se marca como inactivo.
 - *Tablero*: seguimiento del equipo crítico que no funciona en su región.
-- **Prestar** equipo de una de sus unidades a cualquier unidad y registrar la devolución (v1.4).
+- **Prestar** equipo (*Inventario* › **Más**) de una de sus unidades a cualquier unidad y registrar la devolución (v1.4).
 - **Avisos** (botón en la barra): fallas de riesgo alto de sus unidades; el número indica los que no ha leído.
 - *Bajas*: comenzar el proceso de baja de equipo de sus unidades, **crear el dictamen (formato B)** o subir el de un
   proveedor y enviarlo a revisión de Coordinación; **cancelar** un proceso (por ejemplo, cuando la unidad lo pide).
@@ -117,7 +118,7 @@ dar seguimiento al equipo crítico no funcional.
 - *Solicitudes*: **autorizar o rechazar** los cambios que piden las unidades (al autorizar, el dato se cambia solo).
 - *Administración*: dar o retirar el **permiso de altas** por unidad; ver los **equipos pendientes de clave CNIS**;
   **invitar, desactivar o reactivar usuarios** de unidad, oficina regional y Coordinación, y **reiniciar la verificación en dos pasos**.
-- *Inventario*: **Eliminar** un equipo del inventario (registros equivocados o duplicados) con motivo, y **Restaurarlo**.
+- *Inventario* › **Más**: **Eliminar** un equipo del inventario (registros equivocados o duplicados) con motivo, y **Restaurarlo**.
   No es lo mismo que la baja: la baja de un equipo se hace con *Comenzar proceso de baja* y su dictamen en la pestaña *Bajas*.
 - *Bajas*: con **Revisar**, ver el dictamen (o descargar el del proveedor) y **autorizar**, decir que **no procede** o
   **regresar** con nota; **cancelar** procesos; agregar el equipo a un proyecto de sustitución desde *Ver estado*.
