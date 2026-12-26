@@ -39,6 +39,7 @@ supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supaba
 app/                   index.html, css, js (api.js es lo único que habla con Supabase), vendor
                        pestañas: Inventario · Tablero · Solicitudes · Préstamos · Unidades · Directorios ·
                        Herramientas (herramientas.js, cnis.js, fallas.js, validacion.js) · Pendientes (equipos sin clave CNIS) · Administración
+app/datos/cnis/        compendio CNIS 2025 por categoría, solo consulta (scripts/carga/cnis_completo.py)
 app/plantillas/        plantilla de Excel para las unidades (se descarga desde la app)
 scripts/carga/         plantilla_unidad.py · procesar_carga.py (Excel de las unidades → archivo de carga)
                        catalogos_desde_inv2026.py (archivos de catálogo a partir del libro INV2026)
@@ -265,6 +266,12 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **Sin publicar**: **buscador CNIS completo** (pedido de Daniel, 22 dic 2026; sin migración). *Herramientas › Buscador
+  CNIS* trae las nueve categorías del compendio 2025 que tenía el buscador de la plataforma de fallas del Soledad, con la
+  ficha completa de cada clave. Las categorías que no son equipo médico son archivos de consulta (`app/datos/cnis`, se
+  rehacen con `scripts/carga/cnis_completo.py`): no entran a `cat_cnis`, así que inventario, costos, importación y
+  *Pendientes* no cambian. En equipo médico, las claves que aún no están en el catálogo del inventario salen marcadas
+  *Solo en el compendio*. El costo de referencia sigue siendo solo para Coordinación y administrador.
 - **v1.13.0**: **tabla de Inventario compacta** (pedido de Daniel, 22 dic 2026; sin migración). Los nombres con toda la
   especificación estiraban la tabla a varias pantallas. Ahora cabe a lo ancho en una laptop: marca y modelo van bajo el
   nombre, el inventario bajo la serie y la criticidad bajo el nivel; lo largo se recorta (completo en el globo de ayuda y

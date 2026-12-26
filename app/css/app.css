@@ -207,3 +207,14 @@ table.compacta { width:100%; table-layout:fixed; }
   .compacta .acciones button { padding:6px 12px; font-size:13px; }
   #vista-inventario .filtros [name="clues"], #vista-inventario .filtros label:has([name="clues"]) { width:100%; }
 }
+/* Buscador CNIS completo: los textos largos se recortan a dos renglones y la ficha abre debajo. */
+span.filtros { margin-bottom:0; }
+.filtros [data-campo], #c-categoria { max-width:260px; }
+#tabla-cnis button.enlace { text-align:left; font-size:13px; }
+.desplazable table.insumos { width:100%; table-layout:fixed; }
+.insumos td { white-space:normal; overflow-wrap:anywhere; }
+.insumos .c-clave { width:130px; } .insumos .c-grupo { width:26%; }
+.ficha-cnis td { background:var(--fondo); white-space:normal; } .ficha-cnis dl.datos { margin:4px 0; max-width:1000px; }
+.ficha-cnis dd { overflow-wrap:anywhere; white-space:pre-line; }
+@media (max-width:700px) { .insumos .c-clave { width:104px; } span.filtros, #c-filtros label, .filtros label:has(#c-categoria) { width:100%; grid-template-columns:minmax(0, 1fr); }
+  .filtros [data-campo], #c-categoria { width:100%; max-width:none; } }
