@@ -3,6 +3,7 @@ import { $, esc, ESTADOS, NIVELES, opciones, pedir, intentar, avisar } from './u
 import { ESTADOS_FALLA } from './fallas.js';
 import { ESTADOS_BAJA } from './bajas.js';
 import { ESTADOS_PROYECTO } from './proyectos.js';
+import { ESTADOS_NECESIDAD } from './necesidades.js';
 import { imprimirHoja, firmas } from './impresion.js';
 import { TIPOS_VALE } from './vales.js';
 
@@ -142,6 +143,8 @@ async function montarFicha(raiz, ctx) {
 // Historial en orden cronológico (lo más reciente arriba).
 function eventos(x, unidades) {
   const ev = [];
+  for (const n of x.necesidades) ev.push({ f: n.solicitada_en, tipo: 'Petición de sustitución', folio: n.folio, quien: n.solicitada_por_nombre,
+    texto: [`Pide: ${n.equipo_requerido}`, n.justificacion, `Estado: ${ESTADOS_NECESIDAD[n.estado]}`] });
   for (const s of x.servicios) ev.push({ f: s.fecha, tipo: TIPOS_SERVICIO[s.tipo], folio: s.folio, quien: s.realizado_por,
     texto: [s.proveedor && `Proveedor: ${s.proveedor}`, s.orden_servicio && `Orden de servicio: ${s.orden_servicio}`,
       s.reporte_falla_id && `Atiende: ${x.fallas.find(f => f.id === s.reporte_falla_id)?.folio ?? ''}`,
@@ -170,6 +173,7 @@ function fichaHtml(x, unidades) {
     <td>${esc(vigencia(c.contratos))}</td><td>${esc(fecha(c.desde))}${c.hasta ? ' a ' + esc(fecha(c.hasta)) : ''}</td></tr>`;
   const tablaContratos = (l) => `<div class="a-lo-ancho"><table><thead><tr><th>Número</th><th>Tipo</th><th>Proveedor</th><th>Vigencia del contrato</th><th>En el equipo</th></tr></thead><tbody>${l.map(filaContrato).join('')}</tbody></table></div>`;
   const ev = eventos(x, unidades);
+  const peticion = x.necesidades.find(n => !['no_aprobada', 'cancelada'].includes(n.estado));
   const conteo = (t) => x.servicios.filter(s => s.tipo === t).length;
   return `
     <section class="ficha">
@@ -184,6 +188,8 @@ function fichaHtml(x, unidades) {
         <dt>Nivel tecnológico / criticidad</dt><dd>${esc(NIVELES[e.nivel_tecnologico])} / ${esc(e.criticidad)}</dd>
         <dt>Propiedad</dt><dd>${esc(PROPIEDAD[e.propiedad || 'propio'])}</dd>
         <dt>Garantía</dt><dd>${e.garantia_fin ? `hasta ${esc(fecha(e.garantia_fin))}${e.garantia_fin < hoy() ? ' (vencida)' : ''}` : '<span class="sutil">Sin dato</span>'}</dd>
+        <dt>Petición de sustitución</dt><dd>${peticion ? `${esc(peticion.folio)} · ${esc(ESTADOS_NECESIDAD[peticion.estado])}` : '<span class="sutil">Ninguna</span>'}</dd>
+        <dt>Dictamen de baja</dt><dd>${x.bajas[0] ? `${esc(x.bajas[0].folio)} · ${esc(ESTADOS_BAJA[x.bajas[0].estado])}` : '<span class="sutil">Ninguno</span>'}</dd>
         <dt>Proyecto de sustitución</dt><dd>${x.proyecto ? `${esc(x.proyecto.folio)} · ${esc(x.proyecto.nombre)} (${esc(ESTADOS_PROYECTO[x.proyecto.estado])})` : '<span class="sutil">Ninguno</span>'}</dd>
         ${e.tipo_mantenimiento || e.contrato ? `<dt>Dato de la carga inicial</dt><dd>${esc([e.tipo_mantenimiento, e.contrato].filter(Boolean).join(' · '))}</dd>` : ''}
       </dl>

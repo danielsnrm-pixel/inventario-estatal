@@ -415,7 +415,7 @@ export const fijarPropiedad = (equipoId, propiedad) => rpc('fijar_propiedad', { 
 export const registrarServicio = (equipoId, datos) => rpc('registrar_servicio', { p_equipo_id: equipoId, p_datos: datos });
 
 export async function expediente(equipoId) {
-  const [equipo, contratos, servicios, fallas, prestamos, bajas, proyecto, vales] = await Promise.all([
+  const [equipo, contratos, servicios, fallas, prestamos, bajas, proyecto, vales, necesidades] = await Promise.all([
     sb.from('equipos').select(COLUMNAS).eq('id', equipoId).maybeSingle(),
     sb.from('equipo_contratos').select(`contrato_id,desde,hasta, contratos(${COLS_CONTRATO})`).eq('equipo_id', equipoId).order('desde', { ascending: false }),
     sb.from('servicios_equipo').select(COLS_SERVICIO).eq('equipo_id', equipoId).order('fecha', { ascending: false }),
@@ -424,13 +424,14 @@ export async function expediente(equipoId) {
     sb.from('solicitudes_baja').select(COLS_BAJA).eq('equipo_id', equipoId).order('solicitada_en', { ascending: false }),
     sb.from('proyecto_equipos').select('proyecto_id, proyectos_sustitucion(folio,nombre,estado)').eq('equipo_id', equipoId).maybeSingle(),
     sb.from('vales_equipo').select(COLS_VALE).eq('equipo_id', equipoId).order('salida_en', { ascending: false }),
+    sb.from('necesidades_equipo').select(COLS_NECESIDAD).eq('equipo_id', equipoId).order('solicitada_en', { ascending: false }),
   ]);
   const e = ok(equipo);
   if (!e) throw new Error('El equipo no existe o no tiene acceso a él');
   const f = ok(fallas);
   const notas = f.length ? ok(await sb.from('reportes_falla_notas').select('reporte_id,texto,autor_nombre,escrita_en').in('reporte_id', f.map(x => x.id)).order('escrita_en')) : [];
   return { equipo: e, contratos: ok(contratos), servicios: ok(servicios), fallas: f.map(x => ({ ...x, notas: notas.filter(n => n.reporte_id === x.id) })),
-    prestamos: ok(prestamos), bajas: ok(bajas), proyecto: ok(proyecto)?.proyectos_sustitucion ?? null, vales: ok(vales) };
+    prestamos: ok(prestamos), bajas: ok(bajas), proyecto: ok(proyecto)?.proyectos_sustitucion ?? null, vales: ok(vales), necesidades: ok(necesidades) };
 }
 
 // v1.8.0: vales de equipo, insumos, vencimientos y alertas sanitarias.
@@ -449,3 +450,31 @@ export const alertasEquipos = async () => ok(await sb.from('alertas_equipos').se
 export const registrarAlertaSanitaria = (datos) => rpc('registrar_alerta_sanitaria', { p_datos: datos });
 export const cerrarAlertaSanitaria = (id) => rpc('cerrar_alerta_sanitaria', { p_id: id });
 export const atenderAlerta = (alertaId, equipoId, nota) => rpc('atender_alerta', { p_alerta_id: alertaId, p_equipo_id: equipoId, p_nota: nota });
+
+// Necesidades de equipo (v1.14.0): la unidad pide sustitución, ampliación o nueva tecnología; la base decide quién puede cada paso.
+const COLS_NECESIDAD = 'id,folio,tipo,clues,area_id,equipo_id,equipo_requerido,cnis_clave,cantidad,finalidad,justificacion,estado,proyecto_id,' +
+  'solicitada_por_nombre,solicitada_en,actualizada_en';
+export async function listarNecesidades() {
+  const filas = [];
+  for (let i = 0; ; i += PAGINA) {
+    const pag = ok(await sb.from('necesidades_equipo').select(`${COLS_NECESIDAD}, equipos(folio,nombre_original,marca,modelo,serie,num_inventario,estado_registro), areas(nombre)`)
+      .order('solicitada_en', { ascending: false }).order('id').range(i, i + PAGINA - 1));
+    filas.push(...pag);
+    if (pag.length < PAGINA) return filas;
+  }
+}
+export const pasosNecesidad = async (id) =>
+  ok(await sb.from('necesidades_equipo_pasos').select('estado,nota,autor_nombre,nivel,hecho_en').eq('necesidad_id', id).order('hecho_en').order('id'));
+export const pedirEquipo = (datos) => rpc('pedir_equipo', { p_datos: datos });
+export const corregirNecesidad = (id, datos) => rpc('corregir_necesidad', { p_id: id, p_datos: datos });
+export const avanzarNecesidad = (id, estado, nota) => rpc('avanzar_necesidad', { p_id: id, p_estado: estado, p_nota: nota || null });
+export const proyectoDeNecesidad = (id, proyectoId) => rpc('proyecto_de_necesidad', { p_id: id, p_proyecto_id: proyectoId || null });
+// Un renglón por equipo a sustituir, con su petición, su dictamen y su proyecto.
+export async function seguimientoSustitucion() {
+  const filas = [];
+  for (let i = 0; ; i += PAGINA) {
+    const pag = ok(await sb.from('seguimiento_sustitucion').select('*').order('folio').range(i, i + PAGINA - 1));
+    filas.push(...pag);
+    if (pag.length < PAGINA) return filas;
+  }
+}

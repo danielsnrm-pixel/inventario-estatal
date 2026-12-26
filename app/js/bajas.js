@@ -1,4 +1,5 @@
 import * as api from './api.js';
+import { ESTADOS_NECESIDAD, pedirEquipo } from './necesidades.js';
 import { $, esc, ESTADOS, NIVELES, opciones, pedir, intentar, avisar, hoy } from './ui.js';
 import { CAUSAS_BAJA, RESULTADOS, MAX_FOTOS, datosAutomaticos, formularioB, leerB, vistaDictamen, urlsFotos, imprimirDictamen } from './dictamen.js';
 
@@ -20,60 +21,68 @@ const equipoTxt = (e) => e ? `${e.folio} · ${e.nombre_original}${[e.marca, e.mo
 const tieneDictamen = (s) => (s.dictamen && Object.keys(s.dictamen).length > 0) || !!s.archivo_dictamen;
 const tipoDictamen = (s) => s.dictamen?.formato === 'B' ? 'Formato B' : s.archivo_dictamen ? 'Archivo de proveedor' : tieneDictamen(s) ? 'Registro provisional' : '';
 
+// Ficha y buscador de un equipo dentro de una ventana (también los usa Necesidades para pedir la sustitución).
+export const vistaEquipo = (e, unidades) => `<dl class="datos">
+    <dt>Folio</dt><dd>${esc(e.folio)}</dd>
+    <dt>Unidad</dt><dd>${esc(e.unidades?.nombre ?? unidades[e.clues])} (${esc(e.clues)})</dd>
+    <dt>Área</dt><dd>${esc(e.areas?.nombre ?? e.area_original) || '<span class="sutil">Sin área</span>'}</dd>
+    <dt>Equipo</dt><dd>${esc(e.cat_cnis?.nombre || e.nombre_original)}${e.cat_cnis?.nombre && e.nombre_original !== e.cat_cnis.nombre ? ` <span class="sutil">(${esc(e.nombre_original)})</span>` : ''}</dd>
+    <dt>Clave CNIS</dt><dd>${esc(e.cnis_clave) || '<span class="sutil">Pendiente</span>'}</dd>
+    <dt>Marca / modelo</dt><dd>${esc([e.marca, e.modelo].filter(Boolean).join(' ')) || '—'}</dd>
+    <dt>Serie</dt><dd>${esc(e.serie) || '—'}</dd>
+    <dt>Número de inventario</dt><dd>${esc(e.num_inventario) || '—'}</dd>
+    <dt>Año de adquisición</dt><dd>${esc(e.anio_adquisicion) || '—'}</dd>
+    <dt>Estado actual</dt><dd>${esc(ESTADOS[e.estado])}</dd>
+    <dt>Nivel tecnológico / criticidad</dt><dd>${esc(NIVELES[e.nivel_tecnologico]) || '—'} / ${esc(e.criticidad) || '—'}</dd>
+    <dt>Propiedad</dt><dd>${esc(PROPIEDAD[e.propiedad]) || '<span class="sutil">Sin dato</span>'}</dd></dl>`;
+export const BUSCADOR_EQUIPO = `<div class="buscador">
+      <label>Buscar equipo <input id="cb-texto" type="search" placeholder="Folio, serie, inventario, marca, modelo o nombre"></label>
+      <button type="button" id="cb-buscar" class="secundario">Buscar</button></div>
+      <div id="cb-resultados"></div>`;
+// ocupados: ids que no se pueden elegir, con la etiqueta que lo explica.
+export function activarBuscador(dlg, unidades, ocupados, etiqueta, alElegir) {
+  let encontrados = [];
+  const buscar = async () => {
+    const texto = $('#cb-texto', dlg).value.trim();
+    if (!texto) return;
+    const { data } = await intentar(() => api.listarEquipos({ texto }, { desde: 0, hasta: 19 }));
+    encontrados = data;
+    $('#cb-resultados', dlg).innerHTML = data.length === 0 ? '<p class="sutil">No se encontró ningún equipo activo con ese dato.</p>' :
+      `<div class="a-lo-ancho"><table><thead><tr><th>Equipo</th><th>Unidad</th><th></th></tr></thead><tbody>${data.map(e => `<tr data-id="${e.id}">
+        <td class="equipo">${esc(equipoTxt(e))}</td><td>${esc(e.unidades?.nombre ?? unidades[e.clues])}</td>
+        <td>${ocupados.has(e.id) ? `<span class="etiqueta">${esc(etiqueta)}</span>` : '<button type="button" data-accion="elegir" class="secundario">Elegir</button>'}</td></tr>`).join('')}</tbody></table></div>`;
+  };
+  $('#cb-buscar', dlg).onclick = buscar;
+  $('#cb-texto', dlg).onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); buscar(); } };
+  $('#cb-resultados', dlg).onclick = (ev) => {
+    if (ev.target.dataset.accion !== 'elegir') return;
+    const e = encontrados.find(x => x.id === Number(ev.target.closest('tr').dataset.id));
+    $('#cb-resultados', dlg).innerHTML = '';
+    alElegir(e);
+  };
+}
+
 // Comenzar el proceso desde la pestaña Bajas o desde el Inventario (equipo ya elegido).
 export async function comenzarProceso(ctx, equipoElegido) {
   const unidades = Object.fromEntries(ctx.directorio.map(u => [u.clues, u.nombre]));
-  let elegido = equipoElegido || null, encontrados = [];
+  let elegido = equipoElegido || null;
   const enProceso = new Set((await intentar(() => api.listarBajas())).filter(s => ABIERTAS.includes(s.estado)).map(s => s.equipo_id));
-  const vista = (e) => `<dl class="datos">
-      <dt>Folio</dt><dd>${esc(e.folio)}</dd>
-      <dt>Unidad</dt><dd>${esc(e.unidades?.nombre ?? unidades[e.clues])} (${esc(e.clues)})</dd>
-      <dt>Área</dt><dd>${esc(e.areas?.nombre ?? e.area_original) || '<span class="sutil">Sin área</span>'}</dd>
-      <dt>Equipo</dt><dd>${esc(e.cat_cnis?.nombre || e.nombre_original)}${e.cat_cnis?.nombre && e.nombre_original !== e.cat_cnis.nombre ? ` <span class="sutil">(${esc(e.nombre_original)})</span>` : ''}</dd>
-      <dt>Clave CNIS</dt><dd>${esc(e.cnis_clave) || '<span class="sutil">Pendiente</span>'}</dd>
-      <dt>Marca / modelo</dt><dd>${esc([e.marca, e.modelo].filter(Boolean).join(' ')) || '—'}</dd>
-      <dt>Serie</dt><dd>${esc(e.serie) || '—'}</dd>
-      <dt>Número de inventario</dt><dd>${esc(e.num_inventario) || '—'}</dd>
-      <dt>Año de adquisición</dt><dd>${esc(e.anio_adquisicion) || '—'}</dd>
-      <dt>Estado actual</dt><dd>${esc(ESTADOS[e.estado])}</dd>
-      <dt>Nivel tecnológico / criticidad</dt><dd>${esc(NIVELES[e.nivel_tecnologico]) || '—'} / ${esc(e.criticidad) || '—'}</dd>
-      <dt>Propiedad</dt><dd>${esc(PROPIEDAD[e.propiedad]) || '<span class="sutil">Sin dato</span>'}</dd></dl>`;
   const pintarElegido = (d) => {
     const caja = $('#cb-elegido', d);
     if (!elegido) { caja.innerHTML = '<p class="sutil">Busque el equipo y elíjalo para ver sus datos.</p>'; return; }
-    caja.innerHTML = `<h3>Datos del equipo</h3>${vista(elegido)}
+    caja.innerHTML = `<h3>Datos del equipo</h3>${vistaEquipo(elegido, unidades)}
       ${enProceso.has(elegido.id) ? '<p class="error">Este equipo ya tiene un proceso de baja abierto; búsquelo en la lista.</p>' : `
       <p class="sutil">Si algún dato está mal, cancele y pida la corrección (pestaña Inventario, "Solicitar cambio") antes de comenzar.</p>
       <label class="opcion"><input type="checkbox" name="confirmo" required> Revisé los datos y son correctos</label>
       <label>Motivo de la baja <textarea name="motivo" required placeholder="Qué le pasa al equipo y por qué ya no debe seguir en uso"></textarea></label>
       <p class="sutil">El equipo pasará a "En espera de baja" mientras se dictamina.</p>`}`;
   };
-  const buscar = async (d) => {
-    const texto = $('#cb-texto', d).value.trim();
-    if (!texto) return;
-    const { data } = await intentar(() => api.listarEquipos({ texto }, { desde: 0, hasta: 19 }));
-    encontrados = data;
-    $('#cb-resultados', d).innerHTML = data.length === 0 ? '<p class="sutil">No se encontró ningún equipo activo con ese dato.</p>' :
-      `<div class="a-lo-ancho"><table><thead><tr><th>Equipo</th><th>Unidad</th><th></th></tr></thead><tbody>${data.map(e => `<tr data-id="${e.id}">
-        <td class="equipo">${esc(equipoTxt(e))}</td><td>${esc(e.unidades?.nombre ?? unidades[e.clues])}</td>
-        <td>${enProceso.has(e.id) ? '<span class="etiqueta">Ya en proceso</span>' : '<button type="button" data-accion="elegir" class="secundario">Elegir</button>'}</td></tr>`).join('')}</tbody></table></div>`;
-  };
   const d = await pedir('Comenzar proceso de baja', `
-    ${equipoElegido ? '' : `<div class="buscador">
-      <label>Buscar equipo <input id="cb-texto" type="search" placeholder="Folio, serie, inventario, marca, modelo o nombre"></label>
-      <button type="button" id="cb-buscar" class="secundario">Buscar</button></div>
-      <div id="cb-resultados"></div>`}
+    ${equipoElegido ? '' : BUSCADOR_EQUIPO}
     <div id="cb-elegido"></div>`, 'Comenzar proceso', (dlg) => {
     pintarElegido(dlg);
     if (equipoElegido) return;
-    $('#cb-buscar', dlg).onclick = () => buscar(dlg);
-    $('#cb-texto', dlg).onkeydown = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); buscar(dlg); } };
-    $('#cb-resultados', dlg).onclick = (ev) => {
-      if (ev.target.dataset.accion !== 'elegir') return;
-      elegido = encontrados.find(e => e.id === Number(ev.target.closest('tr').dataset.id));
-      $('#cb-resultados', dlg).innerHTML = '';
-      pintarElegido(dlg);
-    };
+    activarBuscador(dlg, unidades, enProceso, 'Ya en proceso', (e) => { elegido = e; pintarElegido(dlg); });
   });
   if (!d) return null;
   if (!elegido) { avisar('Busque y elija el equipo'); return null; }
@@ -101,7 +110,9 @@ export async function montarBajas(raiz, ctx) {
     <p class="sutil">El dictamen se crea aquí con el formato B o se sube el que expidió un proveedor. Solo Coordinación autoriza la baja.</p>
     <div class="desplazable"><table id="tabla-bajas"></table></div>`;
 
-  let solicitudes = [], proyectoDe = {}, proyectos = [];
+  let solicitudes = [], proyectoDe = {}, proyectos = [], peticionDe = {};
+  const peticionTxt = (s) => { const n = peticionDe[s.equipo_id]; return n ? `${n.folio} · ${ESTADOS_NECESIDAD[n.estado]}` : ''; };
+  const propias = new Set(ctx.unidades.map(u => u.clues));
   const proyectoTxt = (s) => { const p = proyectoDe[s.equipo_id]; return p ? `${p.folio} · ${p.nombre}` : ''; };
   const visibles = () => {
     const u = $('#b-unidad', raiz)?.value, est = $('#b-estado', raiz).value, sus = $('#b-sustitucion', raiz).value;
@@ -121,6 +132,8 @@ export async function montarBajas(raiz, ctx) {
     if (s.dictamen?.formato === 'B') b.push('<button data-accion="pdf" class="secundario">PDF del dictamen</button>');
     if (s.archivo_dictamen) b.push('<button data-accion="archivo" class="secundario">Descargar dictamen</button>');
     if (central && s.estado === 'en_revision') b.push('<button data-accion="revisar">Revisar</button>');
+    // Quien pide la sustitución es la unidad dueña, su regional o Coordinación (una unidad no ve bajas ajenas).
+    if ((abierta || s.estado === 'autorizada') && !peticionDe[s.equipo_id] && propias.has(s.clues)) b.push('<button data-accion="pedir_sustitucion" class="secundario">Pedir sustitución</button>');
     if (abierta && confirmaCancelacion) b.push('<button data-accion="cancelar" class="peligro">Cancelar proceso</button>');
     else if (abierta && !s.cancelacion_pedida_en) b.push('<button data-accion="pedir_cancelacion" class="peligro">Pedir cancelación</button>');
     return b.join(' ');
@@ -128,16 +141,18 @@ export async function montarBajas(raiz, ctx) {
   const pintar = () => {
     const v = visibles();
     $('#tabla-bajas', raiz).innerHTML = v.length === 0 ? '<tr><td class="sutil">Sin equipos en proceso de baja.</td></tr>' :
-      '<thead><tr><th>Folio</th><th>Acciones</th><th>Iniciado</th><th>Unidad</th><th>Equipo</th><th>Motivo</th><th>Estado</th><th>Dictamen</th><th>Proyecto de sustitución</th><th>Días</th></tr></thead><tbody>' +
+      '<thead><tr><th>Folio</th><th>Acciones</th><th>Iniciado</th><th>Unidad</th><th>Equipo</th><th>Motivo</th><th>Estado</th><th>Dictamen</th><th>Petición de sustitución</th><th>Proyecto de sustitución</th><th>Días</th></tr></thead><tbody>' +
       v.map(s => `<tr data-id="${s.id}"><td>${esc(s.folio)}</td><td class="acciones">${botones(s)}</td><td>${esc(fecha(s.solicitada_en))}</td><td>${esc(unidades[s.clues] || s.clues)}</td>
         <td class="equipo">${esc(equipoTxt(s.equipos))}</td><td class="motivo">${esc(s.motivo)}</td>
         <td><span class="etiqueta baja-${esc(s.estado)}">${esc(ESTADOS_BAJA[s.estado])}</span>${s.cancelacion_pedida_en && ABIERTAS.includes(s.estado) ? '<span class="etiqueta baja-cancelada">Cancelación pedida</span>' : ''}</td>
         <td>${esc(tipoDictamen(s)) || '<span class="sutil">—</span>'}</td>
+        <td>${esc(peticionTxt(s)) || '<span class="sutil">—</span>'}</td>
         <td>${proyectoDe[s.equipo_id] ? `<span class="etiqueta">${esc(proyectoTxt(s))}</span>` : '<span class="sutil">—</span>'}</td>
         <td>${dias(s)}</td></tr>`).join('') + '</tbody>';
   };
   const cargar = async () => {
-    const [sol, enProy, proy] = await intentar(() => Promise.all([api.listarBajas(), api.equiposEnProyectos(), api.listarProyectos()]));
+    const [sol, enProy, proy, nec] = await intentar(() => Promise.all([api.listarBajas(), api.equiposEnProyectos(), api.listarProyectos(), api.listarNecesidades()]));
+    peticionDe = Object.fromEntries(nec.filter(n => n.equipo_id && !['no_aprobada', 'cancelada'].includes(n.estado)).map(n => [n.equipo_id, n]));
     solicitudes = sol; proyectos = proy;
     const porId = Object.fromEntries(proy.map(p => [p.id, p]));
     proyectoDe = Object.fromEntries(enProy.filter(x => porId[x.proyecto_id] && porId[x.proyecto_id].estado !== 'cancelado')
@@ -155,7 +170,7 @@ export async function montarBajas(raiz, ctx) {
         ${esc(unidades[s.clues] || s.clues)}<br>${esc(equipoTxt(s.equipos))}</p>
       <p class="motivo">${esc(s.motivo)}<br><span class="sutil">Inició ${esc(s.solicitada_por_nombre)} el ${esc(fechaHora(s.solicitada_en))}</span></p>
       ${s.cancelacion_pedida_en ? `<p class="error">Cancelación pedida por ${esc(s.cancelacion_pedida_por_nombre)} el ${esc(fechaHora(s.cancelacion_pedida_en))}: ${esc(s.cancelacion_motivo)}</p>` : ''}
-      <p>Proyecto de sustitución: ${proyectoDe[s.equipo_id] ? esc(proyectoTxt(s)) : '<span class="sutil">ninguno</span>'}</p>
+      <p>Petición de sustitución: ${esc(peticionTxt(s)) || '<span class="sutil">ninguna</span>'}<br>Proyecto de sustitución: ${proyectoDe[s.equipo_id] ? esc(proyectoTxt(s)) : '<span class="sutil">ninguno</span>'}</p>
       <h3>Historial</h3><ul class="notas">${pasos.map(p => `<li><span class="etiqueta baja-${esc(p.estado)}">${esc(ESTADOS_BAJA[p.estado])}</span>
         <span class="sutil">${esc(fechaHora(p.hecho_en))} · ${esc(p.autor_nombre)}</span>${p.nota ? `<br>${esc(p.nota)}` : ''}</li>`).join('')}</ul>
       <h3>Dictamen</h3>
@@ -215,6 +230,7 @@ export async function montarBajas(raiz, ctx) {
     if (nombre === 'subir') return subir(s);
     if (nombre === 'pdf') return imprimirDictamen(s);
     if (nombre === 'archivo') return descargar(s);
+    if (nombre === 'pedir_sustitucion') { if (await pedirEquipo(ctx, { tipo: 'sustitucion', equipo: { ...s.equipos, id: s.equipo_id, clues: s.clues }, motivo: s.motivo })) await cargar(); return; }
     let d;
     if (nombre === 'revision') {
       d = await pedir(`Enviar a revisión · ${s.folio}`, `<p>Se enviará a Coordinación el dictamen (${esc(tipoDictamen(s))}). Mientras está en revisión ya no se modifica.</p>
@@ -255,7 +271,7 @@ export async function montarBajas(raiz, ctx) {
     Equipo: s.equipos?.nombre_original, Marca: s.equipos?.marca, Modelo: s.equipos?.modelo, Serie: s.equipos?.serie,
     Inventario: s.equipos?.num_inventario, Motivo: s.motivo, Estado: ESTADOS_BAJA[s.estado], Dictamen: tipoDictamen(s),
     Causas: (s.dictamen?.causas || []).map(c => CAUSAS_BAJA[c] || c).join(', '), Diagnóstico: s.dictamen?.diagnostico || '',
-    Resultado: RESULTADOS[s.dictamen?.resultado] || '', Prioridad: s.dictamen?.prioridad || '', 'Proyecto de sustitución': proyectoTxt(s),
+    Resultado: RESULTADOS[s.dictamen?.resultado] || '', Prioridad: s.dictamen?.prioridad || '', 'Petición de sustitución': peticionTxt(s), 'Proyecto de sustitución': proyectoTxt(s),
     'Inició': s.solicitada_por_nombre, 'Cancelación pedida': s.cancelacion_pedida_en ? s.cancelacion_motivo : '',
     Cerrada: fechaHora(s.cerrada_en), Días: dias(s) })),
     `bajas_${hoy()}.xlsx`, 'Bajas');

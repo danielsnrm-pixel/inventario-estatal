@@ -1,4 +1,6 @@
 import * as api from './api.js';
+import { ESTADOS_BAJA } from './bajas.js';
+import { TIPOS_NECESIDAD } from './necesidades.js';
 import { $, esc, ESTADOS, opciones, pedir, intentar, avisar, hoy } from './ui.js';
 
 // Pestaña Proyectos: proyectos de sustitución de equipo. Coordinación los crea y les agrega equipos;
@@ -21,10 +23,13 @@ export async function montarProyectos(raiz, ctx) {
       ${central ? '<button type="button" id="p-nuevo">Nuevo proyecto</button>' : ''}
       <button type="button" id="p-excel" class="secundario">Descargar Excel</button>
     </div>
-    ${central ? '' : '<p class="sutil">Aquí aparecen los proyectos que incluyen equipo de sus unidades.</p>'}
+    ${central ? '' : '<p class="sutil">Aquí aparecen los proyectos que incluyen equipo de sus unidades o que atienden sus peticiones.</p>'}
     <div class="desplazable"><table id="tabla-proyectos"></table></div>`;
 
-  let proyectos = [], enProyecto = [], costos = {};
+  let proyectos = [], enProyecto = [], costos = {}, peticiones = [], seguimiento = {};
+  // Ampliaciones y nueva tecnología que atiende el proyecto (las sustituciones van por equipo).
+  const peticionesDe = (p) => peticiones.filter(n => n.proyecto_id === p.id);
+  const porAdquirir = (p) => peticionesDe(p).reduce((t, n) => t + n.cantidad, 0);
   const equiposDe = (p) => enProyecto.filter(x => x.proyecto_id === p.id);
   const costoDe = (p) => equiposDe(p).reduce((t, x) => t + Number(costos[x.equipo_id] ?? 0), 0);
   const visibles = () => {
@@ -39,11 +44,13 @@ export async function montarProyectos(raiz, ctx) {
         ${central ? '<th class="num">Costo de los equipos</th>' : ''}<th></th></tr></thead><tbody>` +
       v.map(p => `<tr data-id="${p.id}"><td>${esc(p.folio)}</td><td class="motivo"><strong>${esc(p.nombre)}</strong>${p.descripcion ? `<br><span class="sutil">${esc(p.descripcion)}</span>` : ''}</td>
         <td>${esc(p.ejercicio)}</td><td>${esc(p.fuente_financiamiento)}</td><td><span class="etiqueta proyecto-${esc(p.estado)}">${esc(ESTADOS_PROYECTO[p.estado])}</span></td>
-        <td class="num">${equiposDe(p).length}</td>${central ? `<td class="num">${esc(pesos(costoDe(p)))}</td>` : ''}
+        <td class="num">${equiposDe(p).length}${porAdquirir(p) ? `<br><span class="sutil">+ ${porAdquirir(p)} por ampliación o nuevos</span>` : ''}</td>${central ? `<td class="num">${esc(pesos(costoDe(p)))}</td>` : ''}
         <td><button data-accion="ver" class="secundario">${central ? 'Ver y editar' : 'Ver equipos'}</button></td></tr>`).join('') + '</tbody>';
   };
   const cargar = async () => {
-    [proyectos, enProyecto] = await intentar(() => Promise.all([api.listarProyectos(), api.equiposEnProyectos()]));
+    let seg;
+    [proyectos, enProyecto, peticiones, seg] = await intentar(() => Promise.all([api.listarProyectos(), api.equiposEnProyectos(), api.listarNecesidades(), api.seguimientoSustitucion()]));
+    seguimiento = Object.fromEntries(seg.map(r => [r.equipo_id, r]));
     costos = central ? await api.costos(enProyecto.map(x => x.equipo_id)) : {};
     pintar();
   };
@@ -65,21 +72,30 @@ export async function montarProyectos(raiz, ctx) {
   async function ver(p) {
     const eqs = equiposDe(p);
     const tabla = eqs.length === 0 ? '<p class="sutil">Sin equipos todavía.</p>' :
-      `<div class="a-lo-ancho"><table><thead><tr>${central ? '<th>Quitar</th>' : ''}<th>Equipo</th><th>Unidad</th><th>Estado</th>${central ? '<th class="num">Costo</th>' : ''}</tr></thead><tbody>` +
+      `<div class="a-lo-ancho"><table><thead><tr>${central ? '<th>Quitar</th>' : ''}<th>Equipo</th><th>Unidad</th><th>Estado</th><th>Petición</th><th>Dictamen</th>${central ? '<th class="num">Costo</th>' : ''}</tr></thead><tbody>` +
       eqs.map(x => `<tr>${central ? `<td><input type="checkbox" name="quitar_${x.equipo_id}" aria-label="Quitar ${esc(x.equipos?.folio)}"></td>` : ''}
         <td class="equipo">${esc(equipoTxt(x.equipos))}</td><td>${esc(unidades[x.equipos?.clues] || x.equipos?.clues)}</td>
         <td>${x.equipos?.estado_registro === 'baja' ? 'Eliminado' : esc(ESTADOS[x.equipos?.estado])}</td>
+        <td>${esc(seguimiento[x.equipo_id]?.necesidad_folio) || '<span class="sutil">Sin petición</span>'}</td>
+        <td>${seguimiento[x.equipo_id]?.baja_folio ? `${esc(seguimiento[x.equipo_id].baja_folio)}<br><span class="etiqueta baja-${esc(seguimiento[x.equipo_id].baja_estado)}">${esc(ESTADOS_BAJA[seguimiento[x.equipo_id].baja_estado])}</span>` : '<span class="sutil">Sin dictamen</span>'}</td>
         ${central ? `<td class="num">${costos[x.equipo_id] != null ? esc(pesos(costos[x.equipo_id])) : ''}</td>` : ''}</tr>`).join('') + '</tbody></table></div>';
-    if (!central) { await pedir(`${p.folio} · ${p.nombre}`, `<p>Estado: ${esc(ESTADOS_PROYECTO[p.estado])}</p>${tabla}`, 'Cerrar'); return; }
+    const pets = peticionesDe(p);
+    const tablaPeticiones = pets.length === 0 ? '' : `<h3>Ampliación y nueva tecnología (${pets.length})</h3>
+      <div class="a-lo-ancho"><table><thead><tr>${central ? '<th>Quitar</th>' : ''}<th>Petición</th><th>Equipo</th><th class="num">Cantidad</th><th>Unidad</th><th>Servicio</th></tr></thead><tbody>${pets.map(n => `<tr>
+        ${central ? `<td><input type="checkbox" name="quitar_peticion_${n.id}" aria-label="Quitar ${esc(n.folio)}"></td>` : ''}
+        <td>${esc(n.folio)}<br><span class="sutil">${esc(TIPOS_NECESIDAD[n.tipo])}</span></td><td class="equipo">${esc(n.equipo_requerido)}</td><td class="num">${n.cantidad}</td>
+        <td>${esc(unidades[n.clues] || n.clues)}</td><td>${esc(n.areas?.nombre)}</td></tr>`).join('')}</tbody></table></div>`;
+    if (!central) { await pedir(`${p.folio} · ${p.nombre}`, `<p>Estado: ${esc(ESTADOS_PROYECTO[p.estado])}</p>${eqs.length || !pets.length ? tabla : ''}${tablaPeticiones}`, 'Cerrar'); return; }
     const abierto = !['concluido', 'cancelado'].includes(p.estado);
     const d = await pedir(`${p.folio} · ${p.nombre}`, `${camposProyecto(p)}
       <label>Estado <select name="estado">${opciones(ESTADOS_PROYECTO, p.estado)}</select></label>
-      <h3>Equipos (${eqs.length})</h3>${tabla}
+      <h3>Equipos (${eqs.length})</h3>${tabla}${tablaPeticiones}
       ${abierto ? `<label>Agregar equipos por folio <textarea name="folios" placeholder="EM-000123, EM-000456"></textarea></label>
-      <p class="sutil">Escriba los folios de inventario separados por coma o en renglones distintos. También puede agregarlos desde la pestaña Bajas.</p>` : ''}`);
+      <p class="sutil">Escriba los folios de inventario separados por coma o en renglones distintos. También puede agregarlos desde las pestañas Bajas y Necesidades.</p>` : ''}`);
     if (!d) return;
     await intentar(() => api.editarProyecto(p.id, d));
     for (const x of eqs) if (d['quitar_' + x.equipo_id]) await intentar(() => api.quitarEquipoProyecto(p.id, x.equipo_id));
+    for (const n of pets) if (d['quitar_peticion_' + n.id]) await intentar(() => api.proyectoDeNecesidad(n.id, null));
     const folios = [...new Set((d.folios || '').toUpperCase().split(/[\s,;]+/).filter(Boolean))];
     if (folios.length) {
       const encontrados = await intentar(() => api.equiposPorFolio(folios));
@@ -103,7 +119,10 @@ export async function montarProyectos(raiz, ctx) {
     const filas = visibles().flatMap(p => equiposDe(p).map(x => ({
       Proyecto: p.folio, Nombre: p.nombre, Ejercicio: p.ejercicio, Fuente: p.fuente_financiamiento, 'Estado del proyecto': ESTADOS_PROYECTO[p.estado],
       'Folio equipo': x.equipos?.folio, Equipo: x.equipos?.nombre_original, Marca: x.equipos?.marca, Modelo: x.equipos?.modelo, Serie: x.equipos?.serie,
-      CLUES: x.equipos?.clues, Unidad: unidades[x.equipos?.clues], ...(central ? { Costo: costos[x.equipo_id] ?? '' } : {}) })));
+      CLUES: x.equipos?.clues, Unidad: unidades[x.equipos?.clues], Tipo: 'Sustitución', Cantidad: 1, Petición: seguimiento[x.equipo_id]?.necesidad_folio ?? '',
+      Dictamen: seguimiento[x.equipo_id]?.baja_folio ?? '', 'Estado del dictamen': ESTADOS_BAJA[seguimiento[x.equipo_id]?.baja_estado] ?? '', ...(central ? { Costo: costos[x.equipo_id] ?? '' } : {}) }))
+      .concat(peticionesDe(p).map(n => ({ Proyecto: p.folio, Nombre: p.nombre, Ejercicio: p.ejercicio, Fuente: p.fuente_financiamiento, 'Estado del proyecto': ESTADOS_PROYECTO[p.estado],
+        Equipo: n.equipo_requerido, CLUES: n.clues, Unidad: unidades[n.clues], Tipo: TIPOS_NECESIDAD[n.tipo], Cantidad: n.cantidad, Petición: n.folio }))));
     if (!filas.length) return avisar('No hay equipos en los proyectos mostrados');
     api.descargarExcel(filas, `proyectos_sustitucion_${hoy()}.xlsx`, 'Proyectos');
   };
