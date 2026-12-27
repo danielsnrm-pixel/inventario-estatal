@@ -10,16 +10,16 @@ insert into eq select serie, id from equipos where serie = 'A-BOM-1';
 
 -- Abrir: solo Coordinación.
 select login_como('unidad.a@test');
-select throws_ok($$select abrir_ratificacion(array['SLTEST000001'], '2027', current_date + 30)$$, 'P0001', 'Solo Coordinación o administrador abren la ratificación', 'la unidad no abre la ratificación');
+select throws_ok($$select abrir_ratificacion(array['SLTEST000001'], '2027', hoy_local() + 30)$$, 'P0001', 'Solo Coordinación o administrador abren la ratificación', 'la unidad no abre la ratificación');
 reset role; select login_como('regional.centro@test');
-select throws_ok($$select abrir_ratificacion(array['SLTEST000001'], '2027', current_date + 30)$$, 'P0001', 'Solo Coordinación o administrador abren la ratificación', 'ni la región');
+select throws_ok($$select abrir_ratificacion(array['SLTEST000001'], '2027', hoy_local() + 30)$$, 'P0001', 'Solo Coordinación o administrador abren la ratificación', 'ni la región');
 reset role; select login_como('coord@test', 'aal1');
-select throws_ok($$select abrir_ratificacion(array['SLTEST000001'], '2027', current_date + 30)$$, 'P0001', null, 'ni Coordinación sin verificación en dos pasos');
+select throws_ok($$select abrir_ratificacion(array['SLTEST000001'], '2027', hoy_local() + 30)$$, 'P0001', null, 'ni Coordinación sin verificación en dos pasos');
 reset role; select login_como('coord@test');
-select throws_ok($$select abrir_ratificacion(array['SLTEST000001'], '2027', current_date - 5)$$, 'P0001', 'La fecha límite debe ser de hoy en adelante', 'fecha límite válida');
-select throws_ok($$select abrir_ratificacion('{}', '2027', current_date + 5)$$, 'P0001', 'Elija al menos una unidad', 'al menos una unidad');
-select is(abrir_ratificacion(array['SLTEST000001','SLTEST000003'], '2027', current_date + 30), '{"abiertas":2,"omitidas":0}'::jsonb, 'abre dos unidades');
-select is(abrir_ratificacion(array['SLTEST000001','SLTEST000002'], '2027', current_date + 30), '{"abiertas":1,"omitidas":1}'::jsonb, 'no duplica la que ya está abierta');
+select throws_ok($$select abrir_ratificacion(array['SLTEST000001'], '2027', hoy_local() - 5)$$, 'P0001', 'La fecha límite debe ser de hoy en adelante', 'fecha límite válida');
+select throws_ok($$select abrir_ratificacion('{}', '2027', hoy_local() + 5)$$, 'P0001', 'Elija al menos una unidad', 'al menos una unidad');
+select is(abrir_ratificacion(array['SLTEST000001','SLTEST000003'], '2027', hoy_local() + 30), '{"abiertas":2,"omitidas":0}'::jsonb, 'abre dos unidades');
+select is(abrir_ratificacion(array['SLTEST000001','SLTEST000002'], '2027', hoy_local() + 30), '{"abiertas":1,"omitidas":1}'::jsonb, 'no duplica la que ya está abierta');
 reset role; create temp table ra as select clues, id from ratificaciones; grant select on ra to authenticated;
 create function pg_temp.r(c text) returns bigint language sql as $$ select id from ra where clues = c $$; grant execute on function pg_temp.r(text) to authenticated;
 
@@ -104,7 +104,7 @@ select is((select clues from equipos where serie = 'ASP-1'), 'SLTEST000001', 'y 
 select throws_ok($$select resolver_faltante((select id from ratificacion_faltantes where nombre = 'Aspirador'), false, 'x')$$, 'P0001', 'Este faltante ya se resolvió', 'no se resuelve dos veces');
 
 -- Reabrir: la constancia anterior se conserva.
-select ok(reabrir_ratificacion(pg_temp.r('SLTEST000001'), 'Corregir Urgencias', current_date + 10) > pg_temp.r('SLTEST000001'), 'Coordinación reabre con motivo');
+select ok(reabrir_ratificacion(pg_temp.r('SLTEST000001'), 'Corregir Urgencias', hoy_local() + 10) > pg_temp.r('SLTEST000001'), 'Coordinación reabre con motivo');
 select is((select row(estado, total_equipos)::text from ratificaciones where id = pg_temp.r('SLTEST000001')), '(sustituida,4)', 'la constancia anterior queda como sustituida, con sus totales');
 select is((select count(*)::int from ratificacion_equipos where ratificacion_id = pg_temp.r('SLTEST000001') and copia is not null), 4, 'y con su copia');
 select is((select row(estado, equipos, revisados, no_localizados)::text from resumen_ratificaciones() where clues = 'SLTEST000001'), '(abierta,5,4,1)', 'la nueva conserva lo revisado; el alta posterior queda pendiente');
@@ -118,13 +118,13 @@ select lives_ok($$select resolver_no_localizado((select id from ratificaciones w
 select is((select estado_registro::text from equipos where id = pg_temp.e('A-MON-1')), 'baja', 'sale del inventario, con posibilidad de restaurarlo');
 
 -- Fecha límite y cancelación.
-select lives_ok(format('select cambiar_limite_ratificacion(%s, current_date + 60)', pg_temp.r('SLTEST000003')), 'mueve la fecha límite');
+select lives_ok(format('select cambiar_limite_ratificacion(%s, hoy_local() + 60)', pg_temp.r('SLTEST000003')), 'mueve la fecha límite');
 select throws_ok(format('select cancelar_ratificacion(%s, %L)', pg_temp.r('SLTEST000003'), ''), 'P0001', 'Escriba el motivo', 'cancelar pide motivo');
 select lives_ok(format('select cancelar_ratificacion(%s, %L)', pg_temp.r('SLTEST000003'), 'Se abrió por error'), 'cancela');
 select is((select estado::text from resumen_ratificaciones() where clues = 'SLTEST000003'), null, 'la unidad queda sin ratificación abierta');
 
 reset role; select login_como('admin@test');
-select lives_ok($$select abrir_ratificacion(array['SLTEST000003'], '2027', current_date + 5)$$, 'el administrador también abre');
+select lives_ok($$select abrir_ratificacion(array['SLTEST000003'], '2027', hoy_local() + 5)$$, 'el administrador también abre');
 select is((select abierta_por_nombre from ratificaciones where clues = 'SLTEST000003' and estado = 'abierta'), 'Coordinación', 'sin revelar la cuenta de administrador');
 select ok((select count(*) from bitacora where tabla in ('ratificaciones', 'ratificacion_areas', 'ratificacion_equipos', 'ratificacion_faltantes')) > 10, 'queda en la bitácora');
 reset role;

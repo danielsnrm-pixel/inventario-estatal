@@ -15,7 +15,7 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
   # Complementa la política de index.html: frame-ancestors solo funciona como encabezado.
   Header always set Content-Security-Policy "frame-ancestors 'none'"
   # Que el navegador no guarde copias de la app (siempre la versión publicada más reciente).
-  <FilesMatch "\.(html|js)$">
+  <FilesMatch "\.(html|js|json)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>

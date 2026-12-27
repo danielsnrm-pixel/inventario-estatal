@@ -44,6 +44,9 @@ dejarla abierta en equipos compartidos.
   a sustituir con su petición, su dictamen de baja, su proyecto y lo que falta. No es lo mismo que *Solicitudes*, que son
   correcciones a los datos de un equipo.
 - *Proyectos* (v1.4): proyectos de sustitución; cada quien ve los que incluyen equipo de sus unidades o atienden sus peticiones.
+- *Herramientas › Buscador CNIS* (v1.15): consulta las nueve categorías del compendio CNIS 2025 (equipo médico, material de
+  curación, medicamentos y las demás). Se escribe la clave o parte del nombre y se toca un renglón para abrir la ficha. Una
+  clave de equipo marcada *Solo en el compendio* todavía no se puede asignar a un equipo del inventario.
 
 **Estados del equipo.** *Funcional* (trabaja, aunque tenga detalles), *No funcional* (no se puede usar),
 *En espera de baja* (propuesto o en trámite de baja).

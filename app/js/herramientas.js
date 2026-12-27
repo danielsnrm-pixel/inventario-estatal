@@ -16,7 +16,11 @@ export async function montarHerramientas(raiz, ctx) {
     </nav><div id="herramienta"></div>`;
   const abrir = (id) => {
     raiz.querySelectorAll('#sub-herramientas button').forEach(b => b.classList.toggle('activa', b.dataset.herramienta === id));
-    return HERRAMIENTAS.find(h => h.id === id).montar($('#herramienta', raiz), ctx);
+    // Caja nueva en cada apertura: si la herramienta anterior termina de cargar tarde, no pinta encima de esta.
+    const caja = document.createElement('div');
+    caja.id = 'herramienta';
+    $('#herramienta', raiz).replaceWith(caja);
+    return HERRAMIENTAS.find(h => h.id === id).montar(caja, ctx);
   };
   $('#sub-herramientas', raiz).onclick = (e) => { if (e.target.dataset.herramienta) abrir(e.target.dataset.herramienta); };
   await abrir(HERRAMIENTAS[0].id);

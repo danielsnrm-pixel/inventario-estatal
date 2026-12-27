@@ -39,6 +39,7 @@ supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supaba
 app/                   index.html, css, js (api.js es lo único que habla con Supabase), vendor
                        pestañas: Inventario · Tablero · Solicitudes · Préstamos · Unidades · Directorios ·
                        Herramientas (herramientas.js, cnis.js, fallas.js, validacion.js) · Pendientes (equipos sin clave CNIS) · Administración
+app/datos/cnis/        compendio CNIS 2025 por categoría, solo consulta (scripts/carga/cnis_completo.py)
 app/plantillas/        plantilla de Excel para las unidades (se descarga desde la app)
 scripts/carga/         plantilla_unidad.py · procesar_carga.py (Excel de las unidades → archivo de carga)
                        catalogos_desde_inv2026.py (archivos de catálogo a partir del libro INV2026)
@@ -265,6 +266,15 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.15.1**: **fechas en hora de San Luis Potosí**. La base usaba la hora universal: los préstamos, devoluciones, vales,
+  servicios, contratos, visitas y alertas capturados sin fecha después de las 6 p. m. quedaban con el día siguiente, y el
+  filtro por día de la bitácora cortaba a esa hora. Migración 0033: primero la base y luego la app. No cambia registros.
+- **v1.15.0**: **buscador CNIS completo** (pedido de Daniel, 22 dic 2026; sin migración). *Herramientas › Buscador
+  CNIS* trae las nueve categorías del compendio 2025 que tenía el buscador de la plataforma de fallas del Soledad, con la
+  ficha completa de cada clave. Las categorías que no son equipo médico son archivos de consulta (`app/datos/cnis`, se
+  rehacen con `scripts/carga/cnis_completo.py`): no entran a `cat_cnis`, así que inventario, costos, importación y
+  *Pendientes* no cambian. En equipo médico, las claves que aún no están en el catálogo del inventario salen marcadas
+  *Solo en el compendio*. El costo de referencia sigue siendo solo para Coordinación y administrador.
 - **v1.14.0**: pestaña **Necesidades** (puntos 1 y 2 de la lista de Daniel). La unidad pide la *sustitución*
   de un equipo (se toman sus datos y se inicia su dictamen de baja, o se enlaza el que ya exista), la *ampliación* de un
   servicio o equipo de *nueva tecnología*. Flujo: la unidad pide, su oficina regional revisa y Coordinación

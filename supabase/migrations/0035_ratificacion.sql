@@ -112,7 +112,7 @@ declare v_abiertas int; v_pedidas int;
 begin
   if not es_central() then raise exception 'Solo Coordinación o administrador abren la ratificación'; end if;
   if coalesce(trim(p_periodo), '') = '' then raise exception 'Escriba el periodo'; end if;
-  if p_fecha_limite is null or p_fecha_limite < (now() at time zone 'America/Mexico_City')::date then
+  if p_fecha_limite is null or p_fecha_limite < hoy_local() then
     raise exception 'La fecha límite debe ser de hoy en adelante';
   end if;
   select count(distinct c) into v_pedidas from unnest(p_clues) c;
