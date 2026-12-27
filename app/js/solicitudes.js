@@ -4,7 +4,8 @@ import { $, esc, opciones, pedir, intentar, fechaLocal } from './ui.js';
 const ESTADOS_SOL = { pendiente: 'Pendientes', autorizada: 'Autorizadas', rechazada: 'Rechazadas' };
 
 export async function montarSolicitudes(raiz, ctx) {
-  raiz.innerHTML = `<div class="filtros"><label>Mostrar <select id="estado-sol">${opciones(ESTADOS_SOL, 'pendiente')}</select></label></div>
+  raiz.innerHTML = `<p class="sutil">Correcciones a los datos de un equipo (serie, marca, modelo, inventario o año). Para pedir equipo use la pestaña <strong>Necesidades</strong>.</p>
+    <div class="filtros"><label>Mostrar <select id="estado-sol">${opciones(ESTADOS_SOL, 'pendiente')}</select></label></div>
     <div class="a-lo-ancho"><table id="tabla-sol"></table></div>`;
   async function cargar() {
     const estado = $('#estado-sol', raiz).value;

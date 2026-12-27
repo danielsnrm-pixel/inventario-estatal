@@ -266,12 +266,18 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
-- **Sin publicar**: **buscador CNIS completo** (pedido de Daniel, 22 dic 2026; sin migración). *Herramientas › Buscador
+- **v1.15.0**: **buscador CNIS completo** (pedido de Daniel, 22 dic 2026; sin migración). *Herramientas › Buscador
   CNIS* trae las nueve categorías del compendio 2025 que tenía el buscador de la plataforma de fallas del Soledad, con la
   ficha completa de cada clave. Las categorías que no son equipo médico son archivos de consulta (`app/datos/cnis`, se
   rehacen con `scripts/carga/cnis_completo.py`): no entran a `cat_cnis`, así que inventario, costos, importación y
   *Pendientes* no cambian. En equipo médico, las claves que aún no están en el catálogo del inventario salen marcadas
   *Solo en el compendio*. El costo de referencia sigue siendo solo para Coordinación y administrador.
+- **v1.14.0**: pestaña **Necesidades** (puntos 1 y 2 de la lista de Daniel). La unidad pide la *sustitución*
+  de un equipo (se toman sus datos y se inicia su dictamen de baja, o se enlaza el que ya exista), la *ampliación* de un
+  servicio o equipo de *nueva tecnología*. Flujo: la unidad pide, su oficina regional revisa y Coordinación
+  decide y la pone en un proyecto. **Seguimiento de sustituciones**: cada equipo con su petición, su dictamen, su proyecto
+  y lo que falta. También se pide desde el menú *Más* del Inventario y desde *Bajas*. Migraciones 0031 y 0032: primero
+  `npx supabase db push --remote` y después publicar la app (al revés, *Bajas*, *Proyectos* y *Expediente* fallan).
 - **v1.13.0**: **tabla de Inventario compacta** (pedido de Daniel, 22 dic 2026; sin migración). Los nombres con toda la
   especificación estiraban la tabla a varias pantallas. Ahora cabe a lo ancho en una laptop: marca y modelo van bajo el
   nombre, el inventario bajo la serie y la criticidad bajo el nivel; lo largo se recorta (completo en el globo de ayuda y
@@ -383,6 +389,7 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 - La unidad cambia directo solo área y estado; serie, marca, modelo, inventario y año van por solicitud.
 - Solo Coordinación y administrador autorizan solicitudes, eliminan equipos del inventario (directo o al autorizar una baja con dictamen), reasignan y habilitan altas.
 - Préstamos y solicitudes de baja: los hacen la unidad dueña, su oficina regional y Coordinación; dictaminan la regional y Coordinación.
+- Necesidades de equipo: las piden la unidad, su oficina regional y Coordinación; las revisa la regional y solo Coordinación las aprueba. Aprobarlas no autoriza la baja.
 - Proyectos de sustitución: solo Coordinación y administrador los crean y les agregan o quitan equipos.
 - Contratos y propiedad del equipo: solo Coordinación y administrador; los servicios los registran la unidad dueña, su regional y Coordinación (no se editan ni se borran).
 - Nada se borra: los equipos se dan de baja y la bitácora no se puede editar ni borrar. Solo el administrador consulta la bitácora.

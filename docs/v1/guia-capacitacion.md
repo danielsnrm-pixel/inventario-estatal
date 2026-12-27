@@ -40,7 +40,13 @@ dejarla abierta en equipos compartidos.
 - **Avisos** (botón en la barra): alertas sanitarias que afectan a sus equipos y contratos o garantías por vencer (v1.8).
 - *Expediente* (v1.5): todo lo de un equipo en una ficha (contratos, propiedad, fallas, servicios, préstamos, bajas),
   con *Descargar PDF*. Se abre buscando el equipo o con el botón *Expediente* de cada renglón del Inventario.
-- *Proyectos* (v1.4): proyectos de sustitución; cada quien ve los que incluyen equipo de sus unidades.
+- *Necesidades* (v1.14): peticiones de equipo de las unidades y **Seguimiento de sustituciones**, que muestra cada equipo
+  a sustituir con su petición, su dictamen de baja, su proyecto y lo que falta. No es lo mismo que *Solicitudes*, que son
+  correcciones a los datos de un equipo.
+- *Proyectos* (v1.4): proyectos de sustitución; cada quien ve los que incluyen equipo de sus unidades o atienden sus peticiones.
+- *Herramientas › Buscador CNIS* (v1.15): consulta las nueve categorías del compendio CNIS 2025 (equipo médico, material de
+  curación, medicamentos y las demás). Se escribe la clave o parte del nombre y se toca un renglón para abrir la ficha. Una
+  clave de equipo marcada *Solo en el compendio* todavía no se puede asignar a un equipo del inventario.
 
 **Estados del equipo.** *Funcional* (trabaja, aunque tenga detalles), *No funcional* (no se puede usar),
 *En espera de baja* (propuesto o en trámite de baja).
@@ -76,6 +82,10 @@ los asigna el equipo estatal.
   - **Enviar a revisión** de Coordinación; desde ahí ya no se modifica.
   - **Ver estado**: historial de cada paso, con fecha y quién lo hizo.
   - **Pedir cancelación** con motivo; la confirma su oficina regional o Coordinación.
+- **Pedir equipo** en *Necesidades* (v1.14): **sustituir** un equipo (también con **Más** › *Pedir sustitución* en
+  *Inventario*, o desde *Bajas*), **ampliar un servicio** o **nueva tecnología**. Al pedir una sustitución se inicia el
+  dictamen de baja y el equipo pasa a *En espera de baja*; el dictamen se llena en *Bajas*. La revisa la oficina regional
+  y la aprueba Coordinación. Si la regresan, se arregla con **Corregir**; mientras no esté aprobada se puede **Cancelar**.
 - **Dar de alta** equipo solo si Coordinación le habilitó el permiso; el equipo nuevo queda pendiente de clave CNIS.
 - Descargar su inventario en Excel.
 
@@ -102,7 +112,10 @@ la clave CNIS.
 - *Bajas*: comenzar el proceso de baja de equipo de sus unidades, **crear el dictamen (formato B)** o subir el de un
   proveedor y enviarlo a revisión de Coordinación; **cancelar** un proceso (por ejemplo, cuando la unidad lo pide).
 
-**No puede:** autorizar solicitudes, crear usuarios ni registrar unidades.
+- *Necesidades*: **Revisar** las peticiones de sus unidades (v1.14): dar visto bueno y enviarlas a Coordinación, o
+  regresarlas con una nota. También puede pedir equipo para una de sus unidades.
+
+**No puede:** autorizar solicitudes, aprobar peticiones de equipo, crear usuarios ni registrar unidades.
 
 **Ejercicio (20 min):** revisar el tablero de la región y descargar la lista de críticos; ubicar una unidad en
 *Unidades*; agregar un contacto de personal y un proveedor; revisar que solo aparecen sus unidades.
@@ -122,6 +135,8 @@ dar seguimiento al equipo crítico no funcional.
   No es lo mismo que la baja: la baja de un equipo se hace con *Comenzar proceso de baja* y su dictamen en la pestaña *Bajas*.
 - *Bajas*: con **Revisar**, ver el dictamen (o descargar el del proveedor) y **autorizar**, decir que **no procede** o
   **regresar** con nota; **cancelar** procesos; agregar el equipo a un proyecto de sustitución desde *Ver estado*.
+- *Necesidades* (v1.14): con **Revisar**, **aprobar**, **no aprobar** o **regresar** una petición, y con **Agregar a
+  proyecto** ponerla en un proyecto. Aprobar una petición no autoriza la baja: el dictamen se revisa en *Bajas*.
 - *Expediente › Contratos*: dar de alta contratos de mantenimiento, comodato o arrendamiento y asignarles equipos por
   folio; en la ficha del equipo, marcar si es propio, comodato o arrendamiento (v1.5).
 - **Avisos** de fallas de riesgo alto de todo el estado. En *Herramientas › Reportes de falla*, **ajustar el riesgo**
