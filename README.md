@@ -265,7 +265,7 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
-- **Próxima versión (en revisión, rama `solicitudes-equipo`)**: pestaña **Necesidades**. La unidad pide la *sustitución*
+- **v1.14.0**: pestaña **Necesidades** (puntos 1 y 2 de la lista de Daniel). La unidad pide la *sustitución*
   de un equipo (se toman sus datos y se inicia su dictamen de baja, o se enlaza el que ya exista), la *ampliación* de un
   servicio o equipo de *nueva tecnología*. Flujo: la unidad pide, su oficina regional revisa y Coordinación
   decide y la pone en un proyecto. **Seguimiento de sustituciones**: cada equipo con su petición, su dictamen, su proyecto
