@@ -11,6 +11,7 @@ import { montarBajas } from './bajas.js';
 import { montarNecesidades } from './necesidades.js';
 import { montarMantenimiento } from './mantenimiento.js';
 import { vigilarAvisos } from './avisos.js';
+import { iniciarAyuda } from './ayuda.js';
 import { montarExpediente } from './expediente.js';
 import { montarProyectos } from './proyectos.js';
 import { montarAdmin } from './admin.js';
@@ -138,6 +139,7 @@ async function iniciar() {
     document.querySelectorAll('.vista').forEach(d => { d.hidden = d.id !== `vista-${v}`; });
     vistas[v]();
   };
+  iniciarAyuda(perfil.nivel);
   vistas.inventario();
   vigilarAvisos(ctx);
 }
@@ -160,6 +162,7 @@ async function iniciarSinConexion() {
   $('#volver-en-linea button').onclick = () => location.reload();
   window.addEventListener('online', () => { $('#volver-en-linea').hidden = false; });
   vigilarPendientes(usuario);
+  iniciarAyuda(ctx.perfil.nivel);
   await montarValidacion($('#herramienta', raiz), ctx);
   return true;
 }

@@ -1,5 +1,6 @@
 import * as api from './api.js';
 import { $, esc, opciones, intentar, avisar, hoy } from './ui.js';
+import { agregarTextos } from './ayuda.js';
 
 // Consulta de la bitácora. Solo se carga para el administrador (app.js) y la base solo le responde a él.
 const TABLAS = {
@@ -32,6 +33,10 @@ function cambio(r) {
 
 export async function montarBitacora(raiz, ctx) {
   if (!ctx.admin) { raiz.innerHTML = ''; return; }
+  agregarTextos('bitacora', {
+    'Qué se cambió': 'Muestra solo los cambios de ese tipo de dato.', 'Acción': 'Alta, modificación, eliminación, cambio autorizado y demás.', Usuario: 'Quién hizo el cambio, con su nombre real.',
+    Unidad: 'Muestra solo los cambios de esa unidad.', Buscar: 'Escriba un folio, una serie o un dato, o dé clic en el botón para aplicar los filtros.', 'Descargar Excel': 'Baja lo filtrado, hasta 5,000 cambios.',
+  });
   const unidades = Object.fromEntries(ctx.unidades.map(u => [u.clues, `${u.nombre} (${u.clues})`]));
   const usuarios = await intentar(() => api.usuariosEnBitacora());
   raiz.innerHTML = `

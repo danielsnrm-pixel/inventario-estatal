@@ -1,4 +1,5 @@
 // Utilidades de interfaz compartidas.
+import { prepararVentana } from './ayuda.js';
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);
 export const esc = (v) => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const ESTADOS = { funcional: 'Funcional', no_funcional: 'No funcional', espera_baja: 'En espera de baja', por_verificar: 'Por verificar' };
@@ -32,6 +33,7 @@ export function pedir(titulo, camposHtml, textoBoton = 'Guardar', alAbrir) {
       resolver(ok ? datos : null);
     });
     if (alAbrir) alAbrir(d);
+    prepararVentana(d);
     d.showModal();
   });
 }

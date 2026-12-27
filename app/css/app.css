@@ -258,3 +258,20 @@ ol.pasos-falla { list-style:none; margin:0; padding:0; display:grid; grid-templa
 .pasos-falla .hecho, .pasos-falla .actual { border-color:var(--acento); color:var(--tinta); } .pasos-falla .actual { font-weight:600; }
 dialog [data-si][hidden] { display:none; }
 #tabla-fallas .equipo { white-space:normal; min-width:180px; max-width:260px; } #tabla-fallas .motivo { min-width:160px; }
+/* Mensajes de ayuda (ayuda.js). */
+#ayuda-globo { position:fixed; inset:auto; margin:0; width:max-content; max-width:min(320px, calc(100vw - 16px)); padding:8px 10px; border:none; border-radius:6px; background:var(--tinta); color:#fff;
+  font-size:13px; line-height:1.4; font-weight:400; text-align:left; box-shadow:0 4px 12px rgb(16 24 40 / .25); pointer-events:none; }
+.ayuda-barra { position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:5; display:flex; gap:12px; align-items:center; justify-content:space-between; margin:0; padding:8px 8px 8px 14px;
+  width:max-content; max-width:calc(100vw - 16px); background:#ecfdf3; border:1px solid var(--acento); border-radius:8px; box-shadow:0 4px 12px rgb(16 24 40 / .15); }
+.ayuda-barra button { flex:none; white-space:nowrap; }
+dialog .ayuda-barra { position:sticky; top:0; left:auto; bottom:auto; transform:none; width:auto; max-width:none; box-shadow:none; }
+.ayuda-ventana { position:absolute; top:12px; right:12px; width:30px; height:30px; padding:0; border-radius:50%; font-weight:600; }
+dialog:has(.ayuda-ventana:not([hidden])) h2 { padding-right:36px; }
+.ayuda-boton[aria-pressed="true"] { background:var(--acento); color:#fff; }
+/* Con la ayuda activa los controles no reciben el toque; ayuda.js busca cuál es por su lugar. */
+.modo-ayuda :is(button, select, input, textarea, a, summary):not(.ayuda-boton, [popovertarget]) { pointer-events:none; }
+.modo-ayuda .con-ayuda { cursor:help; outline:1px dashed var(--acento); outline-offset:1px; }
+.modo-ayuda main { padding-bottom:96px; }
+.modo-ayuda th.con-ayuda { outline-offset:-3px; }
+.modo-ayuda .explicando { outline:2px solid var(--acento); outline-offset:1px; }
+@media print { #ayuda-globo, .ayuda-barra, .ayuda-boton { display:none !important; } }
