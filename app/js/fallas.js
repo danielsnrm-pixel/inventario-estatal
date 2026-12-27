@@ -15,6 +15,8 @@ const equipoTxt = (e) => e ? `${e.folio} · ${e.nombre_original}${[e.marca, e.mo
 
 export async function montarFallas(raiz, ctx) {
   const unidades = Object.fromEntries(ctx.unidades.map(u => [u.clues, u.nombre]));
+  const departamentos = Object.fromEntries(ctx.departamentos.map(d => [d.id, d.nombre]));
+  const vigentes = (actual) => Object.fromEntries(ctx.departamentos.filter(d => d.activo || d.id === actual).map(d => [d.id, d.nombre]));
   const puedeReportar = ctx.central || ctx.perfil.nivel === 'unidad';
   raiz.innerHTML = `
     <h2>Reportes de falla de equipos de alta tecnología</h2>
@@ -22,6 +24,7 @@ export async function montarFallas(raiz, ctx) {
       ${ctx.perfil.nivel === 'unidad' ? '' : `<label>Unidad <select id="f-unidad">${opciones(unidades, '', 'Todas')}</select></label>`}
       <label>Estado <select id="f-estado">${opciones({ pendientes: 'Abiertos y en atención', ...ESTADOS_FALLA, todos: 'Todos' }, 'pendientes')}</select></label>
       <label>Riesgo <select id="f-riesgo">${opciones(RIESGOS, '', 'Todos')}</select></label>
+      ${ctx.central ? `<label>Departamento <select id="f-depto">${opciones({ ...departamentos, ninguno: 'Sin turnar' }, '', 'Todos')}</select></label>` : ''}
       <label>Buscar <input id="f-texto" type="search" placeholder="Folio, equipo, serie o falla"></label>
       ${puedeReportar ? '<button type="button" id="f-nuevo">Reportar falla</button>' : ''}
       <button type="button" id="f-excel" class="secundario">Descargar Excel</button>
@@ -31,19 +34,20 @@ export async function montarFallas(raiz, ctx) {
   let reportes = [];
   const visibles = () => {
     const u = $('#f-unidad', raiz)?.value, est = $('#f-estado', raiz).value, t = $('#f-texto', raiz).value.toLowerCase();
-    const rg = $('#f-riesgo', raiz).value;
+    const rg = $('#f-riesgo', raiz).value, dep = $('#f-depto', raiz)?.value;
     return reportes.filter(r => (!u || r.clues === u) && (!rg || r.riesgo === rg)
+      && (!dep || (dep === 'ninguno' ? !r.departamento_id : r.departamento_id === Number(dep)))
       && (est === 'todos' || (est === 'pendientes' ? r.estado !== 'resuelto' : r.estado === est))
       && (!t || [r.folio, r.descripcion, r.proveedor, equipoTxt(r.equipos)].some(v => String(v ?? '').toLowerCase().includes(t))));
   };
   const pintar = () => {
     const v = visibles();
     $('#tabla-fallas', raiz).innerHTML = v.length === 0 ? '<tr><td class="sutil">Sin reportes.</td></tr>' :
-      '<thead><tr><th>Folio</th><th>Reportado</th><th>Unidad</th><th>Equipo</th><th>Falla</th><th>Riesgo</th><th>Fuera de servicio</th><th>Estado</th><th>Proveedor</th><th>Días</th><th></th></tr></thead><tbody>' +
+      `<thead><tr><th>Folio</th><th>Reportado</th><th>Unidad</th><th>Equipo</th><th>Falla</th><th>Riesgo</th><th>Fuera de servicio</th><th>Estado</th>${ctx.central ? '<th>Departamento</th>' : ''}<th>Proveedor</th><th>Días</th><th></th></tr></thead><tbody>` +
       v.map(r => `<tr data-id="${r.id}"><td>${esc(r.folio)}</td><td>${esc(fecha(r.reportado_en))}</td><td>${esc(unidades[r.clues] || r.clues)}</td>
         <td class="equipo">${esc(equipoTxt(r.equipos))}</td><td class="motivo">${esc(r.descripcion)}</td><td>${etiquetaRiesgo(r.riesgo)}</td>
         <td>${r.fuera_servicio ? '<span class="etiqueta alerta">Sí</span>' : 'No'}</td>
-        <td><span class="etiqueta estado-${esc(r.estado)}">${esc(ESTADOS_FALLA[r.estado])}</span></td><td>${esc(r.proveedor)}</td>
+        <td><span class="etiqueta estado-${esc(r.estado)}">${esc(ESTADOS_FALLA[r.estado])}</span></td>${ctx.central ? `<td>${r.departamento_id ? esc(departamentos[r.departamento_id]) : '<span class="sutil">Sin turnar</span>'}</td>` : ''}<td>${esc(r.proveedor)}</td>
         <td>${dias(r)}</td><td><button data-accion="ver" class="secundario">Seguimiento</button></td></tr>`).join('') + '</tbody>';
   };
   const cargar = async () => { reportes = await intentar(() => api.listarFallas()); pintar(); };
@@ -81,12 +85,14 @@ export async function montarFallas(raiz, ctx) {
     if (ctx.central) {
       const d = await pedir(`Seguimiento ${r.folio}`, `${cabecera}
         <label>Estado <select name="estado">${opciones(ESTADOS_FALLA, r.estado)}</select></label>
+        ${abierto ? `<label>Departamento que lo atiende <select name="departamento">${opciones(vigentes(r.departamento_id), r.departamento_id, 'Sin turnar')}</select></label>` : ''}
         <label>Proveedor que atiende <input name="proveedor" value="${esc(r.proveedor ?? '')}" placeholder="Texto libre"></label>
         <label>Nota <textarea name="nota" placeholder="Obligatoria al marcar como resuelto: cómo se resolvió"></textarea></label>
         <fieldset><legend>Riesgo</legend>
           <label>Riesgo <select name="riesgo">${opciones(RIESGOS, r.riesgo)}</select></label>
           <label>Por qué cambia el riesgo <input name="nota_riesgo" placeholder="Solo si lo cambia"></label></fieldset>`);
       if (!d) return;
+      if (abierto && Number(d.departamento || 0) !== (r.departamento_id || 0)) await intentar(() => api.turnarFalla(r.id, Number(d.departamento)));
       if (d.riesgo !== r.riesgo) await intentar(() => api.ajustarRiesgoFalla(r.id, d.riesgo, d.nota_riesgo));
       if (d.estado !== r.estado || (d.proveedor || '') !== (r.proveedor || '') || d.nota?.trim())
         await intentar(() => api.seguimientoFalla(r.id, d.estado, d.proveedor, d.nota));
@@ -109,7 +115,7 @@ export async function montarFallas(raiz, ctx) {
   $('#f-excel', raiz).onclick = () => api.descargarExcel(visibles().map(r => ({
     Folio: r.folio, Reportado: fechaHora(r.reportado_en), CLUES: r.clues, Unidad: unidades[r.clues], 'Folio equipo': r.equipos?.folio,
     Equipo: r.equipos?.nombre_original, Marca: r.equipos?.marca, Modelo: r.equipos?.modelo, Serie: r.equipos?.serie,
-    Falla: r.descripcion, Riesgo: RIESGOS[r.riesgo] || '', 'Fuera de servicio': r.fuera_servicio ? 'Sí' : 'No', Estado: ESTADOS_FALLA[r.estado], Proveedor: r.proveedor,
+    Falla: r.descripcion, Riesgo: RIESGOS[r.riesgo] || '', 'Fuera de servicio': r.fuera_servicio ? 'Sí' : 'No', Estado: ESTADOS_FALLA[r.estado], ...(ctx.central ? { Departamento: departamentos[r.departamento_id] || '' } : {}), Proveedor: r.proveedor,
     'Reportó': r.reportado_por_nombre, Resuelto: fechaHora(r.resuelto_en), Días: dias(r) })),
     `reportes_falla_${hoy()}.xlsx`);
   await cargar();

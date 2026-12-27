@@ -15,6 +15,7 @@ function estadoInicial() {
       'coord.nueva@test': { id: 'u-cn', nombre: 'Coordinación Nueva', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true },
     },
     areas: [{ id: 1, nombre: 'Urgencias', critica: true }, { id: 2, nombre: 'Terapia intensiva', critica: true }],
+    departamentos: ['Supervisión', 'Proyectos', 'Servicios Generales', 'Subdirección'].map((nombre, i) => ({ id: i + 1, nombre, activo: true })), // 0033
     oficinas: [{ id: 1, nombre: 'Centro', centros_salud_esperados: 10, hospitales_esperados: 2 }, { id: 2, nombre: 'Huasteca Norte', centros_salud_esperados: null, hospitales_esperados: null }],
     unidades: [
       { clues: 'SLTEST000001', nombre: 'Hospital de Prueba A', tipo: 'Hospital General', es_hospital: true, oficina_id: 1, puede_dar_altas: false },
@@ -145,7 +146,7 @@ async function instalarMock(page, estado) {
       if (a.accion === 'invitar') {
         if (s.usuarios[a.correo]) return json(route, { error: 'Ese correo ya tiene cuenta' }, 400);
         s.usuarios[a.correo] = { id: 'u-' + (++s.sig), nombre: a.nombre, nivel: a.nivel, clues: a.clues, oficina_id: a.oficina_id, activo: true };
-        return json(route, { ok: true });
+        return json(route, { ok: true, user_id: s.usuarios[a.correo].id });
       }
       const u = Object.values(s.usuarios).find(x => x.id === a.user_id);
       if (a.accion === 'desactivar' || a.accion === 'reactivar') u.activo = a.accion === 'reactivar';
@@ -181,6 +182,7 @@ async function instalarMock(page, estado) {
           || (yo.nivel === 'oficina_regional' && u.nivel === 'unidad' && unidadesVisibles(s, yo).some(x => x.clues === u.clues)));
       }
       else if (tabla === 'areas') filas = s.areas;
+      else if (tabla === 'departamentos') filas = s.departamentos;
       else if (tabla === 'unidades') filas = unidadesVisibles(s, yo);
       else if (tabla === 'oficinas_regionales') filas = s.oficinas;
       else if (tabla === 'directorio_personal') filas = conDirectorio(yo) ? s.personal.filter(p => unidadesVisibles(s, yo).some(u => u.clues === p.clues)) : [];
@@ -244,7 +246,8 @@ async function instalarMock(page, estado) {
       }
       else if (tabla === 'reportes_falla_notas') filas = s.notasFalla;
       // v1.7.0: avisos (región y Coordinación) y calendario de preventivos (las reglas completas se prueban en la base).
-      else if (tabla === 'avisos') filas = yo.nivel === 'unidad' ? [] : s.avisos.filter(a => unidadesVisibles(s, yo).some(u => u.clues === a.clues));
+      else if (tabla === 'avisos') filas = yo.nivel === 'unidad' ? [] : s.avisos.filter(a => unidadesVisibles(s, yo).some(u => u.clues === a.clues)
+        && (yo.nivel === 'oficina_regional' ? a.tipo !== 'falla_turnada' : yo.nivel === 'admin' || !a.departamento_id || !yo.departamento_id || a.departamento_id === yo.departamento_id));
       else if (tabla === 'avisos_leidos') filas = s.avisosLeidos.filter(x => x.user_id === yo.id);
       // v1.8.0
       else if (tabla === 'vales_equipo') filas = s.vales.filter(v => visibles(s, yo).some(e => e.id === v.equipo_id)).map(v => ({ ...v, equipos: s.equipos.find(e => e.id === v.equipo_id) }));
@@ -393,6 +396,21 @@ async function instalarMock(page, estado) {
         if (riesgo === 'alto') s.avisos.unshift({ id: ++s.sig, tipo: 'falla_riesgo_alto', clues: e.clues, equipo_id: e.id, referencia: folio,
           titulo: `Falla de riesgo alto: ${e.folio} · ${e.nombre_original}`, detalle: a.p_descripcion, creado_en: new Date().toISOString() });
         return json(route, folio);
+      }
+      if (fn === 'turnar_falla') { // 0033 (las reglas completas se prueban en la base)
+        const r = s.fallas.find(x => x.id === a.p_reporte_id), dep = s.departamentos.find(x => x.id === a.p_departamento_id);
+        r.departamento_id = a.p_departamento_id;
+        s.notasFalla.push({ reporte_id: r.id, texto: dep ? `Turnado a ${dep.nombre}` : 'Regresado a la Coordinación, sin departamento', autor_nombre: yo.nombre, escrita_en: new Date().toISOString() });
+        s.avisos = s.avisos.filter(x => !(x.referencia === r.folio && x.tipo === 'falla_turnada'));
+        s.avisos.filter(x => x.referencia === r.folio).forEach(x => { x.departamento_id = a.p_departamento_id; });
+        if (dep) s.avisos.unshift({ id: ++s.sig, tipo: 'falla_turnada', clues: r.clues, equipo_id: r.equipo_id, referencia: r.folio, departamento_id: dep.id,
+          titulo: `Reporte turnado a ${dep.nombre}`, detalle: r.descripcion, creado_en: new Date().toISOString() });
+        return json(route, null);
+      }
+      if (fn === 'fijar_departamento') { Object.values(s.usuarios).find(u => u.id === a.p_user).departamento_id = a.p_departamento_id; return json(route, null); }
+      if (fn === 'guardar_departamento') {
+        if (a.p_id) { Object.assign(s.departamentos.find(x => x.id === a.p_id), { nombre: a.p_nombre, activo: a.p_activo }); return json(route, a.p_id); }
+        s.departamentos.push({ id: ++s.sig, nombre: a.p_nombre, activo: true }); return json(route, s.sig);
       }
       if (fn === 'ajustar_riesgo_falla') {
         if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador ajustan el riesgo' }, 400);

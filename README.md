@@ -28,6 +28,7 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0019 v1.1: visitas con muestra definida (área, tipo de equipo, nivel, clasificación, criticidad)
                        0021 v1.2: consulta de la bitácora desde la app (solo administrador)
                        0022 v1.3: la cuenta de administrador no se ve ni se deduce desde otras cuentas
+                       0033 departamentos de la Coordinación: turnar reportes de falla y avisos por departamento
                        0023 v1.4: préstamos por la oficina regional, solicitudes de baja con seguimiento, proyectos de sustitución
                        0024 v1.5: expediente por equipo (contratos vigentes y anteriores, propiedad, servicios y mantenimientos)
                        0025 v1.6: la unidad elabora o sube el dictamen de baja y pide la cancelación (crea la carpeta privada `bajas` de Storage)
@@ -405,6 +406,8 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 - Usuarios: solo administrador y Coordinación dan de alta y de baja (Coordinación no toca administradores; nadie
   se gestiona a sí mismo). La regional solo consulta los usuarios de sus unidades. Un usuario desactivado pierde
   el acceso de inmediato.
+- Departamentos de la Coordinación: todos ven todos los reportes de falla; cada cuenta recibe avisos solo de los turnados a su
+  departamento (sin turnar, o cuenta sin departamento: todos los avisos). Publicar primero la 0033 y después la app.
 - Oficina regional, Coordinación y administrador sin verificación en dos pasos no ven ningún dato.
 - Directorios de personal y proveedores: los consultan y cargan oficina regional (sus unidades), Coordinación y administrador.
 - Herramientas: los reportes de falla los crea la unidad para sus equipos de alta tecnología; solo Coordinación y

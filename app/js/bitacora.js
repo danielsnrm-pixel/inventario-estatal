@@ -5,7 +5,7 @@ import { $, esc, opciones, intentar, avisar, hoy } from './ui.js';
 const TABLAS = {
   equipos: 'Equipos', equipo_costos: 'Costo de equipos', unidades: 'Unidades', perfiles: 'Usuarios',
   cat_cnis: 'Catálogo CNIS', cnis_costos: 'Costos de referencia CNIS', cat_clues: 'Catálogo CLUES', areas: 'Áreas',
-  oficinas_regionales: 'Oficinas regionales', directorio_personal: 'Directorio de personal', proveedores: 'Proveedores',
+  oficinas_regionales: 'Oficinas regionales', departamentos: 'Departamentos', directorio_personal: 'Directorio de personal', proveedores: 'Proveedores',
   reportes_falla: 'Reportes de falla', reportes_falla_notas: 'Seguimiento de fallas', visitas_validacion: 'Visitas de validación',
   visita_equipos: 'Equipos revisados en visitas', visita_sobrantes: 'Equipos sobrantes', prestamos: 'Préstamos',
   solicitudes_cambio: 'Solicitudes de cambio', solicitudes_baja: 'Solicitudes de baja', solicitudes_baja_pasos: 'Pasos de solicitudes de baja',

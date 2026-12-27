@@ -32,7 +32,7 @@ export async function sesionActiva() { return (await sb.auth.getSession()).data.
 
 export async function miPerfil() {
   const { data: { user } } = await sb.auth.getUser();
-  const perfil = ok(await sb.from('perfiles').select('user_id,nombre,nivel,clues,oficina_id,activo').eq('user_id', user.id).maybeSingle());
+  const perfil = ok(await sb.from('perfiles').select('user_id,nombre,nivel,clues,oficina_id,departamento_id,activo').eq('user_id', user.id).maybeSingle());
   if (!perfil || !perfil.activo) throw new Error('Su usuario no está activo. Contacte a la Coordinación.');
   return perfil;
 }
@@ -42,6 +42,7 @@ export const catalogos = async () => ({
   // La base solo devuelve las unidades que el usuario puede ver (su región, o todas si es central).
   unidades: ok(await sb.from('unidades').select('clues,nombre,tipo,es_hospital,nivel_atencion,municipio,oficina_id,puede_dar_altas').order('nombre')),
   oficinas: ok(await sb.from('oficinas_regionales').select('id,nombre,centros_salud_esperados,hospitales_esperados').order('nombre')),
+  departamentos: ok(await sb.from('departamentos').select('id,nombre,activo').order('nombre')),
   // Nombre de todas las unidades, solo para préstamos.
   directorio: ok(await sb.rpc('directorio_unidades')),
 });
@@ -172,7 +173,7 @@ export const costosCnis = async () =>
   Object.fromEntries(ok(await sb.from('cnis_costos').select('clave,costo_referencia')).map(r => [r.clave, r.costo_referencia]));
 
 // Columnas que se leen (quién hizo algo se lee por nombre, nunca por identificador: la base no lo entrega).
-const COLS_FALLA = 'id,folio,equipo_id,clues,descripcion,fuera_servicio,riesgo,estado,proveedor,reportado_por_nombre,reportado_en,actualizado_en,resuelto_en';
+const COLS_FALLA = 'id,folio,equipo_id,clues,descripcion,fuera_servicio,riesgo,estado,proveedor,departamento_id,reportado_por_nombre,reportado_en,actualizado_en,resuelto_en';
 const COLS_VISITA = 'id,folio,clues,fecha,porcentaje,estado,observaciones,creada_por_nombre,creada_en,cerrada_en,tipo_muestra,criterios';
 
 // Reportes de falla de alta tecnología (la base filtra por unidad o región; se escribe solo por funciones).
@@ -185,6 +186,7 @@ export const reportarFalla = (equipoId, descripcion, fueraServicio) =>
 export const notaFalla = (id, texto) => rpc('nota_falla', { p_reporte_id: id, p_texto: texto });
 export const seguimientoFalla = (id, estado, proveedor, nota) =>
   rpc('seguimiento_falla', { p_reporte_id: id, p_estado: estado, p_proveedor: proveedor || null, p_nota: nota || null });
+export const turnarFalla = (id, departamentoId) => rpc('turnar_falla', { p_reporte_id: id, p_departamento_id: departamentoId || null });
 export const ajustarRiesgoFalla = (id, riesgo, nota) => rpc('ajustar_riesgo_falla', { p_reporte_id: id, p_riesgo: riesgo, p_nota: nota });
 
 // Avisos dentro de la plataforma (v1.7.0): fallas de riesgo alto, para la oficina regional y Coordinación.
@@ -322,7 +324,10 @@ export async function verificarCodigo(factorId, code) {
 
 // ---- Usuarios (administrador y Coordinación; la regional solo consulta los de sus unidades) ----
 export const listarUsuarios = async () =>
-  ok(await sb.from('perfiles').select('user_id,nombre,nivel,clues,oficina_id,correo,activo,creado_en').order('nombre'));
+  ok(await sb.from('perfiles').select('user_id,nombre,nivel,clues,oficina_id,departamento_id,correo,activo,creado_en').order('nombre'));
+// Departamentos de la Coordinación (0033): todos ven todos los reportes; cada quien recibe avisos de lo suyo.
+export const fijarDepartamento = (userId, departamentoId) => rpc('fijar_departamento', { p_user: userId, p_departamento_id: departamentoId || null });
+export const guardarDepartamento = (id, nombre, activo) => rpc('guardar_departamento', { p_id: id, p_nombre: nombre, p_activo: activo });
 export async function gestionarUsuario(cuerpo) {
   const { data, error } = await sb.functions.invoke('gestionar-usuario', { body: cuerpo });
   if (error) {
