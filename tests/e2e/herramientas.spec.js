@@ -5,6 +5,7 @@ test('la unidad busca una clave CNIS sin acentos y no ve costos', async ({ page 
   await instalarMock(page);
   await entrar(page, 'unidad.a@test');
   await page.getByRole('button', { name: 'Herramientas' }).click();
+  await page.locator('#vista-herramientas').getByLabel('Catálogo').selectOption('inventario');
   await expect(page.locator('#tabla-cnis tbody tr')).toHaveCount(3);
   await page.locator('#vista-herramientas').getByLabel('Buscar').fill('volumetrico');
   await expect(page.locator('#tabla-cnis tbody tr')).toHaveCount(1);

@@ -2,7 +2,8 @@
 // (visitas de validación en unidades con mala señal). Los datos NO pasan por aquí: Supabase siempre va directo.
 // Estrategia: primero la red (así siempre se usa la versión publicada) y, si no hay o tarda, la copia guardada.
 // Al agregar un archivo a app/ hay que sumarlo a ARCHIVOS (una prueba lo revisa).
-const VERSION = '1.14.0';
+// Excepción: datos/cnis (el compendio, varios MB) no se baja por adelantado; cada categoría queda guardada al abrirla.
+const VERSION = '1.15.0';
 const CACHE = `inventario-app-${VERSION}`;
 const ARCHIVOS = [
   './', 'index.html', 'css/app.css', 'vendor/supabase.js',

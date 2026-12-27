@@ -127,7 +127,7 @@ test('la lista de archivos que se guardan para usar sin internet está completa 
     if (e.isDirectory()) recorrer(p); else archivos.push(path.relative(app, p).split(path.sep).join('/'));
   });
   recorrer(app);
-  for (const a of archivos.filter(a => a !== 'sw.js')) expect(sw, `falta ${a} en app/sw.js`).toContain(`'${a}'`);
+  for (const a of archivos.filter(a => a !== 'sw.js' && !a.startsWith('datos/cnis/'))) expect(sw, `falta ${a} en app/sw.js`).toContain(`'${a}'`);
   const { version } = require('../../package.json');
   expect(sw).toContain(`const VERSION = '${version}'`);
 });
