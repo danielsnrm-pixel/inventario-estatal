@@ -7,7 +7,7 @@ import { $, esc, opciones, pedir, intentar, avisar, hoy } from './ui.js';
 // Pestaña Necesidades (v1.14.0): la unidad pide equipo y todos siguen la petición.
 //   Peticiones: sustitución de un equipo, ampliación de un servicio o nueva tecnología.
 //   Seguimiento de sustituciones: cada equipo con su petición, su dictamen de baja y su proyecto.
-// Propuesta de flujo: la unidad pide, su oficina regional revisa y Coordinación decide (la base lo vuelve a revisar).
+// Flujo: la unidad pide, su oficina regional revisa y Coordinación decide (la base lo vuelve a revisar).
 export const TIPOS_NECESIDAD = { sustitucion: 'Sustitución', ampliacion: 'Ampliación', nueva_tecnologia: 'Nueva tecnología' };
 export const ESTADOS_NECESIDAD = {
   enviada: 'Por revisar en la región', revisada: 'Por decidir en Coordinación', devuelta: 'Por corregir en la unidad',

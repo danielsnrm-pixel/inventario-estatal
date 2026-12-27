@@ -3,7 +3,7 @@
 -- ampliación (más equipos para un servicio) y nueva tecnología (ampliar la cartera de servicios o actualizar).
 -- Se llaman "necesidades" para no confundirlas con las solicitudes de cambio de datos (solicitudes_cambio).
 --
--- Quién hace qué (PROPUESTA, Daniel aún no la confirma): la unidad pide, su oficina regional revisa y
+-- Quién hace qué (confirmado por Daniel, 26 dic 2026): la unidad pide, su oficina regional revisa y
 -- Coordinación decide. Para cambiarlo, o para repartir por departamento de la Coordinación (punto 7), basta
 -- con puede_revisar_necesidad y puede_decidir_necesidad.
 --
