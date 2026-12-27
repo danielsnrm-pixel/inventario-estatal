@@ -268,6 +268,12 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.17.0**: **reportes de falla por departamento** (puntos 4 y 7 de la lista de Daniel). La unidad reporta cualquier equipo médico,
+  también desde el menú *Más* del Inventario; su región revisa primero; en la Coordinación, Supervisión turna a Servicios
+  Generales o Proyectos y Subdirección solo consulta; al resolver, el servicio queda en el expediente y la unidad confirma.
+  Todos ven todos los reportes y cada departamento recibe avisos solo de lo suyo. Atrasos e *Informe de la semana* por área (PDF
+  y Excel). Migraciones 0035 y 0036: primero `npx supabase db push --remote` y después publicar la app. Al publicar, asignar el
+  departamento de cada cuenta en *Administración › Usuarios*.
 - **v1.16.0**: pestaña **Ratificación** (punto 5 de la lista de Daniel). La Coordinación abre un periodo con fecha límite; cada
   unidad revisa su inventario **área por área** (corrige estado o área, marca *No está*, reporta lo que falta) y al terminar
   se emite la **constancia** con folio RI- y copia fija de cada equipo. La región consulta el avance y la Coordinación
