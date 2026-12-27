@@ -1,6 +1,7 @@
 import * as api from './api.js';
 import { abrirExpediente, PROPIEDAD } from './expediente.js';
 import { comenzarProceso } from './bajas.js';
+import { pedirEquipo } from './necesidades.js';
 import { $, esc, ESTADOS, ESTADOS_ASIGNABLES, NIVELES, opciones, pedir, intentar, avisar, hoy } from './ui.js';
 
 const CAMPOS_SOLICITUD = { serie: 'Número de serie', marca: 'Marca', modelo: 'Modelo', num_inventario: 'Número de inventario', anio_adquisicion: 'Año de adquisición' };
@@ -80,6 +81,7 @@ export async function montarInventario(raiz, ctx) {
         const otras = [
           editable && !central && ['solicitar', 'Solicitar cambio'],
           puedePrestar(e) && !prestamos[e.id] && ['prestar', 'Prestar'],
+          puedePrestar(e) && ['pedir_sustitucion', 'Pedir sustitución'],
           puedePrestar(e) && e.estado !== 'espera_baja' && ['pedir_baja', 'Comenzar proceso de baja'],
           editable && central && ['eliminar', 'Eliminar', 'peligro'],
           central && e.estado_registro === 'baja' && ['restaurar', 'Restaurar'],
@@ -121,7 +123,7 @@ export async function montarInventario(raiz, ctx) {
   $('#tabla', raiz).addEventListener('beforetoggle', (ev) => {
     if (ev.newState !== 'open') return;
     const menu = ev.target, b = $(`[popovertarget="${menu.id}"]`, raiz).getBoundingClientRect();
-    const arriba = b.bottom + 150 > innerHeight;
+    const arriba = b.bottom + 185 > innerHeight;
     menu.style.right = `${document.documentElement.clientWidth - b.right}px`;
     menu.style.top = arriba ? 'auto' : `${b.bottom + 4}px`;
     menu.style.bottom = arriba ? `${innerHeight - b.top + 4}px` : 'auto';
@@ -143,6 +145,8 @@ export async function montarInventario(raiz, ctx) {
         <label>Unidad que lo recibe <select name="destino" required>${opciones(otras, '', 'Elegir…')}</select></label>
         <label>Motivo <textarea name="motivo" required></textarea></label>`, 'Registrar préstamo');
       if (d) { await intentar(() => api.registrarPrestamo(id, d.destino, d.motivo), 'Préstamo registrado'); cargar(); }
+    } else if (accion === 'pedir_sustitucion') {
+      if (await pedirEquipo(ctx, { tipo: 'sustitucion', equipo: eq })) cargar();
     } else if (accion === 'pedir_baja') {
       if (await comenzarProceso(ctx, eq)) cargar();
     } else if (accion === 'eliminar' || accion === 'restaurar') {

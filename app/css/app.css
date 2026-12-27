@@ -207,6 +207,24 @@ table.compacta { width:100%; table-layout:fixed; }
   .compacta .acciones button { padding:6px 12px; font-size:13px; }
   #vista-inventario .filtros [name="clues"], #vista-inventario .filtros label:has([name="clues"]) { width:100%; }
 }
+/* Necesidades de equipo (v1.14.0). */
+.etiqueta.necesidad-enviada, .etiqueta.necesidad-revisada { background:#fffaeb; color:#b54708; }
+.etiqueta.necesidad-devuelta { background:#eef4ff; color:#3538cd; }
+.etiqueta.necesidad-aprobada { background:#ecfdf3; color:var(--acento); }
+.etiqueta.necesidad-no_aprobada, .etiqueta.necesidad-cancelada { background:#fef3f2; color:var(--error); }
+#tabla-necesidades td br + .etiqueta, #tabla-seguimiento td br + .etiqueta { margin-left:0; }
+dialog:has(#ne-forma) { max-width:640px; }
+.nota-dictamen { background:#fffaeb; border:1px solid #fedf89; border-radius:6px; padding:6px 10px; margin:0; }
+.sugerencias { display:grid; gap:2px; } .sugerencias:empty { display:none; }
+.sugerencias button { text-align:left; border-color:var(--borde); color:var(--tinta); font-size:13px; padding:4px 8px; }
+#ne-clave { margin:0; font-size:12px; } #ne-clave:empty { display:none; }
+/* Caben a lo ancho en una laptop: los textos pasan a otro renglón en vez de estirar la tabla. */
+.desplazable #tabla-necesidades, .desplazable #tabla-seguimiento { width:100%; min-width:1000px; }
+#tabla-necesidades td, #tabla-seguimiento td, #tabla-necesidades th, #tabla-seguimiento th { white-space:normal; }
+#tabla-necesidades td.equipo, #tabla-seguimiento td.equipo { min-width:110px; overflow-wrap:anywhere; }
+#tabla-necesidades td:first-child, #tabla-necesidades td:last-child, #tabla-necesidades .etiqueta, #tabla-seguimiento .etiqueta, #tabla-necesidades button, #tabla-seguimiento button { white-space:nowrap; }
+#tabla-necesidades .acciones, #tabla-seguimiento .acciones { flex-wrap:wrap; min-width:120px; }
+#tabla-necesidades td > .etiqueta:first-child { margin-left:0; }
 /* Ratificación de inventarios. */
 .linea-titulo { display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
 .linea-titulo h2 { margin:0; } .linea-titulo .etiqueta { margin-left:0; }

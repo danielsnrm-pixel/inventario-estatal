@@ -46,7 +46,7 @@ test('v1.13: el menú Más tiene las acciones de cada nivel y se cierra al despl
   const fila = page.locator('#tabla tr', { hasText: 'EM-000002' });
   await fila.getByRole('button', { name: 'Más acciones' }).click();
   const menu = fila.locator('.menu-acciones');
-  await expect(menu.getByRole('button')).toHaveText(['Prestar', 'Comenzar proceso de baja', 'Eliminar']);
+  await expect(menu.getByRole('button')).toHaveText(['Prestar', 'Pedir sustitución', 'Comenzar proceso de baja', 'Eliminar']);
   const caja = await menu.boundingBox();
   expect(caja.y).toBeGreaterThanOrEqual(0); expect(caja.y + caja.height).toBeLessThanOrEqual(420);
   await page.evaluate(() => { document.querySelector('#vista-inventario .desplazable').scrollTop = 20; });

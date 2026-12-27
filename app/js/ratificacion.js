@@ -57,7 +57,7 @@ async function imprimirConstancia(ctx, id) {
     <dl class="datos"><dt>Folio</dt><dd>${esc(r.folio)}</dd><dt>Unidad</dt><dd>${esc(unidad)} (${esc(r.clues)})</dd><dt>Periodo</dt><dd>${esc(r.periodo)}</dd>
       <dt>Ratificó</dt><dd>${esc(r.ratificada_por_nombre)}, ${esc(fechaHora(r.ratificada_en))}</dd></dl>
     <p>La unidad revisó su inventario de equipo médico y ratifica los ${num(r.total_equipos)} equipos registrados: ${num(r.total_confirmados)} confirmados
-      y ${num(r.total_no_localizados)} no localizados. Además reporta ${num(r.total_faltantes)} equipo(s) que no estaban en la lista.</p>
+      y ${num(r.total_no_localizados)} no localizado(s). Además reporta ${num(r.total_faltantes)} equipo(s) que no estaban en la lista.</p>
     <h3>Por área</h3><table class="historial"><thead><tr><th>Área</th><th class="num">Equipos</th><th class="num">Confirmados</th><th class="num">No localizados</th></tr></thead>
       <tbody>${[...porArea].map(([a, v]) => `<tr><td>${esc(a)}</td><td class="num">${num(v.equipos)}</td><td class="num">${num(v.equipos - v.no_localizados)}</td><td class="num">${num(v.no_localizados)}</td></tr>`).join('')}</tbody></table>
     ${noLocalizados.length ? `<h3>Equipos no localizados</h3><table class="historial"><thead><tr><th>Folio</th><th>Equipo</th><th>Serie</th><th>Inventario</th><th>Área y nota</th></tr></thead>
@@ -94,7 +94,7 @@ async function anteriores(clues, actual) {
   const lista = (await intentar(() => api.constancias(clues))).filter(c => c.id !== actual);
   return !lista.length ? '' : `<h3>Constancias anteriores</h3><div class="a-lo-ancho"><table><thead><tr><th>Folio</th><th>Periodo</th><th>Ratificada</th><th class="num">Equipos</th><th></th></tr></thead><tbody>${
     lista.map(c => `<tr><td>${esc(c.folio)}</td><td>${esc(c.periodo)}</td><td>${esc(fechaHora(c.ratificada_en))}</td><td class="num">${num(c.total_equipos)}</td>
-      <td class="acciones">${c.estado === 'sustituida' ? etiqueta('sin_empezar', 'Sustituida') : ''}<button type="button" class="secundario" data-accion="constancia" data-id="${c.id}">Imprimir</button></td></tr>`).join('')}</tbody></table></div>`;
+      <td><div class="acciones">${c.estado === 'sustituida' ? etiqueta('sin_empezar', 'Sustituida') : ''}<button type="button" class="secundario" data-accion="constancia" data-id="${c.id}">Imprimir</button></div></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 export async function montarRatificacion(raiz, ctx) {
@@ -135,7 +135,7 @@ async function vistaUnidad(raiz, ctx) {
           const sit = a.ratificada ? ['ratificada', 'Ratificada'] : nuevos ? ['en_proceso', `${a.pendientes} equipo(s) por revisar`] : a.no_localizados ? ['en_proceso', 'En revisión'] : ['sin_empezar', 'Por revisar'];
           return `<tr data-area="${a.area_id}"><td>${esc(a.area ?? SIN_AREA)}</td><td class="num">${num(a.equipos)}</td><td class="num">${a.por_verificar || ''}</td>
             <td>${etiqueta(...sit)}</td><td>${a.ratificada ? `${esc(a.ratificada_por_nombre)}, ${esc(fechaHora(a.ratificada_en))}` : ''}</td>
-            <td class="acciones"><button type="button" data-accion="area" class="${a.ratificada ? 'secundario' : ''}">${a.ratificada ? 'Ver' : 'Revisar'}</button></td></tr>`;
+            <td><div class="acciones"><button type="button" data-accion="area" class="${a.ratificada ? 'secundario' : ''}">${a.ratificada ? 'Ver' : 'Revisar'}</button></div></td></tr>`;
         }).join('')}</tbody></table></div>
       ${vigentes.length ? `<h3>Equipos que faltaban en la lista</h3><div class="a-lo-ancho"><table id="tabla-faltantes"><thead><tr><th>Equipo</th><th>Serie</th><th>Área</th><th>Situación</th><th></th></tr></thead><tbody>${
         vigentes.map(f => `<tr><td class="equipo">${esc(f.nombre)}<br><span class="sutil">${esc(marcaModelo(f))}</span></td><td>${esc(f.serie) || '—'}</td><td>${esc(mapaAreas[f.area_id] ?? SIN_AREA)}</td>
