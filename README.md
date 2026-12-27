@@ -266,6 +266,9 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.15.1**: **fechas en hora de San Luis Potosí**. La base usaba la hora universal: los préstamos, devoluciones, vales,
+  servicios, contratos, visitas y alertas capturados sin fecha después de las 6 p. m. quedaban con el día siguiente, y el
+  filtro por día de la bitácora cortaba a esa hora. Migración 0033: primero la base y luego la app. No cambia registros.
 - **v1.15.0**: **buscador CNIS completo** (pedido de Daniel, 22 dic 2026; sin migración). *Herramientas › Buscador
   CNIS* trae las nueve categorías del compendio 2025 que tenía el buscador de la plataforma de fallas del Soledad, con la
   ficha completa de cada clave. Las categorías que no son equipo médico son archivos de consulta (`app/datos/cnis`, se
