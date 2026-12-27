@@ -98,3 +98,23 @@ test('CNIS completo: cabe a lo ancho en teléfono', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   }
 });
+
+test.describe('v1.15 con descarga lenta', () => {
+  test.use({ serviceWorkers: 'block' }); // si no, la descarga la hace el service worker y no se puede retener
+  test('v1.15: si el buscador termina de cargar tarde no pinta encima de la herramienta que ya se abrió', async ({ page }) => {
+    await instalarMock(page);
+    let soltar;
+    const espera = new Promise(r => { soltar = r; });
+    await page.route('**/datos/cnis/indice.json', async (ruta) => { await espera; await ruta.continue(); });
+    await entrar(page, 'coord@test');
+    await page.getByRole('button', { name: 'Herramientas' }).click();
+    await page.getByRole('button', { name: 'Validación de inventarios' }).click();
+    await expect(page.locator('#v-nueva')).toBeVisible();
+    const llego = page.waitForResponse('**/datos/cnis/indice.json');
+    soltar();
+    await llego;
+    await page.waitForTimeout(300);
+    await expect(page.locator('#v-nueva')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Buscador de claves CNIS' })).toHaveCount(0);
+  });
+});
