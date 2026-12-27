@@ -11,6 +11,7 @@ const TABLAS = {
   solicitudes_cambio: 'Solicitudes de cambio', solicitudes_baja: 'Solicitudes de baja', solicitudes_baja_pasos: 'Pasos de solicitudes de baja',
   proyectos_sustitucion: 'Proyectos de sustitución', proyecto_equipos: 'Equipos en proyectos de sustitución',
   necesidades_equipo: 'Necesidades de equipo', necesidades_equipo_pasos: 'Pasos de necesidades de equipo',
+  ratificaciones: 'Ratificaciones de inventario', ratificacion_areas: 'Áreas ratificadas', ratificacion_equipos: 'Equipos no localizados al ratificar', ratificacion_faltantes: 'Equipos que faltaban al ratificar',
 };
 const ACCIONES = {
   alta: 'Alta', modificacion: 'Modificación', baja: 'Eliminación del inventario', reversion_baja: 'Restauración al inventario', importacion: 'Importación',

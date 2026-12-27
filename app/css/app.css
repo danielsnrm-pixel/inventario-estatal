@@ -225,6 +225,22 @@ dialog:has(#ne-forma) { max-width:640px; }
 #tabla-necesidades td:first-child, #tabla-necesidades td:last-child, #tabla-necesidades .etiqueta, #tabla-seguimiento .etiqueta, #tabla-necesidades button, #tabla-seguimiento button { white-space:nowrap; }
 #tabla-necesidades .acciones, #tabla-seguimiento .acciones { flex-wrap:wrap; min-width:120px; }
 #tabla-necesidades td > .etiqueta:first-child { margin-left:0; }
+/* Ratificación de inventarios. */
+.linea-titulo { display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+.linea-titulo h2 { margin:0; } .linea-titulo .etiqueta { margin-left:0; }
+.a-la-derecha { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+.etiqueta.rat-ratificada { background:#ecfdf3; color:var(--acento); }
+.etiqueta.rat-en_proceso { background:#fffaeb; color:#b54708; }
+.etiqueta.rat-vencida { background:#fef3f2; color:var(--error); }
+.etiqueta.rat-sin_empezar, .etiqueta.rat-sin_abrir { background:#f2f4f7; color:var(--sutil); }
+#vista-ratificacion .etiqueta { margin-left:0; white-space:nowrap; }
+.pie-ratificar { display:flex; gap:8px 12px; align-items:center; flex-wrap:wrap; margin:12px 0; padding:10px 12px; background:#fff; border:1px solid var(--borde); border-radius:8px; }
+.pie-ratificar button:disabled { opacity:.45; cursor:default; }
+.avance-barra { display:flex; gap:8px; align-items:center; } .avance-barra progress { width:110px; accent-color:var(--acento); }
+#tabla-rat .c-botones { width:210px; } #tabla-rat .c-serie { width:160px; }
+#tabla-rat tr.no-localizado td { background:#fffbfa; } select.por-verificar { border-color:#b54708; color:#b54708; }
+#impresion .para-escribir { min-width:130px; } #impresion .renglon-vacio td { height:28px; }
+@media print { #impresion .anexo { break-before:page; } }
 /* Buscador CNIS completo: los textos largos se recortan a dos renglones y la ficha abre debajo. */
 span.filtros { margin-bottom:0; }
 .filtros [data-campo], #c-categoria { max-width:260px; }

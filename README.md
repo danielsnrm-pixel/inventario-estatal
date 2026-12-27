@@ -266,6 +266,11 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.16.0**: pestaña **Ratificación** (punto 5 de la lista de Daniel). La Coordinación abre un periodo con fecha límite; cada
+  unidad revisa su inventario **área por área** (corrige estado o área, marca *No está*, reporta lo que falta) y al terminar
+  se emite la **constancia** con folio RI- y copia fija de cada equipo. La región consulta el avance y la Coordinación
+  resuelve los no localizados y los faltantes. Solo ratifica un usuario de la unidad, así que cada una necesita al menos
+  uno. Reglas en `docs/ratificacion.md`. Migración 0034: primero `npx supabase db push --remote` y después publicar la app.
 - **v1.15.1**: **fechas en hora de San Luis Potosí**. La base usaba la hora universal: los préstamos, devoluciones, vales,
   servicios, contratos, visitas y alertas capturados sin fecha después de las 6 p. m. quedaban con el día siguiente, y el
   filtro por día de la bitácora cortaba a esa hora. Migración 0033: primero la base y luego la app. No cambia registros.

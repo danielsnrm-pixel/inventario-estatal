@@ -3,6 +3,7 @@ import { VERSION } from './version.js';
 import { BUILD } from './config.js';
 import { $, avisar, pedir } from './ui.js';
 import { montarInventario } from './inventario.js';
+import { montarRatificacion } from './ratificacion.js';
 import { montarTablero } from './tablero.js';
 import { montarSolicitudes } from './solicitudes.js';
 import { montarPrestamos } from './prestamos.js';
@@ -115,6 +116,7 @@ async function iniciar() {
   }
   const vistas = {
     inventario: () => montarInventario($('#vista-inventario'), ctx),
+    ratificacion: () => montarRatificacion($('#vista-ratificacion'), ctx),
     tablero: () => montarTablero($('#vista-tablero'), ctx),
     solicitudes: () => montarSolicitudes($('#vista-solicitudes'), ctx),
     prestamos: () => montarPrestamos($('#vista-prestamos'), ctx),

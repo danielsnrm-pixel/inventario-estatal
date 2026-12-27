@@ -1,6 +1,7 @@
 // Backend falso de Supabase (Auth + PostgREST) para probar la interfaz.
 // Los permisos reales se prueban en la base (supabase/tests); aquí solo se imita
 // lo que la base devolvería a cada usuario.
+const { FUNCIONES_RATIFICACION, leerRatificacion, llamarRatificacion } = require('./mock-ratificacion');
 const URL_MOCK = 'https://mock.supabase.co';
 
 function estadoInicial() {
@@ -287,6 +288,7 @@ async function instalarMock(page, estado) {
         .map(m => ({ ...m, equipos: s.equipos.find(e => e.id === m.equipo_id) }));
       else if (tabla === 'visita_sobrantes') filas = s.sobrantes.filter(x => s.visitas.some(v => v.id === x.visita_id && (central(yo) || v.estado === 'cerrada')));
       else if (tabla === 'equipos_pendientes_cnis') filas = central(yo) ? s.equipos.filter(e => !e.cnis_clave && e.estado_registro === 'activo') : [];
+      else if (tabla.startsWith('ratificacion')) filas = leerRatificacion(s, yo, tabla);
       else filas = [];
       filas = filtrar(filas, prm);
       const total = filas.length;
@@ -322,6 +324,10 @@ async function instalarMock(page, estado) {
     }
     if (tabla.startsWith('rpc/')) {
       const fn = tabla.slice(4), a = cuerpo;
+      if (FUNCIONES_RATIFICACION.includes(fn)) {
+        try { return json(route, llamarRatificacion(s, yo, fn, a)); }
+        catch (e) { return json(route, { code: 'P0001', message: e.message }, 400); }
+      }
       const registrar = (p) => {
         const clues = p.clues.replace(/\s/g, '').toUpperCase();
         const ant = s.unidades.find(u => u.clues === clues);

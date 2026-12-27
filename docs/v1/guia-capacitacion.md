@@ -43,6 +43,8 @@ dejarla abierta en equipos compartidos.
 - *Necesidades* (v1.14): peticiones de equipo de las unidades y **Seguimiento de sustituciones**, que muestra cada equipo
   a sustituir con su petición, su dictamen de baja, su proyecto y lo que falta. No es lo mismo que *Solicitudes*, que son
   correcciones a los datos de un equipo.
+- *Ratificación* (v1.16): cada unidad confirma, área por área, que su inventario es correcto; al terminar sale una
+  constancia para firmar. Se usa cuando Coordinación abre un periodo.
 - *Proyectos* (v1.4): proyectos de sustitución; cada quien ve los que incluyen equipo de sus unidades o atienden sus peticiones.
 - *Herramientas › Buscador CNIS* (v1.15): consulta las nueve categorías del compendio CNIS 2025 (equipo médico, material de
   curación, medicamentos y las demás). Se escribe la clave o parte del nombre y se toca un renglón para abrir la ficha. Una
@@ -86,6 +88,10 @@ los asigna el equipo estatal.
   *Inventario*, o desde *Bajas*), **ampliar un servicio** o **nueva tecnología**. Al pedir una sustitución se inicia el
   dictamen de baja y el equipo pasa a *En espera de baja*; el dictamen se llena en *Bajas*. La revisa la oficina regional
   y la aprueba Coordinación. Si la regresan, se arregla con **Corregir**; mientras no esté aprobada se puede **Cancelar**.
+- **Ratificar su inventario** en *Ratificación* (v1.16), cuando Coordinación abre el periodo: entrar a cada área, corregir
+  el estado o el área que no coincida, marcar **No está** lo que no se encontró, reportar el equipo que falta en la lista y
+  ratificar el área. Un equipo *Por verificar* detiene su área hasta elegir su estado. Con todas las áreas listas se
+  ratifica el inventario y se imprime la **constancia**. Hay una lista para imprimir y hacer el recorrido.
 - **Dar de alta** equipo solo si Coordinación le habilitó el permiso; el equipo nuevo queda pendiente de clave CNIS.
 - Descargar su inventario en Excel.
 
@@ -115,6 +121,8 @@ la clave CNIS.
 - *Necesidades*: **Revisar** las peticiones de sus unidades (v1.14): dar visto bueno y enviarlas a Coordinación, o
   regresarlas con una nota. También puede pedir equipo para una de sus unidades.
 
+- *Ratificación* (v1.16): consultar el **avance** de sus unidades. No ratifica por ellas.
+
 **No puede:** autorizar solicitudes, aprobar peticiones de equipo, crear usuarios ni registrar unidades.
 
 **Ejercicio (20 min):** revisar el tablero de la región y descargar la lista de críticos; ubicar una unidad en
@@ -137,6 +145,9 @@ dar seguimiento al equipo crítico no funcional.
   **regresar** con nota; **cancelar** procesos; agregar el equipo a un proyecto de sustitución desde *Ver estado*.
 - *Necesidades* (v1.14): con **Revisar**, **aprobar**, **no aprobar** o **regresar** una petición, y con **Agregar a
   proyecto** ponerla en un proyecto. Aprobar una petición no autoriza la baja: el dictamen se revisa en *Bajas*.
+- *Ratificación* (v1.16): **abrir** el periodo de una o varias unidades con fecha límite, ver el avance, **resolver** los
+  equipos no localizados y los faltantes, y reabrir una ratificación terminada. Vencida la fecha, la unidad aún puede
+  terminar. Antes de abrir, revisar que la unidad tenga al menos un usuario.
 - *Expediente › Contratos*: dar de alta contratos de mantenimiento, comodato o arrendamiento y asignarles equipos por
   folio; en la ficha del equipo, marcar si es propio, comodato o arrendamiento (v1.5).
 - **Avisos** de fallas de riesgo alto de todo el estado. En *Herramientas › Reportes de falla*, **ajustar el riesgo**
