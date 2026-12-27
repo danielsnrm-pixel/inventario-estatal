@@ -56,6 +56,8 @@ select throws_ok(format('select ratificar_area(%s, 0, array[%s]::bigint[])', pg_
 -- Un equipo que llega a un área ratificada la deja pendiente otra vez.
 update equipos set area_id = pg_temp.a('Terapia intensiva'), estado = 'funcional' where id = pg_temp.e('A-BOM-1');
 select is((select ratificada from avance_ratificacion(pg_temp.r('SLTEST000001')) where area_id = pg_temp.a('Terapia intensiva')), false, 'el área vuelve a estar pendiente');
+select lives_ok(format('select marcar_no_localizado(%s, %s, true, null)', pg_temp.r('SLTEST000001'), pg_temp.e('A-BOM-1')), 'el que llegó después sí se puede marcar');
+select marcar_no_localizado(pg_temp.r('SLTEST000001'), pg_temp.e('A-BOM-1'), false, null);
 select is(ratificar_area(pg_temp.r('SLTEST000001'), pg_temp.a('Terapia intensiva'), array[pg_temp.e('A-VENT-1'), pg_temp.e('A-BOM-1')]), 1, 'solo confirma el que faltaba');
 
 -- Reabrir un área.

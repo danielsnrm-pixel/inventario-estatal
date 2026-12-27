@@ -196,7 +196,9 @@ begin
   r := ratificacion_de_mi_unidad(p_id);
   select * into e from equipos where id = p_equipo_id and clues = r.clues and estado_registro = 'activo';
   if e.id is null then raise exception 'El equipo no está en el inventario de su unidad'; end if;
-  if exists (select 1 from ratificacion_areas where ratificacion_id = p_id and area_id = coalesce(e.area_id, 0) and ratificada_en is not null) then
+  -- Lo ya confirmado se cambia reabriendo el área; un equipo que llegó después a un área ratificada sí se puede marcar.
+  if exists (select 1 from ratificacion_areas where ratificacion_id = p_id and area_id = coalesce(e.area_id, 0) and ratificada_en is not null)
+     and exists (select 1 from ratificacion_equipos where ratificacion_id = p_id and equipo_id = p_equipo_id and resultado = 'confirmado') then
     raise exception 'El área ya está ratificada; reábrala para cambiarla';
   end if;
   insert into ratificacion_equipos(ratificacion_id, equipo_id, resultado, nota, marcado_por_nombre)

@@ -5,6 +5,16 @@ import { $, esc, ESTADOS, ESTADOS_ASIGNABLES, NIVELES, opciones, pedir, intentar
 
 const CAMPOS_SOLICITUD = { serie: 'Número de serie', marca: 'Marca', modelo: 'Modelo', num_inventario: 'Número de inventario', anio_adquisicion: 'Año de adquisición' };
 
+// Pide corregir un dato de identificación; lo autoriza la Coordinación. Devuelve true si se envió.
+export async function solicitarCambio(eq) {
+  const d = await pedir(`Solicitar cambio · ${eq.folio}`, `
+    <label>Dato <select name="campo">${opciones(CAMPOS_SOLICITUD, 'serie')}</select></label>
+    <label>Valor correcto <input name="valor" required></label>
+    <label>Motivo <textarea name="motivo" required></textarea></label>`, 'Enviar solicitud');
+  if (d) await intentar(() => api.solicitarCambio(eq.id, d.campo, d.valor, d.motivo), 'Solicitud enviada; la revisará Coordinación');
+  return !!d;
+}
+
 export async function montarInventario(raiz, ctx) {
   const { perfil, central } = ctx;
   const mapaAreas = Object.fromEntries(ctx.areas.map(a => [a.id, a.nombre]));
@@ -15,6 +25,7 @@ export async function montarInventario(raiz, ctx) {
   const filtros = {};
 
   raiz.innerHTML = `
+    <div id="aviso-ratificacion"></div>
     <form class="filtros" id="filtros">
       ${verUnidad ? `<label>Unidad <select name="clues">${opciones(mapaUnidades, '', 'Todas')}</select></label>` : ''}
       <label>Área <select name="area_id">${opciones(mapaAreas, '', 'Todas')}</select></label>
@@ -125,11 +136,7 @@ export async function montarInventario(raiz, ctx) {
     const eq = raiz._datos.find(x => x.id === id);
     if (accion === 'expediente') return abrirExpediente(ctx, id);
     if (accion === 'solicitar') {
-      const d = await pedir(`Solicitar cambio · ${eq.folio}`, `
-        <label>Dato <select name="campo">${opciones(CAMPOS_SOLICITUD, 'serie')}</select></label>
-        <label>Valor correcto <input name="valor" required></label>
-        <label>Motivo <textarea name="motivo" required></textarea></label>`, 'Enviar solicitud');
-      if (d) await intentar(() => api.solicitarCambio(id, d.campo, d.valor, d.motivo), 'Solicitud enviada; la revisará Coordinación');
+      await solicitarCambio(eq);
     } else if (accion === 'prestar') {
       const otras = Object.fromEntries(ctx.directorio.filter(u => u.clues !== eq.clues).map(u => [u.clues, u.nombre]));
       const d = await pedir(`Prestar ${eq.folio}`, `
@@ -211,6 +218,15 @@ export async function montarInventario(raiz, ctx) {
       avisar(`Equipo dado de alta con folio ${folio}; queda pendiente de clave CNIS`); cargar();
     }
   };
+
+  // La unidad ve en su pantalla de inicio que tiene una ratificación abierta (si la consulta falla, no estorba).
+  if (perfil.nivel === 'unidad') api.resumenRatificaciones().then(([r]) => {
+    if (r?.estado !== 'abierta') return;
+    const limite = new Date(r.fecha_limite + 'T12:00:00').toLocaleDateString('es-MX', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('#aviso-ratificacion', raiz).innerHTML = `<p class="pendientes-envio"><strong>Su inventario está por ratificar.</strong> Lleva ${r.revisados} de ${r.equipos} equipos; la fecha límite es el ${esc(limite)}.
+      <button type="button">Ir a Ratificación</button></p>`;
+    $('#aviso-ratificacion button', raiz).onclick = () => $('#pestanas [data-vista="ratificacion"]').click();
+  }).catch(() => {});
 
   await cargar();
 }

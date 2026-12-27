@@ -56,6 +56,7 @@ function aplicarFiltros(q, f) {
   if (f.clues) q = q.eq('clues', f.clues);
   if (f.varias_clues?.length) q = q.in('clues', f.varias_clues);
   if (f.area_id) q = q.eq('area_id', f.area_id);
+  if (f.sin_area) q = q.is('area_id', null);
   if (f.estado) q = q.eq('estado', f.estado);
   if (f.nivel_tecnologico) q = q.eq('nivel_tecnologico', f.nivel_tecnologico);
   if (f.criticidad) q = q.eq('criticidad', f.criticidad);
@@ -449,3 +450,40 @@ export const alertasEquipos = async () => ok(await sb.from('alertas_equipos').se
 export const registrarAlertaSanitaria = (datos) => rpc('registrar_alerta_sanitaria', { p_datos: datos });
 export const cerrarAlertaSanitaria = (id) => rpc('cerrar_alerta_sanitaria', { p_id: id });
 export const atenderAlerta = (alertaId, equipoId, nota) => rpc('atender_alerta', { p_alerta_id: alertaId, p_equipo_id: equipoId, p_nota: nota });
+
+// Ratificación de inventarios por las unidades. Se lee por tabla o resumen y se escribe solo por funciones.
+const COLS_RATIFICACION = 'id,folio,clues,periodo,fecha_limite,estado,ratificada_por_nombre,ratificada_en,director,total_equipos,total_confirmados,total_no_localizados,total_faltantes';
+export const resumenRatificaciones = () => rpc('resumen_ratificaciones', {});
+export const avanceRatificacion = (id) => rpc('avance_ratificacion', { p_id: id });
+export async function ratificacion(id) {
+  const [r] = ok(await sb.from('ratificaciones').select(COLS_RATIFICACION).eq('id', id));
+  if (!r) throw new Error('La ratificación no existe o no está disponible para su usuario');
+  return r;
+}
+export const constancias = async (clues) =>
+  ok(await sb.from('ratificaciones').select(COLS_RATIFICACION).eq('clues', clues).in('estado', ['ratificada', 'sustituida']).order('id', { ascending: false }));
+export async function equiposRatificacion(id, resultado) {
+  const filas = [];
+  for (let i = 0; ; i += PAGINA) {
+    let q = sb.from('ratificacion_equipos').select('equipo_id,resultado,nota,copia,resolucion,resolucion_nota,equipos(folio,nombre_original,marca,modelo,serie,area_id)').eq('ratificacion_id', id);
+    if (resultado) q = q.eq('resultado', resultado);
+    const pag = ok(await q.order('equipo_id').range(i, i + PAGINA - 1));
+    filas.push(...pag);
+    if (pag.length < PAGINA) return filas;
+  }
+}
+export const faltantesRatificacion = async (id) => ok(await sb.from('ratificacion_faltantes').select('*').eq('ratificacion_id', id).order('id'));
+export const abrirRatificacion = (clues, periodo, fecha) => rpc('abrir_ratificacion', { p_clues: clues, p_periodo: periodo, p_fecha_limite: fecha });
+export const cambiarLimiteRatificacion = (id, fecha) => rpc('cambiar_limite_ratificacion', { p_id: id, p_fecha_limite: fecha });
+export const cancelarRatificacion = (id, motivo) => rpc('cancelar_ratificacion', { p_id: id, p_motivo: motivo });
+export const reabrirRatificacion = (id, motivo, fecha) => rpc('reabrir_ratificacion', { p_id: id, p_motivo: motivo, p_fecha_limite: fecha });
+export const marcarNoLocalizado = (id, equipoId, noLocalizado, nota) =>
+  rpc('marcar_no_localizado', { p_id: id, p_equipo_id: equipoId, p_no_localizado: noLocalizado, p_nota: nota || null });
+export const ratificarArea = (id, areaId, equipos) => rpc('ratificar_area', { p_id: id, p_area_id: areaId, p_equipos: equipos });
+export const reabrirArea = (id, areaId) => rpc('reabrir_area', { p_id: id, p_area_id: areaId });
+export const reportarFaltante = (id, datos) => rpc('reportar_faltante', { p_id: id, p_datos: datos });
+export const retirarFaltante = (id) => rpc('retirar_faltante', { p_faltante_id: id });
+export const ratificarInventario = (id, director) => rpc('ratificar_inventario', { p_id: id, p_director: director });
+export const resolverNoLocalizado = (id, equipoId, resolucion, nota) =>
+  rpc('resolver_no_localizado', { p_id: id, p_equipo_id: equipoId, p_resolucion: resolucion, p_nota: nota });
+export const resolverFaltante = (id, alta, nota) => rpc('resolver_faltante', { p_faltante_id: id, p_alta: alta, p_nota: nota || null });
