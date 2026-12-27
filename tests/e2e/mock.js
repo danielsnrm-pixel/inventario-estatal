@@ -15,7 +15,7 @@ function estadoInicial() {
       'coord.nueva@test': { id: 'u-cn', nombre: 'Coordinación Nueva', nivel: 'coordinacion', clues: null, oficina_id: null, activo: true },
     },
     areas: [{ id: 1, nombre: 'Urgencias', critica: true }, { id: 2, nombre: 'Terapia intensiva', critica: true }],
-    departamentos: ['Supervisión', 'Proyectos', 'Servicios Generales', 'Subdirección'].map((nombre, i) => ({ id: i + 1, nombre, activo: true })), // 0033
+    departamentos: ['Supervisión', 'Proyectos', 'Servicios Generales', 'Subdirección'].map((nombre, i) => ({ id: i + 1, nombre, activo: true, funcion: ['recibe', 'atiende', 'atiende', 'consulta'][i] })), // 0035
     oficinas: [{ id: 1, nombre: 'Centro', centros_salud_esperados: 10, hospitales_esperados: 2 }, { id: 2, nombre: 'Huasteca Norte', centros_salud_esperados: null, hospitales_esperados: null }],
     unidades: [
       { clues: 'SLTEST000001', nombre: 'Hospital de Prueba A', tipo: 'Hospital General', es_hospital: true, oficina_id: 1, puede_dar_altas: false },
@@ -183,6 +183,7 @@ async function instalarMock(page, estado) {
       }
       else if (tabla === 'areas') filas = s.areas;
       else if (tabla === 'departamentos') filas = s.departamentos;
+      else if (tabla === 'fallas_atrasadas') filas = s.fallas.filter(r => r.dias_sin_movimiento && r.estado !== 'resuelto' && unidadesVisibles(s, yo).some(u => u.clues === r.clues)).map(r => ({ ...r, me_toca: yo.nivel !== 'unidad' }));
       else if (tabla === 'unidades') filas = unidadesVisibles(s, yo);
       else if (tabla === 'oficinas_regionales') filas = s.oficinas;
       else if (tabla === 'directorio_personal') filas = conDirectorio(yo) ? s.personal.filter(p => unidadesVisibles(s, yo).some(u => u.clues === p.clues)) : [];
@@ -246,7 +247,7 @@ async function instalarMock(page, estado) {
       }
       else if (tabla === 'reportes_falla_notas') filas = s.notasFalla;
       // v1.7.0: avisos (región y Coordinación) y calendario de preventivos (las reglas completas se prueban en la base).
-      else if (tabla === 'avisos') filas = yo.nivel === 'unidad' ? [] : s.avisos.filter(a => unidadesVisibles(s, yo).some(u => u.clues === a.clues)
+      else if (tabla === 'avisos') filas = s.avisos.filter(a => (yo.nivel === 'unidad') === ['falla_devuelta', 'falla_por_confirmar'].includes(a.tipo) && (central(yo) ? a.tipo !== 'falla_nueva' : true)).filter(a => unidadesVisibles(s, yo).some(u => u.clues === a.clues)
         && (yo.nivel === 'oficina_regional' ? a.tipo !== 'falla_turnada' : yo.nivel === 'admin' || !a.departamento_id || !yo.departamento_id || a.departamento_id === yo.departamento_id));
       else if (tabla === 'avisos_leidos') filas = s.avisosLeidos.filter(x => x.user_id === yo.id);
       // v1.8.0
@@ -392,14 +393,15 @@ async function instalarMock(page, estado) {
         const critica = s.areas.find(x => x.id === e.area_id)?.critica;
         const riesgo = a.p_fuera_servicio && (e.criticidad === 1 || critica) ? 'alto' : a.p_fuera_servicio || e.criticidad === 1 ? 'medio' : 'bajo';
         s.fallas.push({ id: ++s.sig, folio, equipo_id: e.id, clues: e.clues, descripcion: a.p_descripcion, fuera_servicio: a.p_fuera_servicio, riesgo, estado: 'abierto',
+          etapa: central(yo) ? 'coordinacion' : 'region', departamento_id: null, espera_refaccion: false, salida: null, falla_desde: a.p_desde, quien_reporta: a.p_quien_reporta, contacto: a.p_contacto,
           proveedor: null, reportado_por_nombre: yo.nombre, reportado_en: new Date().toISOString(), resuelto_en: null });
         if (riesgo === 'alto') s.avisos.unshift({ id: ++s.sig, tipo: 'falla_riesgo_alto', clues: e.clues, equipo_id: e.id, referencia: folio,
           titulo: `Falla de riesgo alto: ${e.folio} · ${e.nombre_original}`, detalle: a.p_descripcion, creado_en: new Date().toISOString() });
         return json(route, folio);
       }
-      if (fn === 'turnar_falla') { // 0033 (las reglas completas se prueban en la base)
+      if (fn === 'turnar_falla') { // 0035 (las reglas completas se prueban en la base)
         const r = s.fallas.find(x => x.id === a.p_reporte_id), dep = s.departamentos.find(x => x.id === a.p_departamento_id);
-        r.departamento_id = a.p_departamento_id;
+        r.departamento_id = a.p_departamento_id; r.etapa = 'coordinacion';
         s.notasFalla.push({ reporte_id: r.id, texto: dep ? `Turnado a ${dep.nombre}` : 'Regresado a la Coordinación, sin departamento', autor_nombre: yo.nombre, escrita_en: new Date().toISOString() });
         s.avisos = s.avisos.filter(x => !(x.referencia === r.folio && x.tipo === 'falla_turnada'));
         s.avisos.filter(x => x.referencia === r.folio).forEach(x => { x.departamento_id = a.p_departamento_id; });
@@ -409,8 +411,31 @@ async function instalarMock(page, estado) {
       }
       if (fn === 'fijar_departamento') { Object.values(s.usuarios).find(u => u.id === a.p_user).departamento_id = a.p_departamento_id; return json(route, null); }
       if (fn === 'guardar_departamento') {
-        if (a.p_id) { Object.assign(s.departamentos.find(x => x.id === a.p_id), { nombre: a.p_nombre, activo: a.p_activo }); return json(route, a.p_id); }
-        s.departamentos.push({ id: ++s.sig, nombre: a.p_nombre, activo: true }); return json(route, s.sig);
+        if (a.p_id) { Object.assign(s.departamentos.find(x => x.id === a.p_id), { nombre: a.p_nombre, activo: a.p_activo, funcion: a.p_funcion }); return json(route, a.p_id); }
+        s.departamentos.push({ id: ++s.sig, nombre: a.p_nombre, activo: true, funcion: a.p_funcion }); return json(route, s.sig);
+      }
+      // 0036: flujo de los reportes de falla (permisos y avisos completos se prueban en la base).
+      if (['revisar_falla', 'resolver_falla', 'confirmar_falla', 'falla_sin_reparacion'].includes(fn)) {
+        const r = s.fallas.find(x => x.id === a.p_reporte_id), nota = (texto) => s.notasFalla.push({ reporte_id: r.id, texto, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() });
+        let folio = null;
+        if (fn === 'revisar_falla') {
+          if (a.p_accion === 'atender') r.estado = 'en_atencion'; else r.etapa = a.p_accion === 'enviar' ? 'coordinacion' : 'unidad';
+          if (a.p_accion === 'enviar') r.departamento_id = 1;
+          nota(`${{ atender: 'Lo atiende la oficina regional', enviar: 'Enviado a la Coordinación', devolver: 'Devuelto a la unidad' }[a.p_accion]}. ${a.p_nota ?? ''}`);
+        } else if (fn === 'resolver_falla') {
+          folio = `SV-${String(s.servicios.length + 1).padStart(5, '0')}`;
+          s.servicios.push({ id: ++s.sig, folio, equipo_id: r.equipo_id, clues: r.clues, tipo: 'correctivo', fecha: new Date().toISOString().slice(0, 10), ...a.p_datos, reporte_falla_id: r.id, contrato_id: null, registrado_por_nombre: yo.nombre, registrado_en: new Date().toISOString() });
+          Object.assign(r, { etapa_regreso: r.etapa, estado: 'resuelto', etapa: 'confirmar', salida: 'reparado', proveedor: a.p_datos.proveedor || r.proveedor, resuelto_en: new Date().toISOString() });
+          nota(`Resuelto (${folio}). ${a.p_datos.acciones}`);
+        } else if (fn === 'confirmar_falla') {
+          Object.assign(r, a.p_funciona ? { etapa: 'cerrado' } : { estado: 'en_atencion', etapa: r.etapa_regreso, resuelto_en: null, salida: null });
+          nota(a.p_funciona ? 'Se confirmó que ya funciona' : `Sigue fallando. ${a.p_nota}`);
+        } else {
+          folio = a.p_proyecto_id ? s.proyectos.find(p => p.id === a.p_proyecto_id).folio : 'SB-00001';
+          Object.assign(r, { estado: 'resuelto', etapa: 'cerrado', salida: a.p_proyecto_id ? 'proyecto' : 'baja', resuelto_en: new Date().toISOString() });
+          nota(a.p_motivo);
+        }
+        return json(route, folio);
       }
       if (fn === 'ajustar_riesgo_falla') {
         if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador ajustan el riesgo' }, 400);
@@ -455,12 +480,12 @@ async function instalarMock(page, estado) {
       if (fn === 'fijar_frecuencia_cnis') { s.frecuencias[a.p_clave] = a.p_meses; return json(route, null); }
       if (fn === 'fijar_frecuencia_equipo') { s.equipos.find(x => x.id === a.p_equipo_id).frecuencia_preventivo = a.p_meses; return json(route, null); }
       if (fn === 'marcar_area_critica') { s.areas.find(x => x.id === a.p_area_id).critica = a.p_critica; return json(route, null); }
-      if (fn === 'nota_falla') { s.notasFalla.push({ reporte_id: a.p_reporte_id, texto: a.p_texto, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() }); return json(route, null); }
+      if (fn === 'nota_falla') { const rn = s.fallas.find(x => x.id === a.p_reporte_id); if (rn.etapa === 'unidad' && yo.nivel === 'unidad') rn.etapa = 'region'; s.notasFalla.push({ reporte_id: a.p_reporte_id, texto: a.p_texto, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() }); return json(route, null); }
       if (fn === 'seguimiento_falla') {
         if (!central(yo)) return json(route, { message: 'Solo Coordinación o administrador cambian el estado de un reporte' }, 400);
         if (a.p_estado === 'resuelto' && !a.p_nota) return json(route, { message: 'Para cerrar el reporte escriba cómo se resolvió' }, 400);
         const r = s.fallas.find(x => x.id === a.p_reporte_id);
-        Object.assign(r, { estado: a.p_estado, proveedor: a.p_proveedor, resuelto_en: a.p_estado === 'resuelto' ? new Date().toISOString() : null });
+        Object.assign(r, { estado: a.p_estado, proveedor: a.p_proveedor, espera_refaccion: !!a.p_espera_refaccion, resuelto_en: a.p_estado === 'resuelto' ? new Date().toISOString() : null });
         if (a.p_nota) s.notasFalla.push({ reporte_id: r.id, texto: a.p_nota, autor_nombre: yo.nombre, escrita_en: new Date().toISOString() });
         return json(route, null);
       }

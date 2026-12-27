@@ -20,9 +20,9 @@ select reportar_falla((select id from equipos where serie='B-REF-1'), 'Alarma de
 select is((select riesgo from reportes_falla where descripcion='Alarma de temperatura'), 'medio', 'criticidad 1 operando: riesgo medio');
 
 reset role; select login_como('regional.centro@test');
-select is((select count(*)::int from avisos), 1, 'la regional recibe el aviso de la falla de riesgo alto');
-select is((select titulo from avisos), 'Falla de riesgo alto: EM-000001 · VENTILADOR', 'con el equipo');
-select lives_ok($$select marcar_avisos_leidos(array(select id from avisos))$$, 'marca el aviso como leído');
+select is((select count(*)::int from avisos where tipo = 'falla_riesgo_alto'), 1, 'la regional recibe el aviso de la falla de riesgo alto');
+select is((select titulo from avisos where tipo = 'falla_riesgo_alto'), 'Falla de riesgo alto: EM-000001 · VENTILADOR', 'con el equipo');
+select lives_ok($$select marcar_avisos_leidos(array(select id from avisos where tipo = 'falla_riesgo_alto'))$$, 'marca el aviso como leído');
 select is((select count(*)::int from avisos_leidos), 1, 'queda leído para ella');
 select throws_ok($$select ajustar_riesgo_falla((select id from reportes_falla where descripcion='Parpadea la pantalla'), 'alto', 'x')$$,
   'P0001', 'Solo Coordinación o administrador ajustan el riesgo', 'la regional no ajusta el riesgo');

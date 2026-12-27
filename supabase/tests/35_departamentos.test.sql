@@ -52,7 +52,7 @@ select is((select count(*)::int from avisos), 2, 'y le avisa al nuevo');
 reset role; select login_como('coord@test');
 select guardar_departamento(pg_temp.dep('Proyectos'), 'Proyectos', false);
 select throws_ok($$select turnar_falla(pg_temp.rep('No cicla'), null); select turnar_falla(pg_temp.rep('No cicla'), pg_temp.dep('Proyectos'))$$,
-  'P0001', 'El departamento no existe o está desactivado', 'no se turna a uno desactivado');
+  'P0001', 'El departamento no existe, está desactivado o es de solo consulta', 'no se turna a uno desactivado');
 reset role; select login_como('coord@test', 'aal1');
 select is((select count(*)::int from departamentos), 0, 'sin verificación en dos pasos no se ve nada');
 reset role; select login_como('admin@test');

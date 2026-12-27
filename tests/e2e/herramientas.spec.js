@@ -25,17 +25,18 @@ test('Coordinación ve el costo de referencia en el buscador CNIS', async ({ pag
   await expect(page.locator('#tabla-cnis')).toContainText('850,000');
 });
 
-test('la unidad reporta una falla, la región la consulta y Coordinación la resuelve', async ({ page }) => {
+test('la unidad reporta una falla, la región la ve y Coordinación la resuelve', async ({ page }) => {
   const s = await instalarMock(page);
   await entrar(page, 'unidad.a@test');
   await page.getByRole('button', { name: 'Herramientas' }).click();
   await page.getByRole('button', { name: 'Reportes de falla' }).click();
   await page.getByRole('button', { name: 'Reportar falla' }).click();
   const d = page.locator('dialog');
-  // Solo aparecen los equipos de alta tecnología de la unidad.
-  await expect(d.getByLabel('Equipo').locator('option')).toHaveCount(2);
+  // Desde la 0036 se reporta todo el equipo médico de la unidad, no solo el de alta tecnología.
+  await expect(d.getByLabel('Equipo').locator('option')).toHaveCount(4);
   await d.getByLabel('Equipo').selectOption({ label: 'EM-000001 · VENTILADOR · Hamilton C1 · S/N A-VENT-1' });
   await d.getByLabel('¿Qué falla presenta?').fill('Alarma de presión alta constante');
+  await d.getByLabel('Nombre de quien reporta').fill('Enf. Ruiz');
   await d.getByRole('button', { name: 'Enviar reporte' }).click();
   await expect(page.locator('#aviso')).toContainText('Reporte RF-00001 registrado');
   await expect(page.locator('#tabla-fallas')).toContainText('Alarma de presión alta constante');
@@ -57,11 +58,13 @@ test('la unidad reporta una falla, la región la consulta y Coordinación la res
   await page.getByRole('button', { name: 'Reportes de falla' }).click();
   await page.locator('#tabla-fallas tr', { hasText: 'RF-00001' }).getByRole('button', { name: 'Seguimiento' }).click();
   await expect(d).toContainText('Se apagó y se cambió a otro ventilador');
-  await d.getByLabel('Estado').selectOption('resuelto');
+  await d.getByLabel('¿Qué sigue?').selectOption('resolver');
   await d.getByLabel('Proveedor que atiende').fill('Biomédica del Centro');
-  await d.getByLabel('Nota').fill('Se cambió el sensor de presión');
+  await d.getByLabel('Diagnóstico').fill('Sensor de presión dañado');
+  await d.getByLabel('Acciones realizadas').fill('Se cambió el sensor de presión');
+  await d.getByLabel('Técnico responsable').fill('Téc. Lara');
   await d.getByRole('button', { name: 'Guardar' }).click();
-  await expect(page.locator('#aviso')).toContainText('Seguimiento guardado');
+  await expect(page.locator('#aviso')).toContainText('SV-00001');
   expect(s.fallas[0]).toMatchObject({ estado: 'resuelto', proveedor: 'Biomédica del Centro' });
   // Por defecto solo se listan los pendientes.
   await expect(page.locator('#tabla-fallas')).toContainText('Sin reportes');

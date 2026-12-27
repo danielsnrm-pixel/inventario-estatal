@@ -28,12 +28,13 @@ supabase/migrations/   0001 catálogos · 0002 perfiles · 0003 equipos · 0004 
                        0019 v1.1: visitas con muestra definida (área, tipo de equipo, nivel, clasificación, criticidad)
                        0021 v1.2: consulta de la bitácora desde la app (solo administrador)
                        0022 v1.3: la cuenta de administrador no se ve ni se deduce desde otras cuentas
-                       0033 departamentos de la Coordinación: turnar reportes de falla y avisos por departamento
                        0023 v1.4: préstamos por la oficina regional, solicitudes de baja con seguimiento, proyectos de sustitución
                        0024 v1.5: expediente por equipo (contratos vigentes y anteriores, propiedad, servicios y mantenimientos)
                        0025 v1.6: la unidad elabora o sube el dictamen de baja y pide la cancelación (crea la carpeta privada `bajas` de Storage)
                        0026 v1.7: riesgo automático en fallas, avisos en la plataforma, áreas críticas, calendario de preventivos
                        0027 v1.8: tiempo de servicio, insumos, vales de equipo, garantías y vencimientos, alertas sanitarias
+                       0035 departamentos de la Coordinación: turnar reportes de falla y avisos por departamento
+                       0036 flujo de los reportes de falla: región, Coordinación, cierre con servicio y confirmación, atrasos
 supabase/functions/    gestionar-usuario (invitar, desactivar, reactivar, reiniciar 2FA)
 supabase/seed.sql      datos de prueba (NO se sube a producción)
 supabase/tests/        pruebas de la base (pgTAP) + emulación mínima de Supabase para correrlas
@@ -406,10 +407,14 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 - Usuarios: solo administrador y Coordinación dan de alta y de baja (Coordinación no toca administradores; nadie
   se gestiona a sí mismo). La regional solo consulta los usuarios de sus unidades. Un usuario desactivado pierde
   el acceso de inmediato.
-- Departamentos de la Coordinación: todos ven todos los reportes de falla; cada cuenta recibe avisos solo de los turnados a su
-  departamento (sin turnar, o cuenta sin departamento: todos los avisos). Publicar primero la 0033 y después la app.
+- Departamentos de la Coordinación (0035): todos ven todos los reportes de falla; cada cuenta recibe avisos solo de lo suyo. Cada
+  departamento **recibe** (uno solo, Supervisión), **atiende** (Proyectos, Servicios Generales) o **solo consulta** (Subdirección).
+  Si el que recibe no tiene cuentas activas, los avisos llegan a toda la Coordinación; una cuenta sin departamento los recibe todos.
+- Reportes de falla (0036): la unidad reporta cualquier equipo médico; su región revisa primero (atiende, envía o devuelve); el
+  departamento que recibe turna; al resolver, el servicio queda en el expediente y la unidad confirma. Si no conviene repararlo, pasa
+  a baja o a un proyecto. Riesgo alto avisa a la vez a la región y a quien recibe. Atrasado: 3 días sin movimiento en riesgo alto,
+  10 en los demás; los que esperan refacción no cuentan. Publicar primero la 0035 y la 0036, y después la app.
 - Oficina regional, Coordinación y administrador sin verificación en dos pasos no ven ningún dato.
 - Directorios de personal y proveedores: los consultan y cargan oficina regional (sus unidades), Coordinación y administrador.
-- Herramientas: los reportes de falla los crea la unidad para sus equipos de alta tecnología; solo Coordinación y
-  administrador cambian su estado. Las visitas de validación las crean Coordinación y administrador; la unidad y
+- Herramientas: las visitas de validación las crean Coordinación y administrador; la unidad y
   su región ven el resultado y las fotos solo al cerrarse la visita.

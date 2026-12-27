@@ -2,6 +2,7 @@ import * as api from './api.js';
 import { abrirExpediente, PROPIEDAD } from './expediente.js';
 import { comenzarProceso } from './bajas.js';
 import { pedirEquipo } from './necesidades.js';
+import { reportarFalla } from './fallas.js';
 import { $, esc, ESTADOS, ESTADOS_ASIGNABLES, NIVELES, opciones, pedir, intentar, avisar, hoy } from './ui.js';
 
 const CAMPOS_SOLICITUD = { serie: 'Número de serie', marca: 'Marca', modelo: 'Modelo', num_inventario: 'Número de inventario', anio_adquisicion: 'Año de adquisición' };
@@ -23,6 +24,7 @@ export async function montarInventario(raiz, ctx) {
   const nombreUnidad = Object.fromEntries(ctx.directorio.map(u => [u.clues, u.nombre]));
   const puedeAltas = central || ctx.unidadPropia?.puede_dar_altas;
   const verUnidad = perfil.nivel !== 'unidad';
+  const reportaFallas = perfil.nivel === 'unidad' || (central && ctx.departamentos.find(d => d.id === perfil.departamento_id && d.activo)?.funcion !== 'consulta');
   const filtros = {};
 
   raiz.innerHTML = `
@@ -80,6 +82,7 @@ export async function montarInventario(raiz, ctx) {
         const marcaModelo = [e.marca, e.modelo].filter(Boolean).join(' · ');
         const otras = [
           editable && !central && ['solicitar', 'Solicitar cambio'],
+          editable && reportaFallas && ['falla', 'Reportar falla'],
           puedePrestar(e) && !prestamos[e.id] && ['prestar', 'Prestar'],
           puedePrestar(e) && ['pedir_sustitucion', 'Pedir sustitución'],
           puedePrestar(e) && e.estado !== 'espera_baja' && ['pedir_baja', 'Comenzar proceso de baja'],
@@ -123,7 +126,7 @@ export async function montarInventario(raiz, ctx) {
   $('#tabla', raiz).addEventListener('beforetoggle', (ev) => {
     if (ev.newState !== 'open') return;
     const menu = ev.target, b = $(`[popovertarget="${menu.id}"]`, raiz).getBoundingClientRect();
-    const arriba = b.bottom + 185 > innerHeight;
+    const arriba = b.bottom + 215 > innerHeight;
     menu.style.right = `${document.documentElement.clientWidth - b.right}px`;
     menu.style.top = arriba ? 'auto' : `${b.bottom + 4}px`;
     menu.style.bottom = arriba ? `${innerHeight - b.top + 4}px` : 'auto';
@@ -137,6 +140,7 @@ export async function montarInventario(raiz, ctx) {
     const id = Number(ev.target.closest('tr').dataset.id);
     const eq = raiz._datos.find(x => x.id === id);
     if (accion === 'expediente') return abrirExpediente(ctx, id);
+    if (accion === 'falla') return reportarFalla(ctx, eq);
     if (accion === 'solicitar') {
       await solicitarCambio(eq);
     } else if (accion === 'prestar') {

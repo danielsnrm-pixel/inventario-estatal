@@ -6,11 +6,11 @@ select is(reportar_falla((select id from equipos where serie = 'A-VENT-1'), 'No 
 select is((select reportado_por_nombre from reportes_falla), 'Usuario Unidad A', 'el nombre de quien reporta lo pone la base');
 select throws_ok($$select reportar_falla((select id from equipos where serie = 'A-VENT-1'), 'Otra', false)$$, 'P0001',
   'Este equipo ya tiene un reporte abierto; agregue una nota a ese reporte', 'no hay dos reportes abiertos del mismo equipo');
-select throws_ok($$select reportar_falla((select id from equipos where serie = 'A-MON-1'), 'Pantalla', false)$$, 'P0001',
-  'Esta herramienta es para equipos de alta tecnología', 'solo equipos de alta tecnología');
+select throws_ok($$select reportar_falla((select id from equipos where serie = 'A-MON-1'), ' ', false)$$, 'P0001',
+  'Escriba qué falla presenta', 'pide la falla (desde la 0036 se reporta todo el equipo médico)');
 select lives_ok($$select nota_falla((select id from reportes_falla), 'Se llamó al proveedor')$$, 'la unidad agrega notas');
 select throws_ok($$select seguimiento_falla((select id from reportes_falla), 'resuelto', null, 'x')$$, 'P0001',
-  'Solo Coordinación o administrador cambian el estado de un reporte', 'la unidad no cambia el estado');
+  'Solo quien atiende el reporte cambia su estado', 'la unidad no cambia el estado');
 select throws_ok($$insert into reportes_falla_notas(reporte_id, texto, autor, autor_nombre, nivel) values (1, 'x', auth.uid(), 'x', 'unidad')$$,
   '42501', null, 'nadie escribe directo en las tablas');
 select throws_ok($$update reportes_falla set estado = 'resuelto'$$, '42501', null, 'ni cambia el reporte directo');
@@ -23,8 +23,8 @@ select throws_ok($$select reportar_falla((select id from equipos where serie = '
 
 reset role; select login_como('regional.centro@test');
 select is((select count(*)::int from reportes_falla), 1, 'la región ve los reportes de sus unidades');
-select throws_ok($$select nota_falla((select id from reportes_falla), 'x')$$, 'P0001',
-  'Solo la unidad del reporte o Coordinación agregan notas', 'la región solo consulta');
+select throws_ok($$select turnar_falla((select id from reportes_falla), 1)$$, 'P0001',
+  'Solo Coordinación turna un reporte', 'la región no turna entre departamentos');
 
 reset role; select login_como('coord@test');
 select lives_ok($$select seguimiento_falla((select id from reportes_falla), 'en_atencion', 'Biomédica del Centro', 'Visita programada')$$, 'Coordinación pone el reporte en atención');

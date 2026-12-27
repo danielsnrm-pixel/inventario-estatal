@@ -11,6 +11,7 @@ test('v1.7: falla de riesgo alto avisa a la región y a Coordinación dentro de 
   const d = page.locator('dialog');
   await d.getByLabel('Equipo').selectOption({ index: 1 });
   await d.getByLabel('¿Qué falla presenta?').fill('No cicla');
+  await d.getByLabel('Nombre de quien reporta').fill('Enf. Ruiz');
   await d.getByRole('button', { name: 'Enviar reporte' }).click();
   await expect(page.locator('#aviso')).toContainText('riesgo ALTO');
   await expect(page.locator('#tabla-fallas')).toContainText('Alto');
@@ -30,8 +31,9 @@ test('v1.7: falla de riesgo alto avisa a la región y a Coordinación dentro de 
   await page.getByRole('button', { name: 'Herramientas' }).click();
   await page.getByRole('button', { name: 'Reportes de falla' }).click();
   await page.locator('#tabla-fallas').getByRole('button', { name: 'Seguimiento' }).click();
+  await d.getByLabel('¿Qué sigue?').selectOption('riesgo');
   await d.locator('select[name="riesgo"]').selectOption('medio');
-  await d.getByLabel('Por qué cambia el riesgo').fill('Hay respaldo en el piso');
+  await d.getByLabel('Nota (obligatoria)').fill('Hay respaldo en el piso');
   await d.getByRole('button', { name: 'Guardar' }).click();
   await expect(page.locator('#aviso')).toContainText('Seguimiento guardado');
   expect(s.fallas[0].riesgo).toBe('medio');

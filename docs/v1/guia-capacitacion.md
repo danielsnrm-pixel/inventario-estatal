@@ -67,6 +67,9 @@ los asigna el equipo estatal.
 - **Solicitar cambio** de serie, marca, modelo, número de inventario o año: se escribe el valor correcto y el motivo;
   Coordinación lo autoriza o lo rechaza. Mientras tanto el dato no cambia.
 - **Prestar** un equipo a otra unidad y registrar la **devolución**. El equipo prestado aparece también en la unidad que lo recibe.
+- **Reportar falla** (*Inventario* › **Más**, o *Herramientas › Reportes de falla*): sirve para cualquier equipo médico. Se
+  escribe qué falla, desde cuándo, si quedó fuera de servicio y quién reporta. La columna *En qué va* dice quién lo tiene.
+  Si la región pide información, **Contestar**; cuando lo den por resuelto, **¿Ya funciona?**: *Sí* lo cierra y *No* lo regresa.
 - Al **reportar una falla**, la plataforma le asigna un **riesgo** (alto, medio o bajo) según si quedó fuera de servicio,
   si es de soporte de vida y si está en un área crítica. Con riesgo alto se avisa a su oficina regional y a Coordinación.
 - **Registrar servicio** (mantenimiento preventivo o correctivo, calibración…) en el *Expediente* del equipo: quién lo
@@ -114,7 +117,9 @@ la clave CNIS.
   **proveedores** (servicio en texto libre). No se borra: se marca como inactivo.
 - *Tablero*: seguimiento del equipo crítico que no funciona en su región.
 - **Prestar** equipo (*Inventario* › **Más**) de una de sus unidades a cualquier unidad y registrar la devolución (v1.4).
-- **Avisos** (botón en la barra): fallas de riesgo alto de sus unidades; el número indica los que no ha leído.
+- **Reportes de falla**: la región los **revisa primero**. Puede atenderlos y resolverlos, **enviarlos a la Coordinación** o
+  **devolverlos** a la unidad si falta información. *Lo que me toca* muestra los que esperan a la región.
+- **Avisos** (botón en la barra): fallas nuevas, de riesgo alto y atrasadas de sus unidades; el número indica los que no ha leído.
 - *Bajas*: comenzar el proceso de baja de equipo de sus unidades, **crear el dictamen (formato B)** o subir el de un
   proveedor y enviarlo a revisión de Coordinación; **cancelar** un proceso (por ejemplo, cuando la unidad lo pide).
 
@@ -150,7 +155,12 @@ dar seguimiento al equipo crítico no funcional.
   terminar. Antes de abrir, revisar que la unidad tenga al menos un usuario.
 - *Expediente › Contratos*: dar de alta contratos de mantenimiento, comodato o arrendamiento y asignarles equipos por
   folio; en la ficha del equipo, marcar si es propio, comodato o arrendamiento (v1.5).
-- **Avisos** de fallas de riesgo alto de todo el estado. En *Herramientas › Reportes de falla*, **ajustar el riesgo**
+- **Reportes de falla por departamento**: todos ven todos los reportes, y cada departamento recibe avisos solo de lo suyo.
+  Supervisión recibe lo que envían las regiones y lo **turna** a Servicios Generales o Proyectos; Subdirección solo consulta.
+  Quien atiende registra avances, marca **Está esperando refacción**, lo da por **resuelto** (queda en el expediente) o lo pasa a
+  baja o a un proyecto. *Informe de la semana* trae el de cada área, en PDF y Excel. Los departamentos y las cuentas de cada
+  uno se asignan en *Administración › Usuarios*.
+- En *Herramientas › Reportes de falla*, **ajustar el riesgo**
   con una nota.
 - *Mantenimiento*: fijar la **frecuencia de preventivo por clave CNIS** (o la propia de un equipo) y marcar las
   **áreas críticas** (v1.7); llevar el **catálogo de insumos** por clave CNIS y registrar o cerrar **alertas

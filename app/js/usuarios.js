@@ -5,6 +5,9 @@ import { $, esc, opciones, pedir, intentar } from './ui.js';
 
 const NIVELES = { unidad: 'Unidad', oficina_regional: 'Oficina regional', coordinacion: 'Coordinación', admin: 'Administrador' };
 
+// Qué hace cada departamento con los reportes de falla.
+const FUNCIONES = { recibe: 'Recibe los reportes y los turna', atiende: 'Atiende los que le turnan', consulta: 'Solo consulta' };
+
 export async function montarUsuarios(raiz, ctx) {
   const gestiona = ctx.central;
   const unidades = Object.fromEntries(ctx.unidades.map(u => [u.clues, u.nombre]));
@@ -22,7 +25,8 @@ export async function montarUsuarios(raiz, ctx) {
     <div class="desplazable"><table id="tabla-usuarios"></table></div>
     ${gestiona ? `<h2>Departamentos de la Coordinación</h2>
       <p class="sutil">Todos los departamentos pueden ver todos los reportes de falla, pero cada cuenta solo recibe avisos de los turnados al suyo.
-        Un reporte sin turnar avisa a todos, y una cuenta sin departamento recibe todos los avisos.</p>
+        Lo que envían las regiones y el riesgo alto llegan al departamento que recibe; si ahí no hay nadie, avisan a toda la Coordinación.
+        Una cuenta sin departamento recibe todos los avisos.</p>
       <div class="filtros"><button type="button" id="u-depto-nuevo">Agregar departamento</button></div>
       <div class="desplazable"><table id="tabla-departamentos"></table></div>` : ''}`;
 
@@ -91,17 +95,20 @@ export async function montarUsuarios(raiz, ctx) {
   }
   if (gestiona) {
     const pintarDeptos = () => {
-      $('#tabla-departamentos', raiz).innerHTML = '<thead><tr><th>Departamento</th><th>Cuentas activas</th><th>Estado</th><th></th></tr></thead><tbody>' +
-        ctx.departamentos.map(d => `<tr data-id="${d.id}"><td>${esc(d.nombre)}</td><td>${usuarios.filter(u => u.activo && u.departamento_id === d.id).length}</td>
+      $('#tabla-departamentos', raiz).innerHTML = '<thead><tr><th>Departamento</th><th>Reportes de falla</th><th>Cuentas activas</th><th>Estado</th><th></th></tr></thead><tbody>' +
+        ctx.departamentos.map(d => `<tr data-id="${d.id}"><td>${esc(d.nombre)}</td><td>${esc(FUNCIONES[d.funcion])}</td><td>${usuarios.filter(u => u.activo && u.departamento_id === d.id).length}</td>
           <td>${d.activo ? 'Activo' : '<span class="etiqueta">Desactivado</span>'}</td><td><button data-depto="editar" class="secundario">Editar</button></td></tr>`).join('') + '</tbody>';
     };
     const editar = async (dep) => {
       const d = await pedir(dep ? 'Editar departamento' : 'Agregar departamento', `<label>Nombre <input name="nombre" required value="${esc(dep?.nombre ?? '')}"></label>
+        <label>Reportes de falla <select name="funcion">${opciones(FUNCIONES, dep?.funcion ?? 'atiende')}</select></label>
+        <p class="sutil">Solo un departamento recibe: si elige otro, el anterior pasa a atender.</p>
         ${dep ? `<label>Estado <select name="activo">${opciones({ si: 'Activo', no: 'Desactivado: ya no se le turnan reportes' }, dep.activo ? 'si' : 'no')}</select></label>` : ''}`);
       if (!d) return;
       const activo = d.activo !== 'no';
-      const id = await intentar(() => api.guardarDepartamento(dep?.id ?? null, d.nombre, activo), 'Departamento guardado');
-      if (dep) Object.assign(dep, { nombre: d.nombre.trim(), activo }); else ctx.departamentos.push({ id, nombre: d.nombre.trim(), activo: true });
+      const id = await intentar(() => api.guardarDepartamento(dep?.id ?? null, d.nombre, activo, d.funcion), 'Departamento guardado');
+      if (d.funcion === 'recibe') ctx.departamentos.forEach(x => { if (x.funcion === 'recibe') x.funcion = 'atiende'; });
+      if (dep) Object.assign(dep, { nombre: d.nombre.trim(), activo, funcion: d.funcion }); else ctx.departamentos.push({ id, nombre: d.nombre.trim(), activo: true, funcion: d.funcion });
       pintar(); pintarDeptos();
     };
     $('#u-depto-nuevo', raiz).onclick = () => editar(null);

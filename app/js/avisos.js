@@ -22,6 +22,10 @@ const dias = (v) => Math.round((new Date(v + 'T12:00:00') - new Date()) / 864000
 async function abrir() {
   await actualizar();
   const venc = await api.vencimientos().catch(() => []);
+  const atrasos = (await api.fallasAtrasadas().catch(() => [])).filter(a => a.me_toca).sort((a, b) => b.dias_sin_movimiento - a.dias_sin_movimiento);
+  const htmlAtrasos = atrasos.length === 0 ? '' : `<h3>Reportes de falla atrasados</h3><ul class="avisos">${atrasos.slice(0, 20).map(a => `<li class="nuevo"><strong>${esc(a.folio)}</strong>
+    <span class="etiqueta riesgo-${esc(a.riesgo)}">Riesgo ${esc(a.riesgo)}</span> ${esc(a.dias_sin_movimiento)} días sin movimiento</li>`).join('')}
+    ${atrasos.length > 20 ? `<li class="sutil">y ${atrasos.length - 20} más en Reportes de falla</li>` : ''}</ul>`;
   const nuevos = lista.filter(a => !a.leido).map(a => a.id);
   const html = lista.length === 0 ? '<p class="sutil">No hay avisos nuevos.</p>' : `<ul class="avisos">${lista.map(a => `
     <li class="${a.leido ? 'leido' : 'nuevo'}"><strong>${esc(a.titulo)}</strong>${a.referencia ? ` <span class="etiqueta ${a.tipo === 'falla_riesgo_alto' ? 'riesgo-alto' : 'prev-proximo'}">${esc(a.referencia)}</span>` : ''}
@@ -33,7 +37,7 @@ async function abrir() {
       ${v.tipo === 'contrato' ? `<span class="sutil">(${v.equipos} equipo(s))</span>` : ''}<br>
       <span class="${n < 0 ? 'error' : 'sutil'}">${n < 0 ? `Venció el ${esc(fecha(v.vence))}` : `Vence el ${esc(fecha(v.vence))} (en ${n} días)`}</span></li>`;
   }).join('')}</ul>`;
-  const d = await pedir('Avisos', html + htmlVenc, nuevos.length ? 'Marcar como leídos' : 'Cerrar');
+  const d = await pedir('Avisos', html + htmlAtrasos + htmlVenc, nuevos.length ? 'Marcar como leídos' : 'Cerrar');
   if (d && nuevos.length) { await api.marcarAvisosLeidos(nuevos).catch(() => {}); await actualizar(); }
 }
 
