@@ -268,6 +268,11 @@ funciones nuevas que no cambian lo existente = `1.x.0`, cambios que obligan a re
 
 ## Cambios por versión
 
+- **v1.18.0**: **mensajes de ayuda** (punto 8 de la lista de Daniel; sin migración). Al dejar el mouse un momento sobre un botón,
+  campo, columna o etiqueta sale una explicación corta; con teclado sale al llegar con Tab y Esc la quita. En el teléfono, el
+  botón **Ayuda** del encabezado (y **?** en cada ventana) hace que un toque explique la opción sin ejecutarla. Los textos están
+  en `app/js/ayuda_textos.js` y se buscan por el nombre que se ve en pantalla: al agregar o renombrar un botón hay que poner
+  o cambiar su texto (`tests/e2e/ayuda.spec.js` avisa si alguno queda sin dueño).
 - **v1.17.0**: **reportes de falla por departamento** (puntos 4 y 7 de la lista de Daniel). La unidad reporta cualquier equipo médico,
   también desde el menú *Más* del Inventario; su región revisa primero; en la Coordinación, Supervisión turna a Servicios
   Generales o Proyectos y Subdirección solo consulta; al resolver, el servicio queda en el expediente y la unidad confirma.
